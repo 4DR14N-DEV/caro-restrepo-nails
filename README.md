@@ -236,7 +236,8 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/backup" \
   --schema=public --schema=drizzle --no-owner --no-privileges \
   -Fc -f "/backup/caro-$(date +%F).dump"
 
-# Comprobación: lee el archivo entero y tiene que decir 11 (10 tablas y el registro de migraciones)
+# Comprobación: lee el archivo entero. Tiene que decir 11 (10 tablas y el registro de
+# migraciones) y no mostrar ningún error; si muestra uno, el archivo está cortado
 docker run --rm -v "$PWD:/backup" postgres:17 \
   pg_restore -f - "/backup/caro-AAAA-MM-DD.dump" | grep -c "^COPY "
 

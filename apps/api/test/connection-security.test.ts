@@ -1,5 +1,6 @@
 import net from "node:net";
 import { sql } from "drizzle-orm";
+import pg from "pg";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDatabase } from "../src/db/client.js";
 
@@ -52,6 +53,17 @@ describe("cifrado de la conexión con la base", () => {
       expect({ askedForSsl, sentInTheClear }).toEqual({ askedForSsl: true, sentInTheClear: false });
     },
   );
+
+  // Supabase firma su certificado con una autoridad propia: comprobarlo dejaría la app sin base.
+  it.each([
+    ["", { rejectUnauthorized: false }],
+    ["?sslmode=disable", { rejectUnauthorized: false }],
+    ["?sslmode=verify-full", {}],
+  ])("con «%s», el certificado se comprueba solo si la dirección lo pide", (query, expected) => {
+    const { pool } = createDatabase(`postgresql://caro:secreta@db.example.com/postgres${query}`);
+    // Lo que `pg` termina usando, sin conectarse.
+    expect(new pg.Client(pool.options)).toHaveProperty("ssl", expected);
+  });
 
   it("con la base local no lo pide: la de desarrollo y la de los tests no cifran", async () => {
     await connect("127.0.0.1");
