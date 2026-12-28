@@ -2,10 +2,17 @@
 -- nada. La app entra como dueña de las tablas y no lo nota. Los índices cubren las dos claves
 -- foráneas que no tenían.
 --
--- La agenda puede estar en uso: si una tabla está ocupada, la migración se rinde sin cambiar
--- nada en vez de hacer esperar a las clientas. Alcanza con correrla de nuevo. El tope es menor
--- que el segundo que tarda Postgres en detectar un interbloqueo, para no cancelarle nada a nadie.
-SET LOCAL lock_timeout = '800ms';--> statement-breakpoint
+-- La agenda puede estar en uso: se toman todas las tablas de una y, si alguna está ocupada, la
+-- migración se rinde al instante sin cambiar nada. Así nunca espera con tablas tomadas, que es lo
+-- que podría demorar o cancelar la reserva de una clienta. Alcanza con correrla de nuevo.
+LOCK TABLE "appointment_services", "appointments", "business_hours", "push_subscriptions", "rate_limits", "schedule_exceptions", "services", "sessions", "settings", "users" IN ACCESS EXCLUSIVE MODE NOWAIT;--> statement-breakpoint
+-- El rol de los respaldos (existe solo en producción) tiene que seguir leyendo todo.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'respaldo') THEN
+    ALTER ROLE respaldo BYPASSRLS;
+  END IF;
+END $$;--> statement-breakpoint
 ALTER TABLE "appointment_services" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "appointments" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "business_hours" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
