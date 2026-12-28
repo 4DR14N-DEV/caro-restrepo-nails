@@ -188,27 +188,61 @@ publicado. Para comprobarla: Netlify → Logs → Functions → `keepalive` debe
 `Base activa: N servicios.` Si Supabase igual manda el correo de aviso, entrá al panel de
 Supabase y el proyecto se reactiva.
 
+### Errores falsos en los registros de Supabase
+
+Con la Data API apagada (así tiene que quedar: la app no la usa), Supabase registra cada 32 segundos
+`schema "pg_pgrst_no_exposed_schemas" does not exist`. No afecta a la app, pero tapa los errores
+reales. Se evita una sola vez, en el SQL Editor, con la
+[solución oficial](https://supabase.com/docs/guides/troubleshooting/schema-pg_pgrst_no_exposed_schemas-does-not-exist):
+
+```sql
+create schema pgrst_no_exposed_schemas;
+alter role authenticator set pgrst.db_schemas = 'pgrst_no_exposed_schemas';
+notify pgrst;
+```
+
 ### Respaldo y restauración
 
-El plan gratis no ofrece respaldos descargables, así que se hacen a mano: **antes del
-lanzamiento y una vez al mes**. Usá la conexión en modo sesión (puerto `5432`) y una imagen de
-Postgres con la misma versión mayor que muestra Supabase (Project Settings → Infrastructure):
+El plan gratis no ofrece respaldos descargables, así que se hacen a mano: **una vez al mes y antes
+de cada migración**. Los hace el rol `respaldo`, que solo puede leer y tiene clave propia: no hace
+falta la contraseña de `postgres`. Se crea una vez, en el SQL Editor:
+
+```sql
+create role respaldo with login bypassrls connection limit 3 password '…';
+grant usage on schema public, drizzle to respaldo;
+grant select on all tables in schema public, drizzle to respaldo;
+grant select on all sequences in schema public, drizzle to respaldo;
+alter default privileges in schema public, drizzle grant select on tables to respaldo;
+```
+
+La clave se guarda en un archivo `.clave` con permisos `600`, en la carpeta de los respaldos y en
+el formato de [pgpass](https://www.postgresql.org/docs/current/libpq-pgpass.html). `HOST` es el del
+modo sesión (Supabase → Connect → Session pooler) y `REF`, el identificador del proyecto:
 
 ```sh
 # Respaldo (queda en la carpeta actual)
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/backup" \
+  -e PGPASSFILE=/backup/.clave -e PGSSLMODE=require postgres:17 \
+  pg_dump --no-password -h HOST -p 5432 -U respaldo.REF -d postgres \
+  --schema=public --schema=drizzle --no-owner --no-privileges \
+  -Fc -f "/backup/caro-$(date +%F).dump"
+
+# Comprobación: tiene que decir 11 (10 tablas y el registro de migraciones)
 docker run --rm -v "$PWD:/backup" postgres:17 \
-  pg_dump "postgresql://…:5432/postgres" --schema=public --schema=drizzle \
-  --no-owner --no-privileges -Fc -f "/backup/caro-$(date +%F).dump"
+  pg_restore --list "/backup/caro-AAAA-MM-DD.dump" | grep -c "TABLE DATA"
 
 # Restauración (reemplaza las tablas de la base de destino)
-docker run --rm -v "$PWD:/backup" postgres:17 \
-  pg_restore -d "postgresql://…:5432/postgres" --clean --if-exists --no-owner \
-  "/backup/caro-AAAA-MM-DD.dump"
+docker run --rm -it -v "$PWD:/backup" postgres:17 \
+  pg_restore -d "postgresql://USUARIO@HOST:5432/postgres?sslmode=require" --clean --if-exists \
+  --no-owner "/backup/caro-AAAA-MM-DD.dump"
 ```
 
+`PGSSLMODE=require` no es opcional: sin él, una clave equivocada se intenta dos veces, y con dos
+fallos seguidos Supabase bloquea la IP durante 30 minutos.
+
 > [!IMPORTANT]
-> El respaldo tiene nombres y celulares de clientas (Ley 1581): guardalo fuera del repositorio,
-> en un lugar privado, y borrá los viejos que ya no necesites.
+> El respaldo tiene nombres y celulares de clientas (Ley 1581): va fuera del repositorio, en un
+> lugar privado y con una copia en otro equipo. Los viejos que ya no hagan falta se borran.
 
 ### Dominio propio (opcional)
 
