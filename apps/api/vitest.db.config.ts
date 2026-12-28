@@ -5,6 +5,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["test/db/**/*.test.ts"],
+    setupFiles: ["test/db/one-query-at-a-time.ts"],
     fileParallelism: false,
   },
 });
