@@ -36,6 +36,8 @@ export const scheduleExceptionKind = pgEnum("schedule_exception_kind", [
   "extra_open",
 ]);
 
+// Todas las tablas llevan RLS activo y sin políticas: los roles públicos de Supabase no ven ni
+// tocan nada, aunque alguien encienda la Data API. La app entra como dueña y no lo nota.
 export const users = pgTable(
   "users",
   {
@@ -59,7 +61,7 @@ export const users = pgTable(
       sql`(${t.anonymizedAt} IS NULL) = (${t.phone} IS NOT NULL AND ${t.passwordHash} IS NOT NULL)`,
     ),
   ],
-);
+).enableRLS();
 
 export const sessions = pgTable(
   "sessions",
@@ -73,7 +75,7 @@ export const sessions = pgTable(
     createdAt,
   },
   (t) => [index("sessions_user_id_idx").on(t.userId)],
-);
+).enableRLS();
 
 // Límites de intentos (ingreso y registro). La clave es `<tipo>:<valor>`, por ejemplo
 // `login-phone:+573001234567` o `login-ip:203.0.113.1`. Hay fila por teléfono exista o
@@ -88,7 +90,7 @@ export const rateLimits = pgTable(
     lockedUntil: timestamptz("locked_until"),
   },
   (t) => [check("rate_limits_attempt_count", sql`${t.attemptCount} >= 0`)],
-);
+).enableRLS();
 
 export const services = pgTable(
   "services",
@@ -109,7 +111,7 @@ export const services = pgTable(
     check("services_price_non_negative", sql`${t.priceCop} >= 0`),
     check("services_duration_positive", sql`${t.durationMinutes} > 0`),
   ],
-);
+).enableRLS();
 
 export const appointments = pgTable(
   "appointments",
@@ -145,7 +147,7 @@ export const appointments = pgTable(
       sql`(${t.status} = 'cancelled') = (${t.cancelledAt} IS NOT NULL AND ${t.cancelledBy} IS NOT NULL)`,
     ),
   ],
-);
+).enableRLS();
 
 // Copia de cada servicio al momento de reservar: si el precio cambia, el historial no.
 export const appointmentServices = pgTable(
@@ -163,10 +165,11 @@ export const appointmentServices = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.appointmentId, t.serviceId] }),
+    index("appointment_services_service_id_idx").on(t.serviceId),
     check("appointment_services_price_non_negative", sql`${t.priceCop} >= 0`),
     check("appointment_services_duration_positive", sql`${t.durationMinutes} > 0`),
   ],
-);
+).enableRLS();
 
 export const businessHours = pgTable(
   "business_hours",
@@ -180,7 +183,7 @@ export const businessHours = pgTable(
     check("business_hours_weekday_range", sql`${t.weekday} BETWEEN 1 AND 6`),
     check("business_hours_order", sql`${t.opensAt} < ${t.closesAt}`),
   ],
-);
+).enableRLS();
 
 // Cambios puntuales al horario que Caro pone día por día: bloqueos, descansos y aperturas extra.
 export const scheduleExceptions = pgTable(
@@ -197,7 +200,7 @@ export const scheduleExceptions = pgTable(
     index("schedule_exceptions_starts_at_idx").on(t.startsAt),
     check("schedule_exceptions_order", sql`${t.startsAt} < ${t.endsAt}`),
   ],
-);
+).enableRLS();
 
 // Reglas de negocio configurables desde el panel. Siempre existe una sola fila (id = 1).
 export const settings = pgTable(
@@ -219,15 +222,19 @@ export const settings = pgTable(
       sql`${t.bufferMinutes} >= 0 AND ${t.slotStepMinutes} > 0 AND ${t.bookingMinDays} >= 0 AND ${t.bookingMaxMonths} > 0 AND ${t.cancelMinHours} >= 0 AND ${t.rescheduleMinDays} >= 0`,
     ),
   ],
-);
+).enableRLS();
 
-export const pushSubscriptions = pgTable("push_subscriptions", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  endpoint: text("endpoint").notNull().unique(),
-  p256dh: text("p256dh").notNull(),
-  auth: text("auth").notNull(),
-  createdAt,
-});
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt,
+  },
+  (t) => [index("push_subscriptions_user_id_idx").on(t.userId)],
+).enableRLS();
