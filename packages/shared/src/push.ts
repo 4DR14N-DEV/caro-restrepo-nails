@@ -66,3 +66,48 @@ export function appointmentNoticePayload(notice: AppointmentNotice): PushPayload
     url: `/admin/agenda?dia=${notice.date}`,
   };
 }
+
+// Novedades de una clienta (RF24): lo que hizo Caro con su cita, el recordatorio y lo que pasó con
+// su cuenta. `date` y `time` son los de la cita al momento de la novedad, en Bogotá.
+export type AppointmentNoticeKind = "booked" | "moved" | "changed" | "cancelled" | "reminder";
+export type AccountNoticeKind = "password_reset" | "password_changed";
+export type ClientNoticeEvent =
+  { kind: AppointmentNoticeKind; date: string; time: string } | { kind: AccountNoticeKind };
+
+// El texto de una novedad, igual en el aviso push y en la lista. Lleva día y hora, pero no los
+// servicios ni el precio, porque un aviso se ve con el celular bloqueado. Dice la fecha completa,
+// nunca "mañana": se puede leer otro día. La hora ya termina en punto ("p. m.").
+export function clientNoticeText(notice: ClientNoticeEvent): { title: string; body: string } {
+  switch (notice.kind) {
+    case "password_reset":
+      return {
+        title: "Caro te dio una contraseña nueva",
+        body: "Si no se la pediste, escríbele.",
+      };
+    case "password_changed":
+      return { title: "Tu contraseña cambió", body: "Si no fuiste tú, escríbele a Caro." };
+  }
+  const when = formatWhen(notice.date, notice.time);
+  switch (notice.kind) {
+    case "booked":
+      return { title: "Caro te agendó una cita", body: `Es el ${when}` };
+    case "moved":
+      return { title: "Caro movió tu cita", body: `Ahora es el ${when}` };
+    case "changed":
+      return {
+        title: "Caro cambió los servicios de tu cita",
+        body: `Es el ${when} Mira el detalle en «Mis citas».`,
+      };
+    case "cancelled":
+      return {
+        title: "Caro canceló tu cita",
+        body: `Era el ${when} Escríbele para buscar otro horario.`,
+      };
+    case "reminder":
+      return { title: "Recordatorio de tu cita con Caro", body: `Es el ${when}` };
+  }
+}
+
+export function clientNoticePayload(notice: ClientNoticeEvent): PushPayload {
+  return { ...clientNoticeText(notice), url: "/mis-citas" };
+}

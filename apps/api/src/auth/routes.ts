@@ -11,7 +11,9 @@ import { Router, type Request, type Response } from "express";
 import { bogotaDate, bogotaTime } from "../booking/dates.js";
 import { serviceNamesByAppointment } from "../booking/service-copies.js";
 import type { Database } from "../db/client.js";
-import type { NotifyAdmins } from "../push/notify.js";
+import { saveNotices, type NewNotice } from "../notices/save.js";
+import { dropDevices } from "../push/devices.js";
+import type { NotifyAdmins, NotifyClients } from "../push/notify.js";
 import { users } from "../db/schema.js";
 import { invalidInput } from "../http.js";
 import { clearSessionCookie, readSessionCookie, setSessionCookie } from "./cookies.js";
@@ -64,6 +66,7 @@ export function authRouter(
   clientIp: ClientIp,
   now: () => Date,
   notifyAdmins: NotifyAdmins = async () => {},
+  notifyClients: NotifyClients = async () => {},
 ): Router {
   const router = Router();
 
@@ -201,7 +204,9 @@ export function authRouter(
   });
 
   // Cambiar la contraseña con la actual. La sesión de este navegador sigue; las demás se
-  // cierran (por ejemplo, si alguien más conocía la contraseña vieja).
+  // cierran (por ejemplo, si alguien más conocía la contraseña vieja). A una clienta se le avisa
+  // en sus dispositivos (RF24), por si no fue ella, y después dejan de recibir avisos: el suyo se
+  // vuelve a anotar solo cuando abre la app con su cuenta.
   router.post("/password", async (req, res) => {
     const user = await currentUser(db, req, res);
     if (!user) return;
@@ -216,20 +221,25 @@ export function authRouter(
     const token = readSessionCookie(req) ?? "";
     // Solo una cuenta activa: si la clienta la borró a la vez desde otro dispositivo, la
     // cuenta borrada no recibe una contraseña nueva.
-    const changed = await db.transaction(async (tx) => {
+    const news: NewNotice[] =
+      user.role === "client" ? [{ kind: "password_changed", userId: user.id }] : [];
+    const devices = await db.transaction(async (tx) => {
       const [row] = await tx
         .update(users)
         .set({ passwordHash, updatedAt: now() })
         .where(and(eq(users.id, user.id), isNull(users.anonymizedAt)))
         .returning({ id: users.id });
-      if (!row) return false;
+      if (!row) return undefined;
       await deleteOtherSessions(tx, user.id, token);
-      return true;
+      // En la app queda como vista: la única sesión que sigue abierta es la de quien la cambió.
+      await saveNotices(tx, news, now(), now());
+      return user.role === "client" ? dropDevices(tx, user.id) : [];
     });
-    if (!changed) {
+    if (!devices) {
       res.status(401).json({ error: "unauthorized" });
       return;
     }
+    await notifyClients(news, devices);
     res.status(204).end();
   });
 

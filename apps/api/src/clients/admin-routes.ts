@@ -7,6 +7,9 @@ import { requireAdmin } from "../auth/require-admin.js";
 import { bogotaDate } from "../booking/dates.js";
 import type { Database } from "../db/client.js";
 import { appointments, sessions, users } from "../db/schema.js";
+import { saveNotices, type NewNotice } from "../notices/save.js";
+import { dropDevices } from "../push/devices.js";
+import type { NotifyClients } from "../push/notify.js";
 
 const SEARCH_LIMIT = 10;
 
@@ -15,7 +18,11 @@ function notFound(res: Response): void {
 }
 
 // Clientas en el panel de Caro (RF17) y la búsqueda para agendar a su nombre (RF11). Solo admin.
-export function adminClientsRouter(db: Database, now: () => Date): Router {
+export function adminClientsRouter(
+  db: Database,
+  now: () => Date,
+  notifyClients: NotifyClients = async () => {},
+): Router {
   const router = Router();
   router.use(requireAdmin(db));
 
@@ -88,7 +95,8 @@ export function adminClientsRouter(db: Database, now: () => Date): Router {
   });
 
   // Clave nueva para una clienta que olvidó la suya (RF17). Se muestra una sola vez; cierra
-  // sus sesiones y le quita el bloqueo por intentos fallidos. Nunca para una admin: la
+  // sus sesiones, saca sus dispositivos de los avisos (después del último: que la contraseña
+  // cambió) y le quita el bloqueo por intentos fallidos. Nunca para una admin: la
   // contraseña de Caro se cambia con el comando de la API.
   router.post("/:id/password", async (req, res) => {
     const id = req.params.id;
@@ -96,7 +104,8 @@ export function adminClientsRouter(db: Database, now: () => Date): Router {
     const password = generatePassword();
     const passwordHash = await hashPassword(password);
 
-    const client = await db.transaction(async (tx) => {
+    const news: NewNotice[] = [{ kind: "password_reset", userId: id }];
+    const reset = await db.transaction(async (tx) => {
       const [row] = await tx
         .update(users)
         .set({ passwordHash, updatedAt: now() })
@@ -105,11 +114,16 @@ export function adminClientsRouter(db: Database, now: () => Date): Router {
       if (!row?.phone) return undefined;
       await tx.delete(sessions).where(eq(sessions.userId, row.id));
       await clearAttempts(tx, limitKey(loginPhoneLimit, row.phone));
-      return { id: row.id, name: row.name, phone: row.phone };
+      await saveNotices(tx, news, now());
+      return {
+        client: { id: row.id, name: row.name, phone: row.phone },
+        devices: await dropDevices(tx, row.id),
+      };
     });
-    if (!client) return notFound(res);
+    if (!reset) return notFound(res);
 
-    const result: PasswordReset = { client, password };
+    await notifyClients(news, reset.devices);
+    const result: PasswordReset = { client: reset.client, password };
     res.set("Cache-Control", "no-store").json(result);
   });
 

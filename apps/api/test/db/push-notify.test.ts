@@ -1,4 +1,3 @@
-import type { PushPayload } from "@caro/shared";
 import { eq } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,8 +6,9 @@ import { hashPassword } from "../../src/auth/password.js";
 import { appointments, pushSubscriptions, users } from "../../src/db/schema.js";
 import { seed } from "../../src/db/seed-data.js";
 import { adminNotifier } from "../../src/push/notify.js";
-import type { PushResult, PushService, PushTarget } from "../../src/push/sender.js";
+import type { PushResult } from "../../src/push/sender.js";
 import { appointmentHelpers } from "./appointment-helpers.js";
+import { fakePush } from "./fake-push.js";
 import { createTestDatabase } from "./helpers.js";
 
 type TestDatabase = Awaited<ReturnType<typeof createTestDatabase>>;
@@ -17,21 +17,6 @@ let database: TestDatabase;
 
 // Hoy, para los tests: viernes 20 de noviembre de 2026, 10:00 en Bogotá.
 const now = () => new Date("2026-11-20T15:00:00Z");
-
-// Servicio de push falso: guarda lo que se envió a cada dispositivo. `result` decide qué
-// responde el servicio de push.
-function fakePush(result: (target: PushTarget) => Promise<PushResult> = async () => "sent") {
-  const sent: { endpoint: string; payload: PushPayload }[] = [];
-  const push: PushService = {
-    publicKey: "clave-publica",
-    send: vi.fn(async (target: PushTarget, payload: string) => {
-      const outcome = await result(target);
-      sent.push({ endpoint: target.endpoint, payload: JSON.parse(payload) as PushPayload });
-      return outcome;
-    }),
-  };
-  return { push, sent };
-}
 
 beforeAll(async () => {
   database = await createTestDatabase();
