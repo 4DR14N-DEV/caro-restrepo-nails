@@ -153,8 +153,9 @@ pnpm --filter @caro/web dev   # http://127.0.0.1:4321
 | -------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `/`                  | Pública    | Portada con el letrero animado, reservar e ingresar; para Caro, los enlaces del panel y "Activar avisos en este dispositivo" |
 | `/servicios`         | Pública    | Catálogo con precio y duración; al elegir varios muestra el total                                                            |
-| `/reservar`          | Con sesión | Servicios → día → hora → confirmar; después, botón para avisar a Caro por WhatsApp                                           |
-| `/mis-citas`         | Con sesión | Citas próximas e historial; cancelar, reprogramar, cambiar la contraseña o borrar la cuenta                                  |
+| `/reservar`          | Con sesión | En tres pasos: servicios, día (calendario) y hora; confirma, y después ofrece avisar a Caro, el calendario y los avisos      |
+| `/mis-citas`         | Clientas   | Citas próximas e historial; cancelar, reprogramar, cambiar la contraseña o borrar la cuenta                                  |
+| `/mi-cuenta`         | Con sesión | Cambiar la contraseña; Caro llega desde el inicio, porque no tiene "Mis citas"                                               |
 | `/registro`          | Pública    | Crear cuenta con celular y contraseña; vuelve a `next` si es una ruta interna                                                |
 | `/ingreso`           | Pública    | Ingresar; vuelve a `next` si es una ruta interna                                                                             |
 | `/politica-de-datos` | Pública    | Política de tratamiento de datos (Ley 1581 de 2012)                                                                          |
@@ -297,7 +298,8 @@ fallos seguidos Supabase bloquea la IP durante 30 minutos.
 
 - **CI** en cada PR y en cada push a `main`: formato, lint, tipos, tests (unitarios, de HTTP y de
   integración contra Postgres) y build.
-- **Accesibilidad:** Lighthouse 100 en las 11 páginas, en tema claro y oscuro (entrega 14):
+- **Accesibilidad:** Lighthouse 100 en las 11 páginas de entonces, en tema claro y oscuro (entrega 14),
+  y axe sin fallas en las 12 actuales y en cada paso de la reserva (entrega 22):
   contraste, etiquetas, botones de al menos 44 px y errores que se anuncian a los lectores de
   pantalla.
 - **Rendimiento:** páginas estáticas, fuentes alojadas en el sitio, JavaScript solo en las islas
