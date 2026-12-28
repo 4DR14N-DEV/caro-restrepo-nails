@@ -485,6 +485,24 @@ describe("AdminAgenda: horario del día", () => {
     expect(postBody(fetchMock)).toEqual({ date: TODAY, kind: "extra_open", from: "08:00" });
   });
 
+  it("cerrar más tarde pide solo hasta, y las horas se leen en a. m. y p. m.", async () => {
+    const fetchMock = mockApi({
+      "GET /api/admin/agenda": () => json(200, { appointments: [], exceptions: [] }),
+      "POST /api/admin/exceptions": () => json(201, { exception: exception({}) }),
+    });
+    render(<AdminAgenda today={TODAY} />);
+
+    const section = await screen.findByRole("region", { name: "Horario del día" });
+    await userEvent.selectOptions(within(section).getByLabelText("Qué"), "late_close");
+    expect(within(section).queryByLabelText("Desde")).toBeNull();
+    const until = within(section).getByLabelText("Hasta") as HTMLSelectElement;
+    expect(until.selectedOptions[0]?.textContent).toBe("8:00 p. m.");
+    expect(until.options[until.options.length - 1]?.value).toBe("21:00");
+    await userEvent.selectOptions(until, "20:30");
+    await userEvent.click(within(section).getByRole("button", { name: "Guardar" }));
+    expect(postBody(fetchMock)).toEqual({ date: TODAY, kind: "late_close", to: "20:30" });
+  });
+
   it("si choca con citas, muestra el aviso de la API", async () => {
     const message = "Ya hay citas en esa franja. Muévelas o cancélalas primero.";
     mockApi({
@@ -568,6 +586,21 @@ const catalog = [
 const booked = (values: Record<string, unknown>) =>
   item({ serviceIds: ["s3", "s1"], client: ana, ...values });
 
+// Horas libres de un día que cierra a las 7:00 p. m.
+const freeTimes = (values: Record<string, unknown> = {}) => ({
+  times: ["09:00", "09:15", "10:00", "10:40", "15:00", "16:30"],
+  late: [{ time: "18:00", until: "19:30" }],
+  closesAt: "19:00",
+  ...values,
+});
+const TIMES = "GET /api/admin/appointments/times";
+
+const timesQueries = (fetchMock: ReturnType<typeof mockApi>) =>
+  fetchMock.mock.calls
+    .map(([path]) => new URL(path, "http://localhost"))
+    .filter((url) => url.pathname === "/api/admin/appointments/times")
+    .map((url) => Object.fromEntries(url.searchParams));
+
 const bodyOf = (fetchMock: ReturnType<typeof mockApi>, method: string) => {
   const call = fetchMock.mock.calls.find(([, init]) => init?.method === method);
   return JSON.parse(String(call?.[1]?.body));
@@ -581,6 +614,7 @@ describe("AdminAgenda: citas a nombre de una clienta", () => {
       "GET /api/services": () => json(200, { services: catalog }),
       "POST /api/admin/appointments": () =>
         json(201, { appointment: booked({ date: "2026-11-24", time: "10:00" }) }),
+      [TIMES]: () => json(200, freeTimes()),
     });
     render(<AdminAgenda today={TODAY} />);
 
@@ -596,7 +630,10 @@ describe("AdminAgenda: citas a nombre de una clienta", () => {
     await userEvent.click(within(form).getByRole("checkbox", { name: /Retiro/ }));
     expect((within(form).getByLabelText("Día") as HTMLInputElement).value).toBe(TODAY);
     fireEvent.change(within(form).getByLabelText("Día"), { target: { value: "2026-11-24" } });
-    await userEvent.selectOptions(within(form).getByLabelText("Hora"), "10:00");
+    await waitFor(() =>
+      expect(timesQueries(fetchMock).at(-1)).toEqual({ date: "2026-11-24", services: "s1,s3" }),
+    );
+    await userEvent.click(await within(form).findByRole("button", { name: "10:00 a. m." }));
     await userEvent.click(within(form).getByRole("button", { name: "Guardar" }));
 
     expect(bodyOf(fetchMock, "POST")).toEqual({
@@ -620,13 +657,17 @@ describe("AdminAgenda: citas a nombre de una clienta", () => {
     expect(screen.queryByRole("form", { name: "Cita" })).toBeNull();
   });
 
-  it("si la hora choca con otra cita, lo dice en el formulario", async () => {
-    mockApi({
+  it("si la hora choca con otra cita, lo dice y vuelve a pedir las horas libres", async () => {
+    const fetchMock = mockApi({
       "GET /api/admin/agenda": () => json(200, { appointments: [], exceptions: [] }),
       "GET /api/admin/clients": () => json(200, { clients: [ana] }),
       "GET /api/services": () => json(200, { services: catalog }),
       "POST /api/admin/appointments": () =>
         json(409, { error: "slot_taken", fields: { time: "Esa hora choca con otra cita." } }),
+      [TIMES]: [
+        () => json(200, freeTimes()),
+        () => json(200, freeTimes({ times: ["09:00", "15:00"] })),
+      ],
     });
     render(<AdminAgenda today={TODAY} />);
 
@@ -637,11 +678,145 @@ describe("AdminAgenda: citas a nombre de una clienta", () => {
       await within(form).findByRole("button", { name: "Ana María · +573001234567" }),
     );
     await userEvent.click(await within(form).findByRole("checkbox", { name: /Retiro/ }));
+    await userEvent.click(await within(form).findByRole("button", { name: "10:00 a. m." }));
     await userEvent.click(within(form).getByRole("button", { name: "Guardar" }));
 
     expect((await within(form).findByRole("alert")).textContent).toBe(
       "Esa hora choca con otra cita.",
     );
+    await waitFor(() =>
+      expect(within(form).queryByRole("button", { name: "10:00 a. m." })).toBeNull(),
+    );
+    expect(timesQueries(fetchMock)).toHaveLength(2);
+  });
+
+  // Abre «Nueva cita» con la clienta y el retiro ya elegidos.
+  async function newAppointment(routes: Record<string, Handler | Handler[]>) {
+    const fetchMock = mockApi({
+      "GET /api/admin/agenda": () => json(200, { appointments: [], exceptions: [] }),
+      "GET /api/admin/clients": () => json(200, { clients: [ana] }),
+      "GET /api/services": () => json(200, { services: catalog }),
+      ...routes,
+    });
+    render(<AdminAgenda today={TODAY} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Nueva cita" }));
+    const form = await screen.findByRole("form", { name: "Cita" });
+    await userEvent.type(within(form).getByLabelText("Buscar clienta"), "ana");
+    await userEvent.click(
+      await within(form).findByRole("button", { name: "Ana María · +573001234567" }),
+    );
+    return { fetchMock, form };
+  }
+  const pick = async (form: HTMLElement, name: RegExp) =>
+    userEvent.click(await within(form).findByRole("checkbox", { name }));
+  const hoursIn = async (form: HTMLElement, name: string) =>
+    within(await within(form).findByRole("group", { name }))
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+
+  it("sin servicios no hay horas; después las separa en mañana y tarde, y «Más horas» suma los cuartos", async () => {
+    const { fetchMock, form } = await newAppointment({ [TIMES]: () => json(200, freeTimes()) });
+    expect(within(form).getByText("Elige los servicios para ver las horas libres.")).toBeTruthy();
+    expect(timesQueries(fetchMock)).toEqual([]);
+
+    await pick(form, /Retiro/);
+    // La de las 10:40 es la hora justo después de otra cita: se ve siempre.
+    expect(await hoursIn(form, "Horas de la mañana")).toEqual([
+      "9:00 a. m.",
+      "10:00 a. m.",
+      "10:40 a. m.",
+    ]);
+    expect(await hoursIn(form, "Horas de la tarde")).toEqual(["3:00 p. m.", "4:30 p. m."]);
+
+    await userEvent.click(within(form).getByRole("button", { name: "Más horas" }));
+    expect(await hoursIn(form, "Horas de la mañana")).toContain("9:15 a. m.");
+  });
+
+  it("la primera hora libre después de otra cita se ve siempre, aunque caiga en un cuarto", async () => {
+    const { form } = await newAppointment({
+      [TIMES]: () =>
+        json(200, freeTimes({ times: ["09:00", "09:15", "10:45", "11:00", "11:15"], late: [] })),
+    });
+    await pick(form, /Retiro/);
+    expect(await hoursIn(form, "Horas de la mañana")).toEqual([
+      "9:00 a. m.",
+      "10:45 a. m.",
+      "11:00 a. m.",
+    ]);
+  });
+
+  it("si termina después del cierre lo avisa, y extiende el día y guarda con un solo toque", async () => {
+    const { fetchMock, form } = await newAppointment({
+      [TIMES]: () => json(200, freeTimes()),
+      "POST /api/admin/appointments": () =>
+        json(201, { appointment: booked({ time: "18:00", canMark: false }) }),
+    });
+    await pick(form, /Semipermanente manos/);
+    expect(await hoursIn(form, "Horas que terminan después del cierre")).toEqual(["6:00 p. m."]);
+    await userEvent.click(within(form).getByRole("button", { name: "6:00 p. m." }));
+
+    expect(
+      within(form).getByText(
+        "Este servicio termina a las 7:30 p. m. y ese día cierras a las 7:00 p. m.",
+      ),
+    ).toBeTruthy();
+    expect(within(form).queryByRole("button", { name: "Guardar" })).toBeNull();
+    await userEvent.click(
+      within(form).getByRole("button", {
+        name: "Extender este día hasta las 7:30 p. m. y guardar",
+      }),
+    );
+    expect(bodyOf(fetchMock, "POST")).toEqual({
+      clientId: "c1",
+      serviceIds: ["s1"],
+      date: TODAY,
+      time: "18:00",
+      extendUntil: "19:30",
+    });
+  });
+
+  it("un día que no atiende o sin horas lo dice; sin hora elegida no guarda", async () => {
+    const { fetchMock, form } = await newAppointment({
+      [TIMES]: [
+        () => json(200, { times: [], late: [], closesAt: null }),
+        () => json(200, freeTimes({ times: [], late: [] })),
+      ],
+    });
+    await pick(form, /Retiro/);
+    expect(await within(form).findByText("Ese día no atiendes. Elige otro.")).toBeTruthy();
+    await userEvent.click(within(form).getByRole("button", { name: "Guardar" }));
+    expect(within(form).getByRole("alert").textContent).toBe("Elige la hora.");
+
+    fireEvent.change(within(form).getByLabelText("Día"), { target: { value: "2026-11-24" } });
+    expect(
+      await within(form).findByText("No quedan horas libres ese día. Prueba con otro."),
+    ).toBeTruthy();
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+  });
+
+  it("al cambiar los servicios, la hora elegida se suelta si ya no entra", async () => {
+    const { form } = await newAppointment({
+      [TIMES]: [
+        () => json(200, freeTimes()),
+        () => json(200, freeTimes({ times: ["09:00", "10:00"] })),
+        () => json(200, freeTimes({ times: ["09:00"] })),
+      ],
+    });
+    await pick(form, /Retiro/);
+    await userEvent.click(await within(form).findByRole("button", { name: "10:00 a. m." }));
+    await pick(form, /Semipermanente manos/);
+    await waitFor(() =>
+      expect(within(form).queryByRole("button", { name: "3:00 p. m." })).toBeNull(),
+    );
+    const ten = within(form).getByRole("button", { name: "10:00 a. m." });
+    expect(ten.getAttribute("aria-pressed")).toBe("true");
+
+    await pick(form, /Retiro/);
+    await waitFor(() =>
+      expect(within(form).queryByRole("button", { name: "10:00 a. m." })).toBeNull(),
+    );
+    await userEvent.click(within(form).getByRole("button", { name: "Guardar" }));
+    expect(within(form).getByRole("alert").textContent).toBe("Elige la hora.");
   });
 
   it("un día que ya pasó no ofrece «Nueva cita»", async () => {
@@ -660,6 +835,7 @@ describe("AdminAgenda: citas a nombre de una clienta", () => {
       "GET /api/services": () => json(200, { services: catalog }),
       "PATCH /api/admin/appointments/a1": () =>
         json(200, { appointment: booked({ time: "16:30", canMark: false }) }),
+      [TIMES]: () => json(200, freeTimes()),
     });
     render(<AdminAgenda today={TODAY} />);
 
@@ -670,8 +846,10 @@ describe("AdminAgenda: citas a nombre de una clienta", () => {
     expect(
       ((await within(form).findByRole("checkbox", { name: /Retiro/ })) as HTMLInputElement).checked,
     ).toBe(true);
-    expect((within(form).getByLabelText("Hora") as HTMLSelectElement).value).toBe("15:00");
-    await userEvent.selectOptions(within(form).getByLabelText("Hora"), "16:30");
+    const current = await within(form).findByRole("button", { name: "3:00 p. m." });
+    expect(current.getAttribute("aria-pressed")).toBe("true");
+    expect(timesQueries(fetchMock)[0]).toMatchObject({ date: TODAY, appointment: "a1" });
+    await userEvent.click(within(form).getByRole("button", { name: "4:30 p. m." }));
     await userEvent.click(within(form).getByRole("button", { name: "Guardar" }));
 
     expect(bodyOf(fetchMock, "PATCH")).toEqual({
@@ -693,6 +871,25 @@ describe("AdminAgenda: citas a nombre de una clienta", () => {
     );
   });
 
+  it("una cita vieja fuera de horario muestra su hora aparte y se puede guardar sin moverla", async () => {
+    const fetchMock = mockApi({
+      "GET /api/admin/agenda": () =>
+        json(200, { appointments: [booked({ time: "20:15", canMark: false })], exceptions: [] }),
+      "GET /api/services": () => json(200, { services: catalog }),
+      "PATCH /api/admin/appointments/a1": () =>
+        json(200, { appointment: booked({ time: "20:15", canMark: false }) }),
+      [TIMES]: () => json(200, freeTimes()),
+    });
+    render(<AdminAgenda today={TODAY} />);
+
+    const card = nth(await screen.findAllByRole("listitem"), 0);
+    await userEvent.click(within(card).getByRole("button", { name: "Editar" }));
+    const form = await screen.findByRole("form", { name: "Cita" });
+    expect(await hoursIn(form, "Hora actual")).toEqual(["8:15 p. m."]);
+    await userEvent.click(within(form).getByRole("button", { name: "Guardar" }));
+    expect(bodyOf(fetchMock, "PATCH").time).toBe("20:15");
+  });
+
   it("reasignar a otra clienta le avisa a la nueva con el mensaje de cita agendada", async () => {
     const fetchMock = mockApi({
       "GET /api/admin/agenda": () =>
@@ -701,6 +898,7 @@ describe("AdminAgenda: citas a nombre de una clienta", () => {
       "GET /api/admin/clients": () => json(200, { clients: [luisa] }),
       "PATCH /api/admin/appointments/a1": () =>
         json(200, { appointment: booked({ time: "15:00", canMark: false, client: luisa }) }),
+      [TIMES]: () => json(200, freeTimes()),
     });
     render(<AdminAgenda today={TODAY} />);
 
@@ -735,6 +933,7 @@ describe("AdminAgenda: citas a nombre de una clienta", () => {
           exceptions: [],
         }),
       "GET /api/services": () => json(200, { services: catalog }),
+      [TIMES]: () => json(200, freeTimes()),
     });
     render(<AdminAgenda today={TODAY} />);
 

@@ -1,6 +1,7 @@
 import type {
   AdminAppointmentRequest,
   AdminService,
+  AdminTimes,
   Agenda,
   AgendaChange,
   AppointmentChange,
@@ -99,6 +100,16 @@ export const api = {
     call<PasswordReset>("POST", `/api/admin/clients/${encodeURIComponent(id)}/password`),
   searchClients: (q: string) =>
     call<{ clients: ClientSummary[] }>("GET", `/api/admin/clients?${new URLSearchParams({ q })}`),
+  // Horas para agendar o, con `appointmentId`, para mover esa cita.
+  adminTimes: (date: string, serviceIds: readonly string[], appointmentId?: string) =>
+    call<AdminTimes>(
+      "GET",
+      `/api/admin/appointments/times?${new URLSearchParams({
+        date,
+        services: serviceIds.join(","),
+        ...(appointmentId ? { appointment: appointmentId } : {}),
+      })}`,
+    ),
   createAppointment: (body: AdminAppointmentRequest) =>
     call<AgendaChange>("POST", "/api/admin/appointments", body),
   updateAppointment: (id: string, body: AdminAppointmentRequest) =>

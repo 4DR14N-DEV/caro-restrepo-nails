@@ -1,6 +1,8 @@
 import {
   describeException,
   EARLIEST_OPENING,
+  formatTime,
+  LATEST_CLOSING,
   pastDayMessage,
   type AgendaException,
   type ExceptionRequest,
@@ -15,6 +17,7 @@ const KINDS: { value: Kind; label: string }[] = [
   { value: "block", label: "Bloquear una franja" },
   { value: "break", label: "Descanso" },
   { value: "extra_open", label: "Abrir más temprano" },
+  { value: "late_close", label: "Cerrar más tarde" },
 ];
 
 // Horas en múltiplos de 15 minutos desde `first` hasta las 23:45.
@@ -30,6 +33,7 @@ function quarterHours(first: string): string[] {
 }
 const ALL_DAY = quarterHours("00:00");
 const FROM_OPENING = quarterHours(EARLIEST_OPENING);
+const UNTIL_CLOSING = ALL_DAY.filter((hour) => hour > "12:00" && hour <= LATEST_CLOSING);
 
 // El primer mensaje del error: el del formulario o el de algún campo.
 function problemOf(result: Extract<ApiResult<unknown>, { ok: false }>): string {
@@ -57,12 +61,15 @@ export function DaySchedule({ date, today, exceptions, onChanged }: Props) {
   // Lo que se está quitando: su botón queda deshabilitado para no mandar dos pedidos.
   const [removing, setRemoving] = useState<string>();
   const past = date < today;
+  const asksFrom = kind !== "block_day" && kind !== "late_close";
+  const asksUntil = kind === "block" || kind === "break" || kind === "late_close";
 
   function chooseKind(next: Kind) {
     setKind(next);
-    // Abrir más temprano empieza a las 8:00; una franja o descanso, a la 1:00 p. m.
+    // Abrir más temprano empieza a las 8:00; una franja o descanso, a la 1:00 p. m. Cerrar más
+    // tarde propone las 8:00 p. m.
     setFrom(next === "extra_open" ? EARLIEST_OPENING : "13:00");
-    setTo("14:00");
+    setTo(next === "late_close" ? "20:00" : "14:00");
   }
 
   async function save(event: SubmitEvent<HTMLFormElement>) {
@@ -70,8 +77,8 @@ export function DaySchedule({ date, today, exceptions, onChanged }: Props) {
     const body: ExceptionRequest = {
       date,
       kind,
-      ...(kind !== "block_day" ? { from } : {}),
-      ...(kind === "block" || kind === "break" ? { to } : {}),
+      ...(asksFrom ? { from } : {}),
+      ...(asksUntil ? { to } : {}),
       ...(reason.trim() ? { reason: reason.trim() } : {}),
     };
     setBusy(true);
@@ -152,7 +159,7 @@ export function DaySchedule({ date, today, exceptions, onChanged }: Props) {
               ))}
             </select>
           </label>
-          {kind !== "block_day" && (
+          {asksFrom && (
             <label className="flex flex-col gap-1 text-sm">
               Desde
               <select
@@ -162,19 +169,19 @@ export function DaySchedule({ date, today, exceptions, onChanged }: Props) {
               >
                 {(kind === "extra_open" ? FROM_OPENING : ALL_DAY).map((hour) => (
                   <option key={hour} value={hour}>
-                    {hour}
+                    {formatTime(hour)}
                   </option>
                 ))}
               </select>
             </label>
           )}
-          {(kind === "block" || kind === "break") && (
+          {asksUntil && (
             <label className="flex flex-col gap-1 text-sm">
               Hasta
               <select value={to} onChange={(event) => setTo(event.target.value)} className={select}>
-                {ALL_DAY.map((hour) => (
+                {(kind === "late_close" ? UNTIL_CLOSING : ALL_DAY).map((hour) => (
                   <option key={hour} value={hour}>
-                    {hour}
+                    {formatTime(hour)}
                   </option>
                 ))}
               </select>
