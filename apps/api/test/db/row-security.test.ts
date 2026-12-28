@@ -15,14 +15,17 @@ const OUTSIDER = "rls_outsider";
 const OWNER = "rls_owner";
 // El rol de los respaldos, que en producción existe desde antes que la migración.
 const BACKUP = "respaldo";
+// Los roles son de todo el servidor: si ya existía uno, al final queda como estaba.
+let previousBackup: { rolbypassrls: boolean } | undefined;
 
 beforeAll(async () => {
   const url = new URL(testDatabaseUrl());
   url.pathname = "/postgres";
   const admin = new pg.Client({ connectionString: url.toString() });
   await admin.connect();
-  const { rowCount } = await admin.query("SELECT 1 FROM pg_roles WHERE rolname = $1", [BACKUP]);
-  if (!rowCount) await admin.query(`CREATE ROLE ${BACKUP}`);
+  const found = await admin.query("SELECT rolbypassrls FROM pg_roles WHERE rolname = $1", [BACKUP]);
+  previousBackup = found.rows[0];
+  if (!previousBackup) await admin.query(`CREATE ROLE ${BACKUP}`);
   await admin.query(`ALTER ROLE ${BACKUP} NOBYPASSRLS`);
   await admin.end();
 
@@ -41,7 +44,9 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await dropRoles(BACKUP);
+  if (!previousBackup) await dropRoles(BACKUP);
+  else if (!previousBackup.rolbypassrls)
+    await database.pool.query(`ALTER ROLE ${BACKUP} NOBYPASSRLS`);
   await database.pool.end();
 });
 

@@ -213,11 +213,16 @@ grant usage on schema public, drizzle to respaldo;
 grant select on all tables in schema public, drizzle to respaldo;
 grant select on all sequences in schema public, drizzle to respaldo;
 alter default privileges in schema public, drizzle grant select on tables to respaldo;
+alter default privileges in schema public, drizzle grant select on sequences to respaldo;
 ```
+
+Una restauración vuelve a crear las tablas sin estos permisos: después de restaurar hay que correr
+de nuevo las cinco últimas líneas.
 
 La clave se guarda en un archivo `.clave` con permisos `600`, en la carpeta de los respaldos y en
 el formato de [pgpass](https://www.postgresql.org/docs/current/libpq-pgpass.html). `HOST` es el del
-modo sesión (Supabase → Connect → Session pooler) y `REF`, el identificador del proyecto:
+modo sesión (Supabase → Connect → Session pooler) y `REF`, el identificador del proyecto. La imagen
+de Postgres lleva la misma versión mayor que muestra Supabase (Project Settings → Infrastructure):
 
 ```sh
 # Respaldo (queda en la carpeta actual)
@@ -227,15 +232,18 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/backup" \
   --schema=public --schema=drizzle --no-owner --no-privileges \
   -Fc -f "/backup/caro-$(date +%F).dump"
 
-# Comprobación: tiene que decir 11 (10 tablas y el registro de migraciones)
+# Comprobación: lee el archivo entero y tiene que decir 11 (10 tablas y el registro de migraciones)
 docker run --rm -v "$PWD:/backup" postgres:17 \
-  pg_restore --list "/backup/caro-AAAA-MM-DD.dump" | grep -c "TABLE DATA"
+  pg_restore -f - "/backup/caro-AAAA-MM-DD.dump" | grep -c "^COPY "
 
 # Restauración (reemplaza las tablas de la base de destino)
 docker run --rm -it -v "$PWD:/backup" postgres:17 \
-  pg_restore -d "postgresql://USUARIO@HOST:5432/postgres?sslmode=require" --clean --if-exists \
+  pg_restore -d "postgresql://postgres.REF@HOST:5432/postgres?sslmode=require" --clean --if-exists \
   --no-owner "/backup/caro-AAAA-MM-DD.dump"
 ```
+
+Si el respaldo termina con un error, el archivo puede quedar a medias: se borra y se repite. Restaurar
+sí pide la contraseña de `postgres`, la dueña de las tablas: `respaldo` solo puede leer.
 
 `PGSSLMODE=require` no es opcional: sin él, una clave equivocada se intenta dos veces, y con dos
 fallos seguidos Supabase bloquea la IP durante 30 minutos.

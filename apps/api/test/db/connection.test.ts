@@ -1,12 +1,17 @@
 import { sql } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDatabase } from "../../src/db/client.js";
 import { flakyProxy } from "./flaky-proxy.js";
+import { createTestDatabase } from "./helpers.js";
 
 // Como en Netlify: una sola conexión por instancia. Si una falla de red la deja tomada o tira
 // el proceso, esa instancia no atiende a nadie más.
 let proxy: Awaited<ReturnType<typeof flakyProxy>>;
 let database: ReturnType<typeof createDatabase>;
+
+beforeAll(async () => {
+  await (await createTestDatabase()).pool.end();
+});
 
 beforeEach(async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
