@@ -2,7 +2,7 @@ import type { GsapLike } from "./logo-intro";
 
 // Vuelo de entrada del colibrí en la portada (GSAP): llega en curva, frena, toma dos veces de la
 // flor que ocupa la última letra y se posa. Después sigue el reposo, que es solo CSS
-// (Hummingbird.astro). Quien llama decide si corresponde animar (`shouldPlayIntro`).
+// (styles/bird.css). Quien llama decide si corresponde animar (`shouldPlayIntro`).
 
 // Mientras está puesta, el aleteo de reposo no corre: los dos moverían las mismas alas.
 export const FLYING_CLASS = "is-flying";

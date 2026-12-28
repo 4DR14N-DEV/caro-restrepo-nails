@@ -1,0 +1,145 @@
+/* La celebración al confirmar una reserva (Celebration.tsx). Todo corre una sola vez y termina en el
+   reposo del colibrí (bird.css). */
+.celebration {
+  position: relative;
+  height: 8.5rem;
+  /* Entra desde afuera de la pantalla, a todo el ancho. */
+  margin-inline: -1rem;
+  overflow-x: clip;
+}
+
+.celebration .hero-bird {
+  /* Por delante de las uñas que caen. */
+  position: relative;
+  z-index: 1;
+  width: 8rem;
+  height: 8rem;
+  margin-inline: auto;
+}
+
+.falling-nail {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Llega por la derecha en curva, se pasa un poco y se acomoda. */
+  .celebration .hero-bird {
+    animation: celebration-arrive 1.7s cubic-bezier(0.22, 0.8, 0.36, 1) backwards;
+  }
+
+  /* Alas: baten rápido mientras vuela, frenan al llegar y después siguen con el reposo. */
+  .celebration .hero-bird:not(.is-flying) .bird-near {
+    animation:
+      celebration-near 0.09s ease-in-out 18 alternate,
+      celebration-near-settle 0.5s ease-out 1.62s,
+      bird-near-rest 7s ease-in-out 2.12s infinite;
+  }
+
+  .celebration .hero-bird:not(.is-flying) .bird-far {
+    animation:
+      celebration-far 0.09s ease-in-out 18 alternate,
+      celebration-far-settle 0.5s ease-out 1.62s,
+      bird-far-rest 7s ease-in-out 2.12s infinite;
+  }
+
+  .celebration .hero-bird:not(.is-flying) .bird-flight {
+    animation: bird-float 7s ease-in-out 2.12s infinite;
+  }
+
+  /* Con forma de uña y el brillo del esmalte. */
+  .falling-nail {
+    display: block;
+    position: absolute;
+    top: 0;
+    width: 0.6rem;
+    height: 0.9rem;
+    border-radius: 50% 50% 45% 45% / 65% 65% 30% 30%;
+    background:
+      linear-gradient(115deg, rgb(255 255 255 / 0.65) 0 22%, transparent 45%) no-repeat,
+      var(--polish);
+    opacity: 0;
+    animation: falling-nail 2.2s ease-in calc(0.9s + var(--delay));
+  }
+}
+
+@keyframes celebration-arrive {
+  from {
+    opacity: 0;
+    transform: translate(60vw, -3rem) rotate(-16deg) scale(0.8);
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  62% {
+    transform: translate(-1.1rem, 0.7rem) rotate(5deg);
+  }
+
+  82% {
+    transform: translate(0.3rem, -0.25rem) rotate(-2deg);
+  }
+}
+
+@keyframes celebration-near {
+  from {
+    transform: rotate(-26deg);
+  }
+
+  to {
+    transform: rotate(20deg);
+  }
+}
+
+@keyframes celebration-far {
+  from {
+    transform: rotate(20deg);
+  }
+
+  to {
+    transform: rotate(-16deg);
+  }
+}
+
+@keyframes celebration-near-settle {
+  from {
+    transform: rotate(-26deg);
+  }
+
+  35% {
+    transform: rotate(13deg);
+  }
+
+  70% {
+    transform: rotate(-7deg);
+  }
+}
+
+@keyframes celebration-far-settle {
+  from {
+    transform: rotate(20deg);
+  }
+
+  35% {
+    transform: rotate(-10deg);
+  }
+
+  70% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes falling-nail {
+  15% {
+    opacity: 1;
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(var(--drift), 11rem) rotate(var(--turn));
+  }
+}

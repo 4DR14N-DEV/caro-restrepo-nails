@@ -83,7 +83,7 @@ export function RegisterForm() {
             name="consent"
             aria-invalid={fields.consent ? true : undefined}
             aria-describedby={fields.consent ? "consent-error" : undefined}
-            className="mt-0.5 size-5 shrink-0 accent-accent"
+            className="mt-0.5 size-6 shrink-0"
           />
           <span>
             Acepto la{" "}

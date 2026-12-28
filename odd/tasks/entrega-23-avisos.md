@@ -52,3 +52,4 @@ Ruta: todo inline, sin motivo para delegar la escritura. Riesgo previsto: ítem 
   - Aceptada: si el push de un recordatorio falla, no se reintenta; queda la novedad en la app.
   - Descartada: que una clienta no pueda activar los avisos en el celular de Caro. Al tocar el botón, el navegador crea una suscripción nueva (`browserPush.subscribe`), así que el servidor no la rechaza.
 - L10 (2026-12-28): respaldo de producción autorizado por el usuario ("dale, hacé el respaldo"), restaurado sin errores en una base descartable. Migración 0007 aplicada por el usuario en el SQL Editor: 11 tablas con RLS, 0 sin RLS, 0 novedades, 4 índices, `respaldo_lee` true. Falta el push, el PR y el merge.
+- L11 (2026-12-28, usuario): mergeada (PR #22, main 1a89b42) y probada en producción: "notificaciones llegan, cambian los horarios y al cancelar se liberan." Pendiente: mirar el log de `recordatorios` el 2026-12-29.

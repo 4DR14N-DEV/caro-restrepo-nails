@@ -9,6 +9,19 @@ function accountDeleted(): boolean {
   return new URLSearchParams(window.location.search).get("cuenta") === "borrada";
 }
 
+// Lo que Caro maneja. No tiene "Mis citas": ella no se agenda a sí misma.
+const PANEL = [
+  { href: "/admin/agenda", label: "Ver agenda" },
+  { href: "/admin/clientas", label: "Clientas" },
+  { href: "/admin/servicios", label: "Administrar servicios" },
+  { href: "/admin/horario", label: "Horario y reglas" },
+];
+
+const link =
+  "flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line px-4 py-2 text-center text-base leading-tight font-medium text-ink";
+// Acciones de menos peso: texto subrayado, con el área de toque de un botón.
+const quiet = "flex min-h-11 items-center text-sm text-muted underline";
+
 // Muestra los enlaces de ingreso o, si hay sesión, el saludo y el botón para salir.
 export function AuthStatus({ browser = browserPush }: { browser?: PushBrowser }) {
   const [user, setUser] = useState<PublicUser | null | undefined>(undefined);
@@ -55,62 +68,45 @@ export function AuthStatus({ browser = browserPush }: { browser?: PushBrowser })
         <p>
           Hola, <span className="font-medium">{user.name}</span>.
         </p>
-        <a
-          href="/mis-citas"
-          aria-label={
-            unread > 0
-              ? `Mis citas, ${unread} ${unread === 1 ? "novedad" : "novedades"}`
-              : undefined
-          }
-          className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line px-6 text-base font-medium text-ink"
-        >
-          Mis citas
-          {unread > 0 && (
-            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-sm text-canvas">
-              {unread}
-            </span>
+        {user.role === "client" ? (
+          <a
+            href="/mis-citas"
+            aria-label={
+              unread > 0
+                ? `Mis citas, ${unread} ${unread === 1 ? "novedad" : "novedades"}`
+                : undefined
+            }
+            className={link}
+          >
+            Mis citas
+            {unread > 0 && (
+              <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-sm text-canvas">
+                {unread}
+              </span>
+            )}
+          </a>
+        ) : (
+          <>
+            <nav aria-label="Panel" className="grid w-full grid-cols-2 gap-3">
+              {PANEL.map(({ href, label }) => (
+                <a key={href} href={href} className={link}>
+                  {label}
+                </a>
+              ))}
+            </nav>
+            <PushToggle />
+          </>
+        )}
+        <div className="flex gap-6">
+          {user.role === "admin" && (
+            <a href="/mi-cuenta" className={quiet}>
+              Mi cuenta
+            </a>
           )}
-        </a>
-        {user.role === "admin" && (
-          <a
-            href="/admin/servicios"
-            className="flex h-12 items-center justify-center rounded-xl border border-line px-6 text-base font-medium text-ink"
-          >
-            Administrar servicios
-          </a>
-        )}
-        {user.role === "admin" && (
-          <a
-            href="/admin/agenda"
-            className="flex h-12 items-center justify-center rounded-xl border border-line px-6 text-base font-medium text-ink"
-          >
-            Ver agenda
-          </a>
-        )}
-        {user.role === "admin" && (
-          <a
-            href="/admin/horario"
-            className="flex h-12 items-center justify-center rounded-xl border border-line px-6 text-base font-medium text-ink"
-          >
-            Horario y reglas
-          </a>
-        )}
-        {user.role === "admin" && (
-          <a
-            href="/admin/clientas"
-            className="flex h-12 items-center justify-center rounded-xl border border-line px-6 text-base font-medium text-ink"
-          >
-            Clientas
-          </a>
-        )}
-        {user.role === "admin" && <PushToggle />}
-        <button
-          type="button"
-          onClick={logout}
-          className="h-12 rounded-xl border border-line px-6 text-base font-medium text-ink"
-        >
-          Salir
-        </button>
+          <button type="button" onClick={() => void logout()} className={quiet}>
+            Salir
+          </button>
+        </div>
         {logoutError && (
           <p role="alert" className="text-sm text-danger">
             {logoutError}

@@ -86,6 +86,9 @@ describe("AuthStatus", () => {
       "/admin/clientas",
     );
     expect(screen.getByRole("heading", { name: "Avisos de citas" })).toBeTruthy();
+    // Ella no se agenda a sí misma; su contraseña la cambia en «Mi cuenta».
+    expect(screen.queryByRole("link", { name: /Mis citas/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Mi cuenta" }).getAttribute("href")).toBe("/mi-cuenta");
   });
 
   it("a una clienta no le muestra el enlace al panel", async () => {

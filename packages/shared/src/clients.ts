@@ -19,3 +19,9 @@ export interface PasswordReset {
 export function newPasswordMessage({ name, password }: { name: string; password: string }): string {
   return `Hola ${name}, soy Caro. Tu nueva contraseña es ${password}. Ingresa con tu celular y esta contraseña; puedes cambiarla en "Mis citas".`;
 }
+
+// "+573001234567" → "300 123 4567", como se dicta en Colombia. Uno de otro país queda completo.
+export function formatPhone(phone: string): string {
+  const [, a, b, c] = /^\+57(3\d{2})(\d{3})(\d{4})$/.exec(phone) ?? [];
+  return a ? `${a} ${b} ${c}` : phone;
+}

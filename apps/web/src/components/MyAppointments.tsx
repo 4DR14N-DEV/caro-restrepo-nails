@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { AppointmentActions } from "./AppointmentActions";
 import { AppointmentCard } from "./AppointmentCard";
+import { BirdNote } from "./BirdNote";
 import { ChangeDone, type Change } from "./ChangeDone";
 import { MyAccount } from "./MyAccount";
 import { NewNotices, OlderNotices } from "./Notices";
@@ -14,7 +15,7 @@ const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/mis-citas")}`;
 type Load =
   | { state: "loading" }
   | { state: "error"; message: string }
-  | { state: "ready"; appointments: Appointments; clientName: string; isClient: boolean };
+  | { state: "ready"; appointments: Appointments; clientName: string };
 
 const loadError = (error: string) =>
   error === "network"
@@ -44,13 +45,14 @@ export function MyAppointments() {
       return window.location.replace(LOGIN_URL);
     }
     if (!me.ok) return setLoad({ state: "error", message: loadError(me.error) });
+    // Caro no tiene citas propias: lo que necesita de esta página es su cuenta.
+    if (me.data.user.role === "admin") return window.location.replace("/mi-cuenta");
     if (!result.ok) return setLoad({ state: "error", message: loadError(result.error) });
     if (latest?.ok) setNews(latest.data.notices);
     setLoad({
       state: "ready",
       appointments: result.data,
       clientName: me.data.user.name,
-      isClient: me.data.user.role === "client",
     });
   }, []);
 
@@ -87,7 +89,7 @@ export function MyAppointments() {
   );
 
   if (load.state === "loading") {
-    return <p className="text-muted">Cargando tus citas…</p>;
+    return <BirdNote waiting>Cargando tus citas…</BirdNote>;
   }
 
   if (load.state === "error") {
@@ -125,7 +127,7 @@ export function MyAppointments() {
         </h2>
         {upcoming.length === 0 ? (
           <div className="flex flex-col gap-3">
-            <p className="text-muted">No tienes citas próximas.</p>
+            <BirdNote>No tienes citas próximas.</BirdNote>
             <a
               href="/reservar"
               className="flex h-12 items-center justify-center rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary"
@@ -148,7 +150,7 @@ export function MyAppointments() {
         )}
       </section>
 
-      {load.isClient && <PushToggle audience="client" />}
+      <PushToggle audience="client" />
 
       <section aria-labelledby="historial" className="flex flex-col gap-3">
         <h2 id="historial" className="text-2xl">
@@ -167,7 +169,7 @@ export function MyAppointments() {
 
       <OlderNotices notices={news} />
 
-      <MyAccount canDelete={load.isClient} />
+      <MyAccount canDelete />
     </div>
   );
 }

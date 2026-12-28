@@ -1,6 +1,5 @@
 import {
-  formatDayShort,
-  formatTime,
+  formatDay,
   formatWhen,
   selectionSummary,
   serviceUnavailableMessage,
@@ -10,11 +9,14 @@ import {
   type PublicService,
   type PublicUser,
 } from "@caro/shared";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, formErrorMessage } from "../lib/api";
+import { loadBirdArt } from "../lib/bird-art";
+import { BirdNote } from "./BirdNote";
 import { BookingConfirmation } from "./BookingConfirmation";
-import { ChoiceGrid } from "./ChoiceGrid";
+import { DayPicker } from "./DayPicker";
 import { ServicePicker } from "./ServicePicker";
+import { TimePicker } from "./TimePicker";
 
 const UNCONFIRMED_MESSAGE =
   "No pudimos confirmar si tu cita quedó guardada. Revisa Mis citas antes de volver a intentarlo.";
@@ -38,7 +40,19 @@ const loadError = (error: string) =>
     ? "No pudimos cargar la agenda. Revisa tu internet e inténtalo de nuevo."
     : "No pudimos cargar la agenda. Inténtalo de nuevo en un momento.";
 
-// Reservar (RF05, RF06): servicios → día → hora → confirmar.
+const STEPS = ["services", "day", "time"] as const;
+type Step = (typeof STEPS)[number];
+
+const STEP_TITLES: Record<Step, string> = {
+  services: "Elige los servicios",
+  day: "Elige el día",
+  time: "Elige la hora",
+};
+
+const mainButton =
+  "h-12 rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary disabled:opacity-60";
+
+// Reservar (RF05, RF06), de a un paso: servicios → día → hora y confirmar.
 export function BookingFlow() {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -56,6 +70,21 @@ export function BookingFlow() {
   }>();
   const [submitting, setSubmitting] = useState(false);
   const [booked, setBooked] = useState<BookingResult>();
+  const [step, setStep] = useState<Step>("services");
+  // Ya cambió de paso alguna vez.
+  const [moved, setMoved] = useState(false);
+
+  useEffect(() => {
+    // Al recargar en un paso avanzado se empieza de nuevo: lo elegido no se guarda.
+    window.history.replaceState({ bookingStep: "services" }, "");
+    const onBack = (event: PopStateEvent) => {
+      const state = event.state as { bookingStep?: Step } | null;
+      setMoved(true);
+      setStep(state?.bookingStep ?? "services");
+    };
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, []);
 
   const fetchAll = useCallback(async () => {
     setLoad({ state: "loading" });
@@ -117,6 +146,7 @@ export function BookingFlow() {
   // recarga el catálogo y la clienta vuelve a elegir, en vez de reintentar lo mismo.
   function serviceGone(text: string | undefined) {
     setNotice({ text: text ?? serviceUnavailableMessage, at: "services" });
+    setStep("services");
     setSelected(new Set());
     setTime(undefined);
     void fetchAll();
@@ -132,10 +162,22 @@ export function BookingFlow() {
     setNotice(undefined);
   }
 
+  // Elegir el día ya pasa a las horas.
   function chooseDate(value: string) {
+    if (value !== date) setTime(undefined);
     setDate(value);
-    setTime(undefined);
     setNotice(undefined);
+    // Para que el colibrí ya esté cuando confirme; si no baja, no importa.
+    void loadBirdArt().catch(() => undefined);
+    goTo("time");
+  }
+
+  // Cada paso es una entrada del historial: el botón de volver del celular va al paso anterior, no
+  // afuera de la página.
+  function goTo(next: Step) {
+    window.history.pushState({ bookingStep: next }, "");
+    setMoved(true);
+    setStep(next);
   }
 
   async function confirm() {
@@ -144,7 +186,10 @@ export function BookingFlow() {
     const result = await api.book({ serviceIds: chosenIds.split(","), date, time });
     setSubmitting(false);
 
-    if (result.ok) return setBooked(result.data);
+    if (result.ok) {
+      window.scrollTo(0, 0);
+      return setBooked(result.data);
+    }
     if (result.status === 401) return window.location.replace(LOGIN_URL);
 
     setTime(undefined);
@@ -163,7 +208,7 @@ export function BookingFlow() {
   }
 
   if (load.state === "loading") {
-    return <p className="text-muted">Cargando la agenda…</p>;
+    return <BirdNote waiting>Cargando la agenda…</BirdNote>;
   }
 
   if (load.state === "error") {
@@ -193,39 +238,59 @@ export function BookingFlow() {
     );
   }
 
-  const total = summarize(chosen);
+  // Nunca un paso sin lo que necesita del anterior (por ejemplo, al volver después de recargar).
+  const current = chosen.length === 0 ? "services" : step === "time" && !date ? "day" : step;
+  const number = STEPS.indexOf(current) + 1;
 
   return (
-    <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-3">
-        <h2 className="text-2xl">1. Elige los servicios</h2>
-        {notice?.at === "services" && (
-          <p role="alert" className="text-danger">
-            {notice.text}
-          </p>
-        )}
-        <ServicePicker services={load.services} selected={selected} onToggle={toggle} />
-      </section>
-
-      {chosen.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-2xl">2. Elige el día</h2>
-          {load.days.length === 0 ? (
-            <p className="text-muted">No hay días disponibles por ahora.</p>
-          ) : (
-            <ChoiceGrid
-              label="Días"
-              options={load.days.map((day) => ({ value: day, label: formatDayShort(day) }))}
-              selected={date}
-              onSelect={chooseDate}
-            />
+    <div className="flex min-h-[calc(100dvh-13rem)] flex-col gap-6">
+      <div className="flex flex-col gap-3">
+        <div className="flex min-h-11 items-center justify-between">
+          <p className="text-sm text-muted">{`Paso ${number} de ${STEPS.length}`}</p>
+          {current !== "services" && (
+            <button
+              type="button"
+              onClick={() => window.history.back()}
+              className="min-h-11 text-sm text-muted underline"
+            >
+              Atrás
+            </button>
           )}
-        </section>
+        </div>
+        <div aria-hidden="true" className="flex gap-2">
+          {STEPS.map((name, index) => (
+            <span
+              key={name}
+              className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${index < number ? "bg-accent" : "bg-line-soft"}`}
+            />
+          ))}
+        </div>
+        <StepTitle key={current} focused={moved}>
+          {STEP_TITLES[current]}
+        </StepTitle>
+      </div>
+
+      {current === "services" && (
+        <div className="flex flex-col gap-3">
+          {notice?.at === "services" && (
+            <p role="alert" className="text-danger">
+              {notice.text}
+            </p>
+          )}
+          <ServicePicker services={load.services} selected={selected} onToggle={toggle} />
+        </div>
       )}
 
-      {chosen.length > 0 && date && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-2xl">3. Elige la hora</h2>
+      {current === "day" &&
+        (load.days.length === 0 ? (
+          <p className="text-muted">No hay días disponibles por ahora.</p>
+        ) : (
+          <DayPicker days={load.days} selected={date} onSelect={chooseDate} />
+        ))}
+
+      {current === "time" && date && (
+        <div className="flex flex-col gap-4">
+          <p className="-mt-3 text-muted">{formatDay(date)}</p>
           {notice?.at === "times" && (
             <p role="alert" className="text-danger">
               {notice.text}
@@ -258,9 +323,8 @@ export function BookingFlow() {
             (times.times.length === 0 ? (
               <p className="text-muted">No quedan horas libres este día. Prueba con otro.</p>
             ) : (
-              <ChoiceGrid
-                label="Horas"
-                options={times.times.map((value) => ({ value, label: formatTime(value) }))}
+              <TimePicker
+                times={times.times}
                 selected={time}
                 onSelect={(value) => {
                   setTime(value);
@@ -268,23 +332,57 @@ export function BookingFlow() {
                 }}
               />
             ))}
-        </section>
+        </div>
       )}
 
-      {chosen.length > 0 && date && time && (
-        <section className="flex flex-col gap-3 rounded-xl border border-line p-4">
-          <p className="font-medium">{formatWhen(date, time)}</p>
-          <p className="text-muted">{selectionSummary(total)}</p>
+      {/* El resumen queda a la vista mientras se elige, con el botón para seguir. */}
+      <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t border-line-soft bg-canvas px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div role="status" className="text-center">
+          {current === "time" && date && time && (
+            <p className="font-medium">{formatWhen(date, time)}</p>
+          )}
+          <p className="text-sm text-muted">
+            {chosen.length === 0
+              ? "Elige uno o varios servicios."
+              : selectionSummary(summarize(chosen))}
+          </p>
+        </div>
+        {current === "time" ? (
           <button
             type="button"
             onClick={() => void confirm()}
-            disabled={submitting}
-            className="h-12 rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary disabled:opacity-60"
+            disabled={!time || submitting}
+            className={mainButton}
           >
             {submitting ? "Confirmando…" : "Confirmar reserva"}
           </button>
-        </section>
-      )}
+        ) : (
+          <button
+            type="button"
+            onClick={() => goTo(current === "services" ? "day" : "time")}
+            disabled={current === "services" ? chosen.length === 0 : !date}
+            className={mainButton}
+          >
+            Continuar
+          </button>
+        )}
+      </div>
     </div>
+  );
+}
+
+// El título del paso. Al cambiar de paso recibe el foco: el lector de pantalla lo lee y el teclado
+// sigue desde ahí. En la primera carga, no.
+function StepTitle({ focused, children }: { focused: boolean; children: string }) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!focused) return;
+    title.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [focused]);
+  return (
+    <h2 ref={title} tabIndex={-1} className="text-2xl outline-none">
+      {children}
+    </h2>
   );
 }

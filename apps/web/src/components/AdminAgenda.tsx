@@ -21,6 +21,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, formErrorMessage } from "../lib/api";
 import { AgendaCard } from "./AgendaCard";
 import { AppointmentForm } from "./AppointmentForm";
+import { BirdNote } from "./BirdNote";
 import { DaySchedule } from "./DaySchedule";
 
 type View = "day" | "week" | "month";
@@ -213,7 +214,7 @@ export function AdminAgenda({ today = bogotaDate(new Date()) }: Props) {
             setLoad({ state: "loading" });
             setWithCancelled(event.target.checked);
           }}
-          className="size-5 accent-accent"
+          className="size-6 shrink-0"
         />
         Mostrar canceladas
       </label>
@@ -365,7 +366,7 @@ function DayView({
           </button>
         ))}
       {appointments.length === 0 ? (
-        <p className="text-muted">No hay citas este día.</p>
+        <BirdNote>No hay citas este día.</BirdNote>
       ) : (
         <ul className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
           {appointments.map((appointment) => (

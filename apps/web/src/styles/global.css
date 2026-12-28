@@ -140,6 +140,38 @@
     outline-offset: 2px;
   }
 
+  /* Casillas propias: el tilde se dibuja recortando un cuadrado y crece al marcarla. Con los colores
+     forzados del sistema (alto contraste) vuelve la del navegador. */
+  @media not (forced-colors: active) {
+    input[type="checkbox"] {
+      display: grid;
+      place-content: center;
+      appearance: none;
+      border: 1.5px solid var(--muted);
+      border-radius: 0.45rem;
+      background-color: var(--surface);
+      cursor: pointer;
+    }
+
+    input[type="checkbox"]::before {
+      content: "";
+      width: 0.85rem;
+      height: 0.85rem;
+      background-color: var(--canvas);
+      clip-path: polygon(14% 44%, 0 60%, 40% 96%, 100% 22%, 85% 8%, 39% 66%);
+      scale: 0;
+    }
+
+    input[type="checkbox"]:checked {
+      border-color: var(--accent);
+      background-color: var(--accent);
+    }
+
+    input[type="checkbox"]:checked::before {
+      scale: 1;
+    }
+  }
+
   /* Transiciones suaves de color en botones y enlaces; nada si se pide menos movimiento. */
   @media (prefers-reduced-motion: no-preference) {
     a,
@@ -148,6 +180,27 @@
         background-color 150ms ease,
         border-color 150ms ease,
         color 150ms ease;
+    }
+
+    input[type="checkbox"] {
+      transition:
+        background-color 150ms ease,
+        border-color 150ms ease;
+    }
+
+    input[type="checkbox"]::before {
+      transition: scale 180ms cubic-bezier(0.3, 1.6, 0.6, 1);
+    }
+
+    /* El colibrí de las esperas y las listas vacías (BirdNote.tsx). */
+    .bird-note {
+      animation: bird-note 3.2s ease-in-out infinite;
+    }
+
+    .bird-waits {
+      animation:
+        bird-note-appear 0.3s ease-out 0.25s backwards,
+        bird-note 3.2s ease-in-out infinite;
     }
   }
 }
@@ -162,4 +215,16 @@
 .logo-intro .logo-hero .logo-word,
 .logo-intro .hero-bird {
   opacity: 0;
+}
+
+@keyframes bird-note {
+  50% {
+    transform: translateY(-6px) rotate(-2deg);
+  }
+}
+
+@keyframes bird-note-appear {
+  from {
+    opacity: 0;
+  }
 }

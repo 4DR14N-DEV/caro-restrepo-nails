@@ -172,16 +172,15 @@ function DeleteAccountForm({ onCancel }: { onCancel: () => void }) {
 
 // Mi cuenta, al final de Mis citas: cambiar la contraseña y, para las clientas, borrar la
 // cuenta (la de Caro no se borra).
-export function MyAccount({ canDelete }: { canDelete: boolean }) {
+// `titled`: con su título, dentro de otra página.
+export function MyAccount({ canDelete, titled = true }: { canDelete: boolean; titled?: boolean }) {
   const [changing, setChanging] = useState(false);
   const [changed, setChanged] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   return (
-    <section aria-labelledby="mi-cuenta" className="flex flex-col gap-3">
-      <h2 id="mi-cuenta" className="text-2xl">
-        Mi cuenta
-      </h2>
+    <section aria-label="Mi cuenta" className="flex flex-col gap-3">
+      {titled && <h2 className="text-2xl">Mi cuenta</h2>}
       {changed && (
         <p role="status" className="rounded-xl bg-success-soft px-4 py-3 text-sm text-success">
           Tu contraseña cambió. Cerramos tus otras sesiones abiertas.

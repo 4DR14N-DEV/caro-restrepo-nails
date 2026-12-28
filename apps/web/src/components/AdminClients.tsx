@@ -1,5 +1,6 @@
 import {
   formatDay,
+  formatPhone,
   newPasswordMessage,
   whatsappLink,
   type ClientRow,
@@ -7,6 +8,7 @@ import {
 } from "@caro/shared";
 import { useCallback, useEffect, useState } from "react";
 import { api, formErrorMessage, type ApiResult } from "../lib/api";
+import { BirdNote } from "./BirdNote";
 
 type Load =
   | { state: "loading" }
@@ -124,7 +126,7 @@ export function AdminClients() {
   }
 
   if (load.clients.length === 0) {
-    return <p className="text-muted">Todavía no hay clientas registradas.</p>;
+    return <BirdNote>Todavía no hay clientas registradas.</BirdNote>;
   }
 
   const shown = load.clients.filter((client) => matches(client, query));
@@ -185,7 +187,7 @@ export function AdminClients() {
                 href={`tel:${client.phone}`}
                 className="inline-flex min-h-11 items-center self-start text-sm underline"
               >
-                {client.phone}
+                {formatPhone(client.phone)}
               </a>
               <span className="text-sm text-muted">
                 {`Registrada el ${formatDay(client.registeredOn)} de ${client.registeredOn.slice(0, 4)}`}

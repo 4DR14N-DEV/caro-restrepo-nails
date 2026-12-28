@@ -96,7 +96,7 @@ describe("AdminClients: lista", () => {
 
     await screen.findByText("Ana María");
     expect(screen.getByText("3 clientas")).toBeTruthy();
-    expect(row("Ana María").getByText("+573001234567")).toBeTruthy();
+    expect(row("Ana María").getByText("300 123 4567")).toBeTruthy();
     expect(row("Ana María").getByText("Registrada el lunes 5 de octubre de 2026")).toBeTruthy();
     expect(row("Ana María").getByText("2 citas próximas")).toBeTruthy();
     expect(row("Marta").getByText("1 cita próxima")).toBeTruthy();
