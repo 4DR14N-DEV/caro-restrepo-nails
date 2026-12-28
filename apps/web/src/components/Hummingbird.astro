@@ -1,0 +1,186 @@
+---
+// El colibrí de Caro: cada pluma del ala es una uña esmaltada. El dibujo va en el HTML para poder
+// mover las alas por separado; los colores que cambian con el tema son las variables de abajo.
+import art from "../assets/hummingbird.svg?raw";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<span class:list={["hero-bird", className]} aria-hidden="true">
+  <span class="bird-flight" set:html={art} />
+</span>
+
+<style is:global>
+  :root {
+    --bird-1: #a98347;
+    --bird-2: #d2b47f;
+    --bird-3: #bc816a;
+    --bird-4: #e0b49f;
+    --bird-5: #d97f9f;
+    --bird-6: #f0b3c7;
+    --bird-7: #b4506f;
+    --bird-8: #ee6aa6;
+    --bird-9: #f5a6ca;
+    --bird-10: #991351;
+    --bird-11: #cb3478;
+    --bird-12: #f180b3;
+    --bird-13: #b8175f;
+    --bird-14: #deb49c;
+    --bird-15: #dbb495;
+    --bird-16: #d8b48d;
+    --bird-17: #d5b486;
+    --bird-18: #d97f9f;
+    --bird-19: #e9b5c5;
+    --bird-20: #fbe6ec;
+    --bird-21: #9c4a68;
+    --bird-22: #cf8ba3;
+    --bird-23: #8c2c55;
+    --bird-24: #98124f;
+    --bird-25: #bb1c64;
+    --bird-26: #d9498a;
+    --bird-27: #c93176;
+    --bird-28: #ea63a0;
+    --bird-29: #fff6ee;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bird-1: #c09f66;
+      --bird-2: #e3c893;
+      --bird-3: #cf9984;
+      --bird-4: #ecc7b1;
+      --bird-5: #e58fb0;
+      --bird-6: #f6c6d5;
+      --bird-7: #c4668a;
+      --bird-8: #ff9ccb;
+      --bird-9: #ffc4e0;
+      --bird-10: #b52366;
+      --bird-11: #f55aa1;
+      --bird-12: #ffabd3;
+      --bird-13: #f0378a;
+      --bird-14: #ebc7ad;
+      --bird-15: #e9c7a7;
+      --bird-16: #e7c8a0;
+      --bird-17: #e5c89a;
+      --bird-18: #5b2f44;
+      --bird-19: #8d5f72;
+      --bird-20: #c79aae;
+      --bird-21: #1e0b14;
+      --bird-22: #2b0f1d;
+      --bird-23: #2b0f1d;
+      --bird-24: #b82467;
+      --bird-25: #f13d8e;
+      --bird-26: #f974b1;
+      --bird-27: #f5579f;
+      --bird-28: #fe94c6;
+      --bird-29: #fff3ea;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bird-1: #c09f66;
+    --bird-2: #e3c893;
+    --bird-3: #cf9984;
+    --bird-4: #ecc7b1;
+    --bird-5: #e58fb0;
+    --bird-6: #f6c6d5;
+    --bird-7: #c4668a;
+    --bird-8: #ff9ccb;
+    --bird-9: #ffc4e0;
+    --bird-10: #b52366;
+    --bird-11: #f55aa1;
+    --bird-12: #ffabd3;
+    --bird-13: #f0378a;
+    --bird-14: #ebc7ad;
+    --bird-15: #e9c7a7;
+    --bird-16: #e7c8a0;
+    --bird-17: #e5c89a;
+    --bird-18: #5b2f44;
+    --bird-19: #8d5f72;
+    --bird-20: #c79aae;
+    --bird-21: #1e0b14;
+    --bird-22: #2b0f1d;
+    --bird-23: #2b0f1d;
+    --bird-24: #b82467;
+    --bird-25: #f13d8e;
+    --bird-26: #f974b1;
+    --bird-27: #f5579f;
+    --bird-28: #fe94c6;
+    --bird-29: #fff3ea;
+  }
+
+  .hero-bird,
+  .bird-flight,
+  .bird-flight svg {
+    display: block;
+    overflow: visible;
+  }
+
+  /* Reposo: flota apenas y, cada tanto, da un aleteo corto. Espera a que termine el vuelo de
+     entrada (src/lib/bird-flight.ts) y no corre si se pide menos movimiento. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-bird:not(.is-flying) .bird-flight {
+      animation: bird-float 5s ease-in-out infinite;
+    }
+
+    .hero-bird:not(.is-flying) .bird-near {
+      transform-origin: 106px 92px;
+      animation: bird-near-flutter 8s ease-in-out infinite;
+    }
+
+    .hero-bird:not(.is-flying) .bird-far {
+      transform-origin: 95px 74px;
+      animation: bird-far-flutter 8s ease-in-out infinite;
+    }
+  }
+
+  @keyframes bird-float {
+    50% {
+      transform: translateY(-3%) rotate(-1.5deg);
+    }
+  }
+
+  @keyframes bird-near-flutter {
+    0%,
+    88%,
+    90%,
+    92%,
+    94%,
+    100% {
+      transform: none;
+    }
+
+    89%,
+    91% {
+      transform: rotate(34deg);
+    }
+
+    93% {
+      transform: rotate(22deg);
+    }
+  }
+
+  @keyframes bird-far-flutter {
+    0%,
+    88%,
+    90%,
+    92%,
+    94%,
+    100% {
+      transform: none;
+    }
+
+    89%,
+    91% {
+      transform: rotate(-26deg);
+    }
+
+    93% {
+      transform: rotate(-16deg);
+    }
+  }
+</style>

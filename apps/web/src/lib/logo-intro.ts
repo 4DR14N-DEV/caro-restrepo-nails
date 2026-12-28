@@ -27,7 +27,7 @@ interface TimelineLike {
   fromTo(targets: unknown, from: object, to: object, position?: number): TimelineLike;
 }
 
-interface GsapLike {
+export interface GsapLike {
   set(targets: unknown, vars: object): unknown;
   timeline(vars?: object): TimelineLike;
 }
@@ -54,37 +54,20 @@ export function startLogoIntro(
   const glyphs = svg.querySelectorAll(".logo-glyph");
   const lines = svg.querySelectorAll(".logo-line");
   const word = svg.querySelector(".logo-word");
-  const bird = svg.querySelector(".logo-bird");
-  const wing = svg.querySelector(".logo-wing");
 
   // Estado inicial puesto por GSAP; recién ahí se quita la marca que ocultaba todo con CSS.
   gsap.set(glyphs, { fillOpacity: 0, strokeWidth: 1.2, drawSVG: "0%" });
   gsap.set(lines, { drawSVG: "0%" });
   gsap.set(word, { opacity: 0, y: 6 });
-  gsap.set(bird, { opacity: 0, x: 60, y: -40 });
   html.classList.remove(INTRO_CLASS);
 
-  // Unos 2,6 s: el nombre se escribe con un trazo dorado y se rellena, se abren las líneas
-  // con "NAILS", y el colibrí entra aleteando y se posa.
+  // Unos 2,1 s: el nombre se escribe con un trazo dorado y se rellena, y se abren las líneas con
+  // "NAILS". El colibrí tiene su propio vuelo (bird-flight.ts).
   gsap
     .timeline({ defaults: { ease: "power2.out" } })
     .to(glyphs, { drawSVG: "100%", duration: 0.5, stagger: 0.09, ease: "power1.inOut" }, 0)
     .to(glyphs, { fillOpacity: 1, strokeWidth: 0, duration: 0.5, stagger: 0.05 }, 0.6)
     .to(lines, { drawSVG: "100%", duration: 0.6, ease: "power2.inOut" }, 1.3)
-    .to(word, { opacity: 1, y: 0, duration: 0.5 }, 1.6)
-    .to(bird, { opacity: 1, x: 0, y: 0, duration: 0.9, ease: "power3.out" }, 1.7)
-    .fromTo(
-      wing,
-      { scaleY: 0.55 },
-      {
-        scaleY: 1,
-        duration: 0.08,
-        repeat: 9,
-        yoyo: true,
-        ease: "none",
-        transformOrigin: "0% 100%",
-      },
-      1.7,
-    );
+    .to(word, { opacity: 1, y: 0, duration: 0.5 }, 1.6);
   return true;
 }

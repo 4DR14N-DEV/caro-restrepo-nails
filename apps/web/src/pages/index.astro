@@ -1,5 +1,6 @@
 ---
 import { AuthStatus } from "../components/AuthStatus";
+import Hummingbird from "../components/Hummingbird.astro";
 import Logotype from "../components/Logotype.astro";
 import { INTRO_CLASS, shouldPlayIntro } from "../lib/logo-intro";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -13,25 +14,32 @@ const introScript = `(${shouldPlayIntro.toString()})(window) && (document.docume
   title="Caro Restrepo Nails"
   description="Spa de uñas de Caro Restrepo: semipermanente, acrílico, press on y más."
 >
-  <main class="mx-auto flex max-w-md flex-col gap-6 px-4 py-12 text-center">
-    <script is:inline set:html={introScript} />
-    <h1 class="-mx-2"><Logotype class="w-full" /></h1>
-    <p class="text-muted">Reserva tu cita en línea en pocos pasos.</p>
-    <a
-      href="/reservar"
-      class="flex h-12 items-center justify-center rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary"
-    >
-      Reservar cita
-    </a>
-    <a
-      href="/servicios"
-      class="flex h-12 items-center justify-center rounded-xl border border-line px-6 text-base font-medium text-ink"
-    >
-      Ver servicios y precios
-    </a>
-    <AuthStatus client:load />
-  </main>
+  {/* El colibrí entra desde afuera de la pantalla: sin esto, la página se ensancharía. */}
+  <div class="overflow-x-clip">
+    <main class="mx-auto flex max-w-md flex-col gap-6 px-4 py-12 text-center">
+      <script is:inline set:html={introScript} />
+      <h1 class="relative -mx-2">
+        <Logotype class="w-full" />
+        <Hummingbird class="absolute top-[-9%] left-[84%] w-[17.4%]" />
+      </h1>
+      <p class="text-muted">Reserva tu cita en línea en pocos pasos.</p>
+      <a
+        href="/reservar"
+        class="flex h-12 items-center justify-center rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary"
+      >
+        Reservar cita
+      </a>
+      <a
+        href="/servicios"
+        class="flex h-12 items-center justify-center rounded-xl border border-line px-6 text-base font-medium text-ink"
+      >
+        Ver servicios y precios
+      </a>
+      <AuthStatus client:load />
+    </main>
+  </div>
   <script>
+    import { startBirdFlight } from "../lib/bird-flight";
     import { INTRO_CLASS, startLogoIntro } from "../lib/logo-intro";
 
     // GSAP se descarga solo si hay animación: en las visitas siguientes no pesa nada.
@@ -41,6 +49,9 @@ const introScript = `(${shouldPlayIntro.toString()})(window) && (document.docume
         import("gsap/DrawSVGPlugin"),
       ]);
       gsap.registerPlugin(DrawSVGPlugin);
+      // El colibrí entra cuando el nombre ya está escrito. Va primero: al quitar la marca que
+      // ocultaba todo, ya tiene que estar fuera de la vista.
+      startBirdFlight(document.querySelector<HTMLElement>(".hero-bird"), gsap, 1.35);
       startLogoIntro(document.querySelector<SVGSVGElement>(".logo-hero"), document, window, gsap);
     }
   </script>
