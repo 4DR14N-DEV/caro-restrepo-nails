@@ -120,6 +120,30 @@ describe("vuelo del colibrí", () => {
     }
   });
 
+  // GSAP deja escrito `transform-origin: 0px 0px` en lo que giró, aun al limpiar: le gana al eje
+  // del CSS, y en reposo las alas girarían desde la esquina del dibujo.
+  it("al posarse no queda nada de GSAP en las alas: el reposo usa su propio eje", () => {
+    const gsap = fakeGsap();
+    const element = bird();
+    startBirdFlight(element, gsap);
+    const parts = [".bird-flight", ".bird-near", ".bird-far", ".bird-tail"].map((part) =>
+      element?.querySelector(part),
+    );
+    for (const part of parts) {
+      part?.setAttribute("style", "transform-origin: 0px 0px");
+      part?.setAttribute("transform", "matrix(1,0,0,1,0,0)");
+      part?.setAttribute("data-svg-origin", "0 0");
+    }
+
+    gsap.finish();
+    for (const part of parts) {
+      const left = ["style", "transform", "data-svg-origin"].filter((name) =>
+        part?.hasAttribute(name),
+      );
+      expect(left, part?.getAttribute("class") ?? "").toEqual([]);
+    }
+  });
+
   it("mientras vuela frena el aleteo de reposo y, al posarse, lo devuelve sin dejar rastros", () => {
     const gsap = fakeGsap();
     const element = bird();

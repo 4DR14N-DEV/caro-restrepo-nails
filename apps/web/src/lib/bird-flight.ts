@@ -68,6 +68,11 @@ export function startBirdFlight(bird: HTMLElement | null, gsap: GsapLike, delay 
     onComplete() {
       for (const ghost of ghosts) ghost.remove();
       gsap.set([flight, near, far, tail], { clearProps: "all" });
+      // `clearProps` deja el eje de GSAP escrito en cada parte, y le ganaría al del CSS: en reposo
+      // las alas girarían desde la esquina del dibujo.
+      for (const part of [flight, near, far, tail]) {
+        for (const name of ["style", "transform", "data-svg-origin"]) part.removeAttribute(name);
+      }
       bird.classList.remove(FLYING_CLASS);
     },
   });
