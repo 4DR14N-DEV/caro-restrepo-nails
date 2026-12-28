@@ -176,6 +176,73 @@ describe("POST /api/admin/exceptions", () => {
     expect(await stored()).toEqual([]);
   });
 
+  it("cerrar más tarde va desde el cierre de ese día, y volver a extender alarga lo mismo", async () => {
+    const caro = await asCaro();
+
+    const first = await add(caro.cookie, { date: WEDNESDAY, kind: "late_close", to: "20:00" });
+    expect(first.status).toBe(201);
+    expect(first.body.exception).toMatchObject({
+      date: WEDNESDAY,
+      kind: "late_close",
+      from: "19:00",
+      to: "20:00",
+    });
+    expect((await times(WEDNESDAY)).at(-1)).toBe("19:00"); // 1 h: termina a las 20:00
+
+    const second = await add(caro.cookie, { date: WEDNESDAY, kind: "late_close", to: "21:00" });
+    expect(second.body.exception).toMatchObject({ from: "19:00", to: "21:00" });
+    expect(await stored()).toHaveLength(1);
+    expect((await agendaOf(caro.cookie, WEDNESDAY)).exceptions).toMatchObject([
+      { kind: "late_close", from: "19:00", to: "21:00" },
+    ]);
+  });
+
+  it("abrir más temprano y cerrar más tarde el mismo día se distinguen", async () => {
+    const caro = await asCaro();
+    await add(caro.cookie, { date: WEDNESDAY, kind: "extra_open", from: "08:00" });
+    await add(caro.cookie, { date: WEDNESDAY, kind: "late_close", to: "20:00" });
+    const { exceptions } = await agendaOf(caro.cookie, WEDNESDAY);
+    expect(exceptions.map((e: { kind: string }) => e.kind)).toEqual(["extra_open", "late_close"]);
+  });
+
+  it("cerrar más tarde solo en días que abren, después del cierre y hasta las 9:00 p. m.", async () => {
+    const caro = await asCaro();
+    const closed = "Ese día no abre: no se puede cerrar más tarde.";
+    for (const [body, status, fields] of [
+      [{ date: "2026-11-29", to: "20:00" }, 409, { form: closed }], // domingo
+      [{ date: "2026-12-08", to: "20:00" }, 409, { form: closed }], // festivo
+      [
+        { date: WEDNESDAY, to: "19:00" },
+        409,
+        { form: "Ese día ya cierras a las 7:00 p. m. Elige una hora después." },
+      ],
+      [{ date: WEDNESDAY, to: "21:15" }, 400, { to: "Se puede cerrar hasta las 9:00 p. m." }],
+      [{ date: WEDNESDAY }, 400, { to: "Elige hasta qué hora atiendes." }],
+      [
+        { date: WEDNESDAY, from: "19:00", to: "20:00" },
+        400,
+        { from: "Cerrar más tarde va desde el cierre de ese día: no lleva hora de inicio." },
+      ],
+    ] as const) {
+      const response = await add(caro.cookie, { kind: "late_close", ...body });
+      expect(response.status, JSON.stringify(body)).toBe(status);
+      expect(response.body.fields, JSON.stringify(body)).toEqual(fields);
+    }
+    expect(await stored()).toEqual([]);
+  });
+
+  it("no se puede quitar un cierre más tarde si hay una cita en esa franja", async () => {
+    const caro = await asCaro();
+    const ana = await signedIn("+573001234567");
+    const { body } = await add(caro.cookie, { date: WEDNESDAY, kind: "late_close", to: "20:00" });
+    await appointment(ana.userId, "2026-11-25T23:45:00Z", ["Retiro"]); // 18:45–19:15
+
+    expect((await remove(caro.cookie, body.exception.id)).status).toBe(409);
+    await database.pool.query("TRUNCATE appointments, appointment_services CASCADE");
+    expect((await remove(caro.cookie, body.exception.id)).status).toBe(204);
+    expect(await stored()).toEqual([]);
+  });
+
   it("un bloqueo o descanso que pisa una cita agendada se rechaza", async () => {
     const caro = await asCaro();
     const ana = await signedIn("+573001234567");

@@ -13,9 +13,9 @@ import { and, asc, eq, gte, inArray, lt, lte, ne, type SQL } from "drizzle-orm";
 import { Router, type Response } from "express";
 import { requireAdmin } from "../auth/require-admin.js";
 import type { Database } from "../db/client.js";
-import { appointments, scheduleExceptions, users } from "../db/schema.js";
+import { appointments, businessHours, scheduleExceptions, users } from "../db/schema.js";
 import { invalidInput } from "../http.js";
-import { addDays, bogotaDate, bogotaInstant, bogotaTime, MINUTE } from "./dates.js";
+import { addDays, bogotaDate, bogotaInstant, bogotaTime, isoWeekday, MINUTE } from "./dates.js";
 import { toAgendaException } from "./exceptions.js";
 import { serviceCopiesByAppointment } from "./service-copies.js";
 
@@ -98,7 +98,7 @@ export function adminAgendaRouter(db: Database, now: () => Date): Router {
     const rangeStart = bogotaInstant(from, "00:00");
     const rangeEnd = bogotaInstant(addDays(to, 1), "00:00");
     const current = now();
-    const [list, exceptions] = await Promise.all([
+    const [list, exceptions, hours] = await Promise.all([
       loadAgenda(
         db,
         and(
@@ -119,8 +119,15 @@ export function adminAgendaRouter(db: Database, now: () => Date): Router {
           ),
         )
         .orderBy(asc(scheduleExceptions.startsAt), asc(scheduleExceptions.id)),
+      db.select().from(businessHours),
     ]);
-    const result: Agenda = { appointments: list, exceptions: exceptions.map(toAgendaException) };
+    const closesAt = new Map(hours.map((row) => [row.weekday, row.closesAt]));
+    const result: Agenda = {
+      appointments: list,
+      exceptions: exceptions.map((row) =>
+        toAgendaException(row, closesAt.get(isoWeekday(bogotaDate(row.startsAt)))),
+      ),
+    };
     // Datos de las clientas: que no queden guardados en ningún lado.
     res.set("Cache-Control", "no-store").json(result);
   });

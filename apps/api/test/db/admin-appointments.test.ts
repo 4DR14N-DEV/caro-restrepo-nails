@@ -47,6 +47,21 @@ const create = (cookie: string, body: object) =>
 const edit = (cookie: string, id: string, body: object) =>
   request(app).patch(`/api/admin/appointments/${id}`).set("Cookie", cookie).send(body);
 
+const times = (cookie: string, query: Record<string, string>) =>
+  request(app).get("/api/admin/appointments/times").set("Cookie", cookie).query(query);
+
+// Un instante escrito en hora de Bogotá: "2026-11-24T19:00".
+const bogota = (local: string) => new Date(`${local}:00-05:00`);
+
+// Las horas que ve una clienta ese día para un retiro (30 min).
+const freeTimes = async (date: string): Promise<string[]> => {
+  const retiro = await service("Retiro");
+  const response = await request(app)
+    .get("/api/booking/times")
+    .query({ date, services: retiro.id });
+  return response.body.times;
+};
+
 const stored = async (id: string) => {
   const [row] = await database.db.select().from(appointments).where(eq(appointments.id, id));
   return row;
@@ -160,23 +175,14 @@ describe("POST /api/admin/appointments", () => {
     });
   });
 
-  it("sin las restricciones de las clientas: hoy, domingos, festivos, días bloqueados y fuera de horario", async () => {
+  it("sin la ventana de reserva de las clientas: hoy y a más de un mes", async () => {
     const caro = await asCaro();
     const ana = await signedIn("+573001234567");
     const retiro = await service("Retiro");
-    await database.db.insert(scheduleExceptions).values({
-      kind: "block",
-      startsAt: new Date("2026-11-26T05:00:00Z"),
-      endsAt: new Date("2026-11-27T05:00:00Z"),
-    });
 
     for (const [date, time] of [
       ["2026-11-23", "12:15"], // hoy, sin los 2 días de anticipación
-      ["2026-11-29", "10:00"], // domingo
-      ["2026-12-08", "10:00"], // festivo
-      ["2026-11-26", "10:00"], // día bloqueado
-      ["2026-11-25", "07:15"], // antes de abrir
-      ["2027-03-01", "20:30"], // después de la ventana de un mes y del cierre
+      ["2027-03-01", "18:30"], // después de la ventana de un mes, hasta el cierre
     ]) {
       const response = await create(caro.cookie, {
         clientId: ana.userId,
@@ -186,6 +192,151 @@ describe("POST /api/admin/appointments", () => {
       });
       expect(response.status, `${date} ${time}`).toBe(201);
     }
+  });
+
+  it("solo dentro del horario: ni domingos ni festivos, ni antes, ni después, ni en un descanso", async () => {
+    const caro = await asCaro();
+    const ana = await signedIn("+573001234567");
+    const retiro = await service("Retiro");
+    await database.db.insert(scheduleExceptions).values([
+      { kind: "block", startsAt: bogota("2026-11-26T00:00"), endsAt: bogota("2026-11-27T00:00") },
+      { kind: "break", startsAt: bogota("2026-11-25T13:00"), endsAt: bogota("2026-11-25T14:00") },
+    ]);
+    const closed = { error: "closed_day", fields: { date: "Ese día no atiendes." } };
+    const outside = {
+      error: "outside_hours",
+      fields: { time: "Esa hora está fuera de tu horario de ese día." },
+    };
+
+    for (const [date, time, body] of [
+      ["2026-11-29", "10:00", closed], // domingo
+      ["2026-12-08", "10:00", closed], // festivo
+      ["2026-11-26", "10:00", outside], // día bloqueado
+      ["2026-11-25", "13:30", outside], // descanso
+      ["2026-11-25", "08:30", outside], // antes de abrir
+      ["2026-11-25", "19:00", outside], // después de cerrar
+    ] as const) {
+      const response = await create(caro.cookie, {
+        clientId: ana.userId,
+        serviceIds: [retiro.id],
+        date,
+        time,
+      });
+      expect(response.status, `${date} ${time}`).toBe(409);
+      expect(response.body, `${date} ${time}`).toEqual(body);
+    }
+    expect(await database.db.select().from(appointments)).toEqual([]);
+  });
+
+  it("en el horario que Caro extendió, sí", async () => {
+    const caro = await asCaro();
+    const ana = await signedIn("+573001234567");
+    const retiro = await service("Retiro");
+    await database.db.insert(scheduleExceptions).values([
+      {
+        kind: "extra_open",
+        startsAt: bogota("2026-11-24T08:00"),
+        endsAt: bogota("2026-11-24T09:00"),
+      },
+      {
+        kind: "extra_open",
+        startsAt: bogota("2026-11-24T19:00"),
+        endsAt: bogota("2026-11-24T20:00"),
+      },
+    ]);
+
+    for (const time of ["08:00", "19:30"]) {
+      const response = await create(caro.cookie, {
+        clientId: ana.userId,
+        serviceIds: [retiro.id],
+        date: TOMORROW,
+        time,
+      });
+      expect(response.status, time).toBe(201);
+    }
+  });
+
+  it("si termina después del cierre lo dice y, con el permiso, extiende justo hasta ahí", async () => {
+    const caro = await asCaro();
+    const ana = await signedIn("+573001234567");
+    const esculpidas = await service("Acrílicas esculpidas"); // 3 h
+    const body = {
+      clientId: ana.userId,
+      serviceIds: [esculpidas.id],
+      date: "2026-11-25",
+      time: "17:00",
+    };
+    const needsExtension = {
+      error: "needs_extension",
+      fields: {
+        time: "Este servicio termina a las 8:00 p. m. y ese día cierras a las 7:00 p. m.",
+      },
+    };
+
+    // Sin permiso, o con permiso para otra hora, no guarda ni la cita ni la extensión.
+    for (const extra of [{}, { extendUntil: "19:30" }]) {
+      const response = await create(caro.cookie, { ...body, ...extra });
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual(needsExtension);
+    }
+    expect(await database.db.select().from(appointments)).toEqual([]);
+    expect(await database.db.select().from(scheduleExceptions)).toEqual([]);
+
+    const freeBefore = await freeTimes("2026-11-25");
+    expect((await create(caro.cookie, { ...body, extendUntil: "20:00" })).status).toBe(201);
+    expect(await database.db.select().from(scheduleExceptions)).toMatchObject([
+      {
+        kind: "extra_open",
+        startsAt: bogota("2026-11-25T19:00"),
+        endsAt: bogota("2026-11-25T20:00"),
+      },
+    ]);
+    // Las clientas no ganan ninguna hora: la extensión la ocupa esa cita.
+    const freeAfter = await freeTimes("2026-11-25");
+    expect(freeAfter.filter((time) => !freeBefore.includes(time))).toEqual([]);
+  });
+
+  it("extender un día ya extendido lo alarga, sin sumar otro renglón", async () => {
+    const caro = await asCaro();
+    const ana = await signedIn("+573001234567");
+    const manos = await service("Semipermanente manos"); // 1 h
+    await database.db.insert(scheduleExceptions).values({
+      kind: "extra_open",
+      startsAt: bogota("2026-11-24T19:00"),
+      endsAt: bogota("2026-11-24T19:30"),
+    });
+
+    const response = await create(caro.cookie, {
+      clientId: ana.userId,
+      serviceIds: [manos.id],
+      date: TOMORROW,
+      time: "19:00",
+      extendUntil: "20:00",
+    });
+
+    expect(response.status).toBe(201);
+    expect(await database.db.select().from(scheduleExceptions)).toMatchObject([
+      { startsAt: bogota("2026-11-24T19:00"), endsAt: bogota("2026-11-24T20:00") },
+    ]);
+  });
+
+  it("no extiende más allá de las 9:00 p. m., ni si la hora choca con otra cita", async () => {
+    const caro = await asCaro();
+    const ana = await signedIn("+573001234567");
+    const esculpidas = await service("Acrílicas esculpidas");
+    const at = (time: string, extendUntil: string) =>
+      create(caro.cookie, {
+        clientId: ana.userId,
+        serviceIds: [esculpidas.id],
+        date: TOMORROW,
+        time,
+        extendUntil,
+      });
+
+    expect((await at("18:30", "21:30")).body.error).toBe("outside_hours");
+    await appointment(ana.userId, "2026-11-24T23:00:00Z", ["Retiro"]); // 18:00
+    expect((await at("17:00", "20:00")).body).toEqual(slotTaken);
+    expect(await database.db.select().from(scheduleExceptions)).toEqual([]);
   });
 
   it("no deja pisar otra cita agendada (con su margen); una cancelada no ocupa", async () => {
@@ -271,7 +422,8 @@ describe("POST /api/admin/appointments", () => {
 
     for (const [body, fields] of [
       [{ ...valid, clientId: "x" }, { clientId: "Elige una clienta." }],
-      [{ ...valid, time: "10:10" }, { time: "Elige una hora en múltiplos de 15 minutos." }],
+      [{ ...valid, time: "25:00" }, { time: "Elige una hora válida." }],
+      [{ ...valid, extendUntil: "tarde" }, { extendUntil: "Elige una hora válida." }],
       [{ ...valid, serviceIds: [] }, { serviceIds: "Elige al menos un servicio." }],
       [{ ...valid, priceCop: 0 }, { form: "No se aceptan estos campos: priceCop." }],
     ] as const) {
@@ -326,20 +478,20 @@ describe("PATCH /api/admin/appointments/:id", () => {
     const response = await edit(caro.cookie, id, {
       clientId: ana.userId,
       serviceIds: [retiro.id],
-      date: "2026-11-29",
-      time: "08:00",
+      date: "2026-11-28",
+      time: "11:00",
     });
 
     expect(response.status).toBe(200);
     expect(response.body.appointment).toMatchObject({
       id,
-      date: "2026-11-29",
-      time: "08:00",
+      date: "2026-11-28",
+      time: "11:00",
       totalPriceCop: 15000,
     });
     expect(await stored(id)).toMatchObject({
-      startAt: new Date("2026-11-29T13:00:00Z"),
-      occupiedUntil: new Date("2026-11-29T13:40:00Z"),
+      startAt: new Date("2026-11-28T16:00:00Z"),
+      occupiedUntil: new Date("2026-11-28T16:40:00Z"),
       totalPriceCop: 15000,
     });
     expect(await copiesOf(id)).toEqual([{ name: "Retiro", price: 15000 }]);
@@ -430,6 +582,45 @@ describe("PATCH /api/admin/appointments/:id", () => {
     expect((await stored(id))?.startAt).toEqual(new Date("2026-11-24T17:00:00Z"));
   });
 
+  it("una cita vieja fuera de horario se conserva: se puede editar sin moverla, no llevarla a otra hora por fuera", async () => {
+    const caro = await asCaro();
+    const ana = await signedIn("+573001234567");
+    const luisa = await signedIn("+573009876543", "Luisa");
+    const retiro = await service("Retiro");
+    const manos = await service("Semipermanente manos");
+    // Domingo 29 de noviembre, 10:00: de antes de esta regla.
+    const id = await appointment(ana.userId, "2026-11-29T15:00:00Z", ["Retiro"]);
+    const body = (values: object) => ({
+      clientId: luisa.userId,
+      serviceIds: [retiro.id],
+      date: "2026-11-29",
+      time: "10:00",
+      ...values,
+    });
+
+    expect((await edit(caro.cookie, id, body({}))).status).toBe(200);
+    expect(await stored(id)).toMatchObject({ clientId: luisa.userId });
+    // Ni otra hora ese domingo, ni alargarla.
+    expect((await edit(caro.cookie, id, body({ time: "11:00" }))).body.error).toBe("closed_day");
+    expect((await edit(caro.cookie, id, body({ serviceIds: [manos.id] }))).body.error).toBe(
+      "closed_day",
+    );
+    // A una hora dentro del horario, sí.
+    expect((await edit(caro.cookie, id, body({ date: "2026-11-28" }))).status).toBe(200);
+  });
+
+  it("al moverla a una hora que termina después del cierre, también se puede extender", async () => {
+    const caro = await asCaro();
+    const ana = await signedIn("+573001234567");
+    const manos = await service("Semipermanente manos");
+    const id = await appointment(ana.userId, "2026-11-24T15:00:00Z", ["Semipermanente manos"]);
+    const body = { clientId: ana.userId, serviceIds: [manos.id], date: TOMORROW, time: "18:30" };
+
+    expect((await edit(caro.cookie, id, body)).body.error).toBe("needs_extension");
+    expect((await edit(caro.cookie, id, { ...body, extendUntil: "19:30" })).status).toBe(200);
+    expect(await database.db.select().from(scheduleExceptions)).toHaveLength(1);
+  });
+
   it("espera el turno del día viejo y del nuevo", async () => {
     const caro = await asCaro();
     const ana = await signedIn("+573001234567");
@@ -455,6 +646,99 @@ describe("PATCH /api/admin/appointments/:id", () => {
         await other.query("ROLLBACK").catch(() => undefined);
         other.release();
       }
+    }
+  });
+});
+
+describe("GET /api/admin/appointments/times", () => {
+  it("sin sesión 401; una clienta 403; datos inválidos 400", async () => {
+    const caro = await asCaro();
+    const ana = await signedIn("+573001234567");
+    const retiro = await service("Retiro");
+    const query = { date: TOMORROW, services: retiro.id };
+
+    expect((await request(app).get("/api/admin/appointments/times").query(query)).status).toBe(401);
+    expect((await times(ana.cookie, query)).status).toBe(403);
+    const invalid = await times(caro.cookie, { date: "x", services: "", appointment: "x" });
+    expect(invalid.status).toBe(400);
+    expect(Object.keys(invalid.body.fields).sort()).toEqual(["appointment", "date", "services"]);
+  });
+
+  it("las horas libres de un día, y aparte las que piden extenderlo", async () => {
+    const caro = await asCaro();
+    const ana = await signedIn("+573001234567");
+    const manos = await service("Semipermanente manos"); // 1 h
+    await appointment(ana.userId, "2026-11-24T14:00:00Z", ["Retiro"]); // 9:00–9:30, hasta 9:40
+
+    const response = await times(caro.cookie, { date: TOMORROW, services: manos.id });
+
+    expect(response.status).toBe(200);
+    expect(response.headers["cache-control"]).toBe("no-store");
+    expect(response.body.closesAt).toBe("19:00");
+    // Cada 15 minutos, más la hora justo después de la cita.
+    expect(response.body.times.slice(0, 4)).toEqual(["09:40", "09:45", "10:00", "10:15"]);
+    expect(response.body.times.at(-1)).toBe("18:00");
+    expect(response.body.late).toEqual([
+      { time: "18:15", until: "19:15" },
+      { time: "18:30", until: "19:30" },
+      { time: "18:45", until: "19:45" },
+    ]);
+  });
+
+  it("hoy solo las que faltan; un domingo o festivo, ninguna; a más de un mes, sí", async () => {
+    const caro = await asCaro();
+    const retiro = await service("Retiro");
+    const on = async (date: string) =>
+      (await times(caro.cookie, { date, services: retiro.id })).body;
+
+    expect((await on("2026-11-23")).times[0]).toBe("10:15"); // son las 10:00
+    const closed = { times: [], late: [], closesAt: null };
+    expect(await on("2026-11-29")).toEqual(closed);
+    expect(await on("2026-12-08")).toEqual(closed);
+    expect((await on("2027-03-01")).times).toContain("09:00");
+    expect((await on("2026-11-20")).times).toEqual([]);
+  });
+
+  it("al editar, su propia hora está libre y la duración es la de su cita", async () => {
+    const caro = await asCaro();
+    const ana = await signedIn("+573001234567");
+    const retiro = await service("Retiro");
+    const id = await appointment(ana.userId, "2026-11-24T15:00:00Z", ["Retiro"]); // 10:00
+    // Aunque Caro ya no ofrezca ese servicio.
+    await database.db.update(services).set({ active: false }).where(eq(services.id, retiro.id));
+    const query = { date: TOMORROW, services: retiro.id };
+
+    expect((await times(caro.cookie, query)).body.error).toBe("service_unavailable");
+    const own = await times(caro.cookie, { ...query, appointment: id });
+    expect(own.status).toBe(200);
+    expect(own.body.times).toContain("10:00");
+  });
+
+  it("toda hora que ofrece se puede guardar", async () => {
+    const caro = await asCaro();
+    const ana = await signedIn("+573001234567");
+    const manos = await service("Semipermanente manos");
+    await appointment(ana.userId, "2026-11-24T15:05:00Z", ["Retiro"]); // 10:05–10:35, hasta 10:45
+    const { body } = await times(caro.cookie, { date: TOMORROW, services: manos.id });
+    const options = [
+      ...body.times.map((time: string) => ({ time })),
+      ...body.late.map((late: { time: string; until: string }) => ({
+        time: late.time,
+        extendUntil: late.until,
+      })),
+    ];
+    expect(options.length).toBeGreaterThan(20);
+
+    for (const option of options) {
+      await database.pool.query("DELETE FROM appointments WHERE created_by = 'admin'");
+      await database.pool.query("DELETE FROM schedule_exceptions");
+      const response = await create(caro.cookie, {
+        clientId: ana.userId,
+        serviceIds: [manos.id],
+        date: TOMORROW,
+        ...option,
+      });
+      expect(response.status, JSON.stringify(option)).toBe(201);
     }
   });
 });

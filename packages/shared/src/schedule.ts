@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EARLIEST_OPENING, quarterTime, type AgendaAppointment } from "./agenda.js";
+import { EARLIEST_OPENING, LATEST_CLOSING, quarterTime, type AgendaAppointment } from "./agenda.js";
 import { formatTime } from "./booking.js";
 import { onlyKnownFields } from "./strict.js";
 
@@ -31,7 +31,6 @@ export interface ScheduleSaved extends ScheduleSettings {
   outside: AgendaAppointment[];
 }
 
-export const LATEST_CLOSING = "21:00";
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6] as const;
 
 const pairMessage = "Elige la hora de apertura y la de cierre, o marca el día como cerrado.";

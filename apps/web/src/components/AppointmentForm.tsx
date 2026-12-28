@@ -1,18 +1,15 @@
-import type {
-  AdminAppointmentRequest,
-  AgendaAppointment,
-  ClientSummary,
-  PublicService,
+import {
+  atTime,
+  type AdminAppointmentRequest,
+  type AdminTimes,
+  type AgendaAppointment,
+  type ClientSummary,
+  type PublicService,
 } from "@caro/shared";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { api, formErrorMessage } from "../lib/api";
+import { AppointmentTimes, type TimeChoice } from "./AppointmentTimes";
 import { ServicePicker } from "./ServicePicker";
-
-// Horas en pasos de 15 minutos, todo el día: Caro no tiene las restricciones de las clientas.
-const HOURS = Array.from({ length: 96 }, (_, index) => {
-  const minutes = index * 15;
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-});
 
 type Client = { id: string; name: string; phone: string | null };
 
@@ -28,7 +25,13 @@ interface Props {
 
 const input = "h-11 rounded-xl border border-line px-3 text-base text-ink bg-surface";
 
-// Crear o editar una cita a nombre de una clienta (RF11): clienta, servicios, día y hora.
+// Las horas libres del día elegido, con lo que se pidió para no mostrar las de otro pedido.
+type Hours =
+  | { state: "loading" }
+  | { state: "error"; message: string }
+  | { state: "ready"; options: AdminTimes };
+
+// Crear o editar una cita a nombre de una clienta (RF11): clienta, servicios, día y hora libre.
 export function AppointmentForm({ date, today, appointment, onSaved, onCancel }: Props) {
   const [client, setClient] = useState<Client | undefined>(appointment?.client);
   const [query, setQuery] = useState("");
@@ -38,7 +41,12 @@ export function AppointmentForm({ date, today, appointment, onSaved, onCancel }:
     new Set(appointment?.serviceIds ?? []),
   );
   const [day, setDay] = useState(appointment?.date ?? date);
-  const [time, setTime] = useState(appointment?.time ?? "09:00");
+  const [choice, setChoice] = useState<TimeChoice | undefined>(
+    appointment && { time: appointment.time },
+  );
+  const [hours, setHours] = useState<Hours>();
+  // Sube cada vez que hay que volver a pedir las horas libres.
+  const [attempt, setAttempt] = useState(0);
   const [problem, setProblem] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -63,6 +71,44 @@ export function AppointmentForm({ date, today, appointment, onSaved, onCancel }:
     };
   }, [query]);
 
+  // En el orden del catálogo; los de la cita que ya no están activos se conservan al final.
+  const serviceIds = [
+    ...services.filter((service) => selected.has(service.id)).map((service) => service.id),
+    ...[...selected].filter((id) => !services.some((service) => service.id === id)),
+  ];
+  const wanted = [...selected].sort().join(",");
+  const current = appointment && day === appointment.date ? appointment.time : undefined;
+
+  // Las horas dependen del día y de cuánto duran los servicios. Una respuesta vieja no pisa a una
+  // nueva, y la hora elegida se conserva solo si sigue libre.
+  useEffect(() => {
+    if (!wanted || !day) {
+      setHours(undefined);
+      return;
+    }
+    let latest = true;
+    setHours({ state: "loading" });
+    void api.adminTimes(day, wanted.split(","), appointment?.id).then((result) => {
+      if (!latest) return;
+      if (!result.ok) {
+        const message = Object.values(result.fields ?? {})[0] ?? formErrorMessage(result);
+        return setHours({ state: "error", message });
+      }
+      const options = result.data;
+      setHours({ state: "ready", options });
+      setChoice((chosen) => {
+        if (!chosen) return undefined;
+        const late = options.late.find(({ time }) => time === chosen.time);
+        if (late) return late;
+        const free = options.times.includes(chosen.time) || chosen.time === current;
+        return free ? { time: chosen.time } : undefined;
+      });
+    });
+    return () => {
+      latest = false;
+    };
+  }, [day, wanted, appointment?.id, current, attempt]);
+
   function toggle(id: string) {
     setSelected((now) => {
       const next = new Set(now);
@@ -74,18 +120,23 @@ export function AppointmentForm({ date, today, appointment, onSaved, onCancel }:
   async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!client) return setProblem("Elige una clienta.");
-    // En el orden del catálogo; los de la cita que ya no están activos se conservan al final.
-    const serviceIds = [
-      ...services.filter((service) => selected.has(service.id)).map((service) => service.id),
-      ...[...selected].filter((id) => !services.some((service) => service.id === id)),
-    ];
-    const body: AdminAppointmentRequest = { clientId: client.id, serviceIds, date: day, time };
+    if (serviceIds.length === 0) return setProblem("Elige al menos un servicio.");
+    if (!choice) return setProblem("Elige la hora.");
+    const body: AdminAppointmentRequest = {
+      clientId: client.id,
+      serviceIds,
+      date: day,
+      time: choice.time,
+      ...(choice.until ? { extendUntil: choice.until } : {}),
+    };
     setBusy(true);
     const result = appointment
       ? await api.updateAppointment(appointment.id, body)
       : await api.createAppointment(body);
     setBusy(false);
     if (result.ok) return onSaved(result.data.appointment);
+    // La agenda cambió mientras tanto: se vuelven a pedir las horas libres.
+    if (result.status === 409) setAttempt((count) => count + 1);
     setProblem(
       result.fields?.form ?? Object.values(result.fields ?? {})[0] ?? formErrorMessage(result),
     );
@@ -147,46 +198,55 @@ export function AppointmentForm({ date, today, appointment, onSaved, onCancel }:
 
       <ServicePicker services={services} selected={selected} onToggle={toggle} />
 
-      <div className="flex gap-3">
-        <label className="flex flex-1 flex-col gap-1 text-sm">
-          Día
-          <input
-            type="date"
-            value={day}
-            min={today}
-            onChange={(event) => setDay(event.target.value)}
-            className={input}
+      <label className="flex flex-col gap-1 text-sm">
+        Día
+        <input
+          type="date"
+          value={day}
+          min={today}
+          onChange={(event) => setDay(event.target.value)}
+          className={input}
+        />
+      </label>
+
+      <section aria-label="Hora" className="flex flex-col gap-2">
+        <p className="text-sm">Hora</p>
+        {!hours && (
+          <p className="text-sm text-muted">Elige los servicios para ver las horas libres.</p>
+        )}
+        {hours?.state === "loading" && <p className="text-sm text-muted">Buscando horas libres…</p>}
+        {hours?.state === "error" && <p className="text-sm text-danger">{hours.message}</p>}
+        {hours?.state === "ready" && (
+          <AppointmentTimes
+            options={hours.options}
+            current={current}
+            selected={choice}
+            onSelect={setChoice}
           />
-        </label>
-        <label className="flex flex-1 flex-col gap-1 text-sm">
-          Hora
-          <select value={time} onChange={(event) => setTime(event.target.value)} className={input}>
-            {HOURS.map((hour) => (
-              <option key={hour} value={hour}>
-                {hour}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+        )}
+      </section>
 
       {problem && (
         <p role="alert" className="text-sm text-danger">
           {problem}
         </p>
       )}
-      <div className="flex gap-3">
+      <div className={`flex gap-3 ${choice?.until ? "flex-col" : ""}`}>
         <button
           type="submit"
           disabled={busy}
-          className="h-11 flex-1 rounded-xl bg-primary hover:bg-primary-hover px-4 text-sm font-medium text-on-primary disabled:opacity-60"
+          className="min-h-11 flex-1 rounded-xl bg-primary hover:bg-primary-hover px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-60"
         >
-          {busy ? "Guardando…" : "Guardar"}
+          {busy
+            ? "Guardando…"
+            : choice?.until
+              ? `Extender este día hasta ${atTime(choice.until).replace(/^a /, "")} y guardar`
+              : "Guardar"}
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="h-11 flex-1 rounded-xl border border-line px-4 text-sm font-medium text-ink"
+          className="min-h-11 flex-1 rounded-xl border border-line px-4 text-sm font-medium text-ink"
         >
           Cancelar
         </button>

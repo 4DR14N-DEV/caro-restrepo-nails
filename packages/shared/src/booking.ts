@@ -53,7 +53,9 @@ export const serviceUnavailableMessage =
 
 const timeMessage = "Elige una hora válida.";
 // Hora de inicio en hora de Bogotá, "HH:MM".
-const bookingTimeSchema = z.string(timeMessage).regex(/^([01]\d|2[0-3]):[0-5]\d$/, timeMessage);
+export const bookingTimeSchema = z
+  .string(timeMessage)
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, timeMessage);
 
 // Reservar: los servicios, el día y la hora de inicio.
 export const bookingRequestSchema = z.strictObject(
@@ -182,10 +184,15 @@ export function joinNames(names: readonly string[]): string {
     : `${names.slice(0, -1).join(", ")} y ${names.at(-1)}`;
 }
 
-// "lunes 23 de noviembre a las 10:00 a. m."; con la una se dice "a la".
-export function formatWhen(date: string, time: string): string {
+// "a las 10:00 a. m."; con la una se dice "a la".
+export function atTime(time: string): string {
   const hour = formatTime(time);
-  return `${formatDay(date)} ${hour.startsWith("1:") ? "a la" : "a las"} ${hour}`;
+  return `${hour.startsWith("1:") ? "a la" : "a las"} ${hour}`;
+}
+
+// "lunes 23 de noviembre a las 10:00 a. m."
+export function formatWhen(date: string, time: string): string {
+  return `${formatDay(date)} ${atTime(time)}`;
 }
 
 // Texto para avisar a Caro: "Hola Caro, soy {nombre}. Reservé {servicios} el {día} a las {hora}."

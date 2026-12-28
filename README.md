@@ -59,8 +59,8 @@ a Caro como aviso en el celular.
 **Para Caro**
 
 - Agenda por día, semana y mes; marcar cada cita como completada, no asistió o cancelada.
-- Crear, editar y mover citas a nombre de una clienta, sin las restricciones de las clientas.
-- Bloquear días o franjas, programar descansos y abrir más temprano.
+- Crear, editar y mover citas a nombre de una clienta, eligiendo entre las horas libres del día.
+- Bloquear días o franjas, programar descansos, abrir más temprano y cerrar más tarde.
 - Horario base, margen entre citas y reglas de reserva, cancelación y reprogramación.
 - Servicios (crear, editar, activar y desactivar) y clientas (buscar y generar una contraseña
   nueva para enviársela por WhatsApp).

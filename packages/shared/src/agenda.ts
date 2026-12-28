@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { bookingDateSchema, formatTime, isUuid, serviceIdsSchema } from "./booking.js";
+import {
+  atTime,
+  bookingDateSchema,
+  bookingTimeSchema,
+  bookingTimesQuerySchema,
+  formatTime,
+  isUuid,
+  serviceIdsSchema,
+} from "./booking.js";
 import { onlyKnownFields } from "./strict.js";
 
 // Agenda de Caro (RF10, RF12), compartida por la API y el panel.
@@ -25,7 +33,8 @@ export interface AgendaAppointment {
 }
 
 // Lo que Caro carga para un día (RF13, RF14). Un bloqueo de todo el día va de 00:00 a 24:00.
-export type ExceptionKind = "block" | "break" | "extra_open";
+// `extra_open` abre más temprano; `late_close`, cierra más tarde.
+export type ExceptionKind = "block" | "break" | "extra_open" | "late_close";
 
 export interface AgendaException {
   id: string;
@@ -94,16 +103,22 @@ export const quarterTime = (missing: string) =>
 const startMessage = "Elige la hora de inicio.";
 const endMessage = "Elige la hora de fin.";
 
+// Hasta dónde se puede estirar el horario, el habitual o el de un día puntual.
 export const EARLIEST_OPENING = "08:00";
+export const LATEST_CLOSING = "21:00";
 export const REASON_MAX_LENGTH = 100;
 
 // Cargar algo en el horario de un día. "block_day" bloquea el día entero; "block" y
-// "break" piden desde y hasta; "extra_open" pide solo desde (hasta la apertura habitual).
+// "break" piden desde y hasta; "extra_open" pide solo desde (hasta la apertura habitual) y
+// "late_close", solo hasta (desde el cierre de ese día).
 export const exceptionRequestSchema = z
   .strictObject(
     {
       date: bookingDateSchema,
-      kind: z.enum(["block_day", "block", "break", "extra_open"], "Elige qué quieres cargar."),
+      kind: z.enum(
+        ["block_day", "block", "break", "extra_open", "late_close"],
+        "Elige qué quieres cargar.",
+      ),
       from: quarterTime(startMessage).optional(),
       to: quarterTime(endMessage).optional(),
       reason: z
@@ -137,6 +152,15 @@ export const exceptionRequestSchema = z
         issue("to", "Abrir más temprano va hasta la apertura habitual: no lleva hora de fin.");
       }
     }
+    if (input.kind === "late_close") {
+      if (!input.to) issue("to", "Elige hasta qué hora atiendes.");
+      else if (input.to > LATEST_CLOSING) {
+        issue("to", `Se puede cerrar hasta las ${formatTime(LATEST_CLOSING)}`);
+      }
+      if (input.from) {
+        issue("from", "Cerrar más tarde va desde el cierre de ese día: no lleva hora de inicio.");
+      }
+    }
   });
 
 export type ExceptionRequest = z.output<typeof exceptionRequestSchema>;
@@ -149,6 +173,7 @@ export const exceptionConflictMessage =
   "Ya hay citas en esa franja. Muévelas o cancélalas primero.";
 export const pastDayMessage = "No se puede cambiar el horario de un día que ya pasó.";
 export const closedDayMessage = "Ese día no abre: no se puede abrir más temprano.";
+export const closedDayLateMessage = "Ese día no abre: no se puede cerrar más tarde.";
 
 // "13:00", "14:00" → "1:00–2:00 p. m."; si cambian de a. m. a p. m., van las dos completas.
 // "24:00" es la medianoche al final del día.
@@ -166,6 +191,7 @@ const EXCEPTION_NAMES: Record<ExceptionKind, string> = {
   block: "Bloqueado",
   break: "Descanso",
   extra_open: "Abre más temprano",
+  late_close: "Cierra más tarde",
 };
 
 // "Descanso 1:00–2:00 p. m.", "Día bloqueado".
@@ -174,8 +200,8 @@ export function describeException(exception: AgendaException): string {
   return `${EXCEPTION_NAMES[exception.kind]} ${formatRange(exception.from, exception.to)}`;
 }
 
-// Citas que agenda Caro a nombre de una clienta (RF11): sin la ventana ni el horario de las
-// clientas, en pasos de 15 minutos. Editar manda los mismos campos.
+// Citas que agenda Caro a nombre de una clienta (RF11): sin la ventana de reserva de las
+// clientas, pero dentro de su horario. Editar manda los mismos campos.
 const clientMessage = "Elige una clienta.";
 export const adminAppointmentRequestSchema = z.strictObject(
   {
@@ -185,12 +211,30 @@ export const adminAppointmentRequestSchema = z.strictObject(
       .transform((id) => id.toLowerCase()),
     serviceIds: serviceIdsSchema,
     date: bookingDateSchema,
-    time: quarterTime("Elige la hora."),
+    time: bookingTimeSchema,
+    // Permiso para cerrar más tarde ese día si la cita termina después del cierre. Es la hora en
+    // la que termina, para que Caro sepa a qué dice que sí.
+    extendUntil: bookingTimeSchema.optional(),
   },
   onlyKnownFields,
 );
 
 export type AdminAppointmentRequest = z.output<typeof adminAppointmentRequestSchema>;
+
+// Horas para agendar o mover una cita: ?date=2026-11-23&services=id1,id2 y, al editar,
+// &appointment=id (su propia hora está libre).
+export const adminTimesQuerySchema = bookingTimesQuerySchema.extend({
+  appointment: z.string().refine(isUuid, "Esa cita no existe.").optional(),
+});
+
+export interface AdminTimes {
+  // Libres dentro del horario.
+  times: string[];
+  // Libres, pero la cita termina después del cierre: piden extender el día hasta `until`.
+  late: { time: string; until: string }[];
+  // Cierre de ese día; `null` si no abre.
+  closesAt: string | null;
+}
 
 // Una clienta en la búsqueda del panel.
 export interface ClientSummary {
@@ -201,5 +245,10 @@ export interface ClientSummary {
 
 export const slotClashMessage = "Esa hora choca con otra cita.";
 export const pastTimeMessage = "Esa hora ya pasó.";
+export const notWorkingDayMessage = "Ese día no atiendes.";
+export const outOfHoursMessage = "Esa hora está fuera de tu horario de ese día.";
+// La hora termina en "a. m." o "p. m.": ese punto cierra la oración.
+export const needsExtensionMessage = (until: string, closesAt: string) =>
+  `Este servicio termina ${atTime(until)} y ese día cierras ${atTime(closesAt)}`;
 export const clientUnavailableMessage = "Esa clienta ya no está disponible.";
 export const notEditableMessage = "Solo se puede editar una cita agendada.";
