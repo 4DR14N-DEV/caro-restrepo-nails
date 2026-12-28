@@ -22,6 +22,8 @@ import type { Database } from "../db/client.js";
 import { writeConflict } from "../db/errors.js";
 import { appointments, appointmentServices, users } from "../db/schema.js";
 import { invalidInput } from "../http.js";
+import { saveNotices, type NewNotice } from "../notices/save.js";
+import type { NotifyClients } from "../push/notify.js";
 import { loadAgenda } from "./admin-agenda-routes.js";
 import { availableTimes, closingOf, lateTimes, placement } from "./availability.js";
 import { bogotaDate, bogotaInstant, bogotaTime, MINUTE } from "./dates.js";
@@ -116,9 +118,39 @@ async function fitInHours(
   return undefined;
 }
 
+// Lo que cada clienta tiene que saber de una cita editada. Si pasó a otra clienta, para la primera
+// está cancelada (salvo que ya hubiera pasado) y para la segunda es nueva. Si se movió y además cambiaron los servicios, alcanza
+// con una novedad. Si se guardó igual, ninguna.
+function editNews(
+  appointmentId: string,
+  before: { clientId: string; startAt: Date },
+  after: { clientId: string; startAt: Date },
+  servicesChanged: boolean,
+  current: Date,
+): NewNotice[] {
+  const { clientId: userId, startAt } = after;
+  if (before.clientId !== userId) {
+    const booked: NewNotice = { kind: "booked", userId, appointmentId, startAt };
+    if (before.startAt <= current) return [booked];
+    return [
+      { kind: "cancelled", userId: before.clientId, appointmentId, startAt: before.startAt },
+      booked,
+    ];
+  }
+  if (before.startAt.getTime() !== startAt.getTime()) {
+    return [{ kind: "moved", userId, appointmentId, startAt }];
+  }
+  return servicesChanged ? [{ kind: "changed", userId, appointmentId, startAt }] : [];
+}
+
 // Citas que Caro agenda a nombre de una clienta (RF11): sin la ventana de reserva de las
 // clientas (hoy mismo o a varios meses), pero dentro de su horario. Solo admin.
-export function adminBookingRouter(db: Database, now: () => Date): Router {
+// Cada cambio le llega a la clienta como novedad (RF24).
+export function adminBookingRouter(
+  db: Database,
+  now: () => Date,
+  notifyClients: NotifyClients = async () => {},
+): Router {
   const router = Router();
   router.use(requireAdmin(db));
 
@@ -189,7 +221,7 @@ export function adminBookingRouter(db: Database, now: () => Date): Router {
     const endAt = new Date(startAt.getTime() + durationMinutes * MINUTE);
     const occupiedUntil = new Date(endAt.getTime() + rules.bufferMinutes * MINUTE);
 
-    let outcome: { id: string } | Refusal;
+    let outcome: { id: string; news: NewNotice[] } | Refusal;
     try {
       outcome = await db.transaction(async (tx) => {
         // El turno del día, el mismo de las reservas.
@@ -221,13 +253,18 @@ export function adminBookingRouter(db: Database, now: () => Date): Router {
             durationMinutes: service.durationMinutes,
           })),
         );
-        return row;
+        const news: NewNotice[] = [
+          { kind: "booked", userId: clientId, appointmentId: row.id, startAt },
+        ];
+        await saveNotices(tx, news, now());
+        return { id: row.id, news };
       });
     } catch (error) {
       if (answeredWriteError(error, res)) return;
       throw error;
     }
     if ("error" in outcome) return refuse(res, outcome);
+    await notifyClients(outcome.news);
     await respond(res, outcome.id, 201);
   });
 
@@ -244,7 +281,11 @@ export function adminBookingRouter(db: Database, now: () => Date): Router {
     const { clientId, serviceIds, date, time, extendUntil } = parsed.data;
 
     const [existing] = await db
-      .select({ startAt: appointments.startAt, endAt: appointments.endAt })
+      .select({
+        clientId: appointments.clientId,
+        startAt: appointments.startAt,
+        endAt: appointments.endAt,
+      })
       .from(appointments)
       .where(eq(appointments.id, id));
     if (!existing) {
@@ -273,19 +314,25 @@ export function adminBookingRouter(db: Database, now: () => Date): Router {
       startAt.getTime() === existing.startAt.getTime() &&
       endAt.getTime() <= existing.endAt.getTime();
 
-    let refused: Refusal | undefined;
+    let outcome: { news: NewNotice[] } | Refusal;
     try {
-      refused = await db.transaction(async (tx) => {
+      outcome = await db.transaction(async (tx) => {
         // Turnos del día viejo y del nuevo, siempre en orden de fecha (como reprogramar).
         await limitLockWait(tx);
         for (const day of [...new Set([bogotaDate(existing.startAt), date])].sort()) {
           await lockDay(tx, day);
         }
         // Primero la cuenta y después la cita, en el mismo orden que el borrado de la cuenta:
-        // así las dos no se esperan mutuamente.
+        // así las dos no se esperan mutuamente. También la de quien la tenía, que recibe una
+        // novedad si la cita pasa a otra clienta.
+        if (existing.clientId !== clientId) await holdActiveAccount(tx, existing.clientId);
         if (!(await holdActiveAccount(tx, clientId, true))) return CLIENT_GONE;
         const [fresh] = await tx
-          .select({ status: appointments.status })
+          .select({
+            status: appointments.status,
+            clientId: appointments.clientId,
+            startAt: appointments.startAt,
+          })
           .from(appointments)
           .where(eq(appointments.id, id))
           .for("update");
@@ -317,13 +364,16 @@ export function adminBookingRouter(db: Database, now: () => Date): Router {
             })),
           );
         }
-        return undefined;
+        const news = editNews(id, fresh, { clientId, startAt }, Boolean(chosen), now());
+        await saveNotices(tx, news, now());
+        return { news };
       });
     } catch (error) {
       if (answeredWriteError(error, res)) return;
       throw error;
     }
-    if (refused) return refuse(res, refused);
+    if ("error" in outcome) return refuse(res, outcome);
+    await notifyClients(outcome.news);
     await respond(res, id, 200);
   });
 

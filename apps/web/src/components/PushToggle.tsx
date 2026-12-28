@@ -4,7 +4,8 @@ import { browserPush, type PushBrowser } from "../lib/push";
 
 type State =
   | { kind: "loading" }
-  | { kind: "message"; text: string }
+  // `useful`: le sirve a una clienta, porque puede hacer algo. A Caro se le muestran todos.
+  | { kind: "message"; text: string; useful?: boolean }
   | { kind: "error"; text: string }
   | { kind: "off"; publicKey: string; error?: string }
   | { kind: "on"; publicKey: string; endpoint: string; error?: string };
@@ -14,11 +15,33 @@ const BLOCKED =
 const IOS_INSTALL =
   'Para recibir avisos en iPhone (iOS 16.4 o más nuevo), abre esta página en Safari, toca Compartir y luego "Agregar a pantalla de inicio". Después ábrela desde ese ícono y activa los avisos.';
 
-// Activa o desactiva los avisos push en este dispositivo de Caro (RF18). Cada dispositivo
-// se activa por separado.
-export function PushToggle({ browser = browserPush }: { browser?: PushBrowser }) {
+const COPY = {
+  admin: {
+    title: "Avisos de citas",
+    offer: "Recibe un aviso cuando una clienta reserva, cancela o reprograma.",
+  },
+  client: {
+    title: "Avisos de tus citas",
+    offer:
+      "Te avisamos si Caro agenda, mueve o cancela una cita tuya, y el día antes te la recordamos.",
+  },
+};
+
+interface Props {
+  // Para quién es: Caro (RF18) o una clienta (RF24). Cambian los textos, y a una clienta no se le
+  // muestra lo que no puede resolver: tiene la lista de novedades.
+  audience?: keyof typeof COPY;
+  // Solo para ofrecerlos: aparece si se pueden activar acá (o al instalar la app en un iPhone), y
+  // sigue a la vista después de tocarlo.
+  offer?: boolean;
+  browser?: PushBrowser;
+}
+
+// Activa o desactiva los avisos push en este dispositivo. Cada dispositivo se activa por separado.
+export function PushToggle({ audience = "admin", offer = false, browser = browserPush }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
+  const [touched, setTouched] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -28,7 +51,8 @@ export function PushToggle({ browser = browserPush }: { browser?: PushBrowser })
 
     async function load() {
       const support = browser.support();
-      if (support === "ios-install") return show({ kind: "message", text: IOS_INSTALL });
+      if (support === "ios-install")
+        return show({ kind: "message", text: IOS_INSTALL, useful: true });
       if (support === "unsupported") {
         return show({ kind: "message", text: "Este navegador no puede recibir avisos." });
       }
@@ -41,7 +65,9 @@ export function PushToggle({ browser = browserPush }: { browser?: PushBrowser })
       if (!publicKey) {
         return show({ kind: "message", text: "Los avisos todavía no están configurados." });
       }
-      if (browser.permission() === "denied") return show({ kind: "message", text: BLOCKED });
+      if (browser.permission() === "denied") {
+        return show({ kind: "message", text: BLOCKED, useful: true });
+      }
 
       const found = await browser.subscription(publicKey).catch(() => null);
       if (!found) return show({ kind: "off", publicKey });
@@ -57,6 +83,8 @@ export function PushToggle({ browser = browserPush }: { browser?: PushBrowser })
       // Se guarda otra vez por si el servidor la había borrado (vencida o de otra cuenta). Si
       // no se pudo, el servidor no tiene a dónde enviar: no se muestra como activa.
       const saved = await api.savePushSubscription(current);
+      // Es el dispositivo de Caro y entró una clienta: sus avisos no se tocan, salvo que lo pida.
+      if (!saved.ok && saved.error === "device_taken") return show({ kind: "off", publicKey });
       show(
         saved.ok
           ? { kind: "on", publicKey, endpoint: current.endpoint }
@@ -75,6 +103,7 @@ export function PushToggle({ browser = browserPush }: { browser?: PushBrowser })
   }, [browser]);
 
   async function turnOn(publicKey: string) {
+    setTouched(true);
     setBusy(true);
     try {
       let subscription;
@@ -83,7 +112,7 @@ export function PushToggle({ browser = browserPush }: { browser?: PushBrowser })
       } catch {
         setState(
           browser.permission() === "denied"
-            ? { kind: "message", text: BLOCKED }
+            ? { kind: "message", text: BLOCKED, useful: true }
             : {
                 kind: "off",
                 publicKey,
@@ -124,9 +153,13 @@ export function PushToggle({ browser = browserPush }: { browser?: PushBrowser })
     }
   }
 
+  const installable = state.kind === "message" && state.text === IOS_INSTALL;
+  if (offer && !touched && state.kind !== "off" && !installable) return null;
+  if (audience === "client" && state.kind === "message" && !state.useful) return null;
+
   return (
-    <section className="flex w-full flex-col items-center gap-3 rounded-xl border border-line-soft p-4">
-      <h2 className="font-medium">Avisos de citas</h2>
+    <section className="flex w-full flex-col items-center gap-3 rounded-xl border border-line-soft p-4 text-center">
+      <h2 className="font-medium">{COPY[audience].title}</h2>
       {state.kind === "loading" && <p className="text-sm text-muted">Cargando…</p>}
       {state.kind === "message" && <p className="text-sm text-muted">{state.text}</p>}
       {state.kind === "error" && (
@@ -136,9 +169,7 @@ export function PushToggle({ browser = browserPush }: { browser?: PushBrowser })
       )}
       {state.kind === "off" && (
         <>
-          <p className="text-sm text-muted">
-            Recibe un aviso cuando una clienta reserva, cancela o reprograma.
-          </p>
+          <p className="text-sm text-muted">{COPY[audience].offer}</p>
           <button
             type="button"
             disabled={busy}
@@ -156,7 +187,11 @@ export function PushToggle({ browser = browserPush }: { browser?: PushBrowser })
             type="button"
             disabled={busy}
             onClick={() => turnOff(state.publicKey, state.endpoint)}
-            className="h-12 rounded-xl border border-line px-6 text-base font-medium disabled:opacity-50 text-ink"
+            className={
+              audience === "admin"
+                ? "h-12 rounded-xl border border-line px-6 text-base font-medium disabled:opacity-50 text-ink"
+                : "min-h-11 text-sm text-muted underline disabled:opacity-50"
+            }
           >
             Desactivar avisos
           </button>

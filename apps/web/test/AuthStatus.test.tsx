@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthStatus } from "../src/components/AuthStatus";
+import { device, fakeBrowser } from "./fake-push-browser";
 
 const ana = { id: "u1", name: "Ana María", phone: "+573001234567", role: "client" };
 
@@ -119,5 +120,103 @@ describe("AuthStatus", () => {
     );
     expect(screen.getByText("Ana María")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Ingresar" })).toBeNull();
+  });
+});
+
+describe("AuthStatus: novedades y avisos de una clienta", () => {
+  // La sesión y las rutas de los avisos push, según método y ruta.
+  function mockRoutes(me: unknown, save = () => new Response(null, { status: 204 })) {
+    const fetchMock = vi.fn((path: string, init?: RequestInit) => {
+      const key = `${init?.method ?? "GET"} ${path}`;
+      if (key === "GET /api/auth/me") return Promise.resolve(json(200, me));
+      if (key === "GET /api/push/key") return Promise.resolve(json(200, { publicKey: "clave" }));
+      if (key === "PUT /api/push/subscription") return Promise.resolve(save());
+      return Promise.resolve(new Response(null, { status: 204 }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+  const saved = (fetchMock: ReturnType<typeof mockRoutes>) =>
+    fetchMock.mock.calls.filter(([path, init]) => path === "/api/push/subscription" && init);
+
+  it("«Mis citas» dice cuántas novedades hay sin ver", async () => {
+    mockRoutes({ user: ana, unreadNotices: 2 });
+    render(<AuthStatus />);
+    expect(await screen.findByRole("link", { name: "Mis citas, 2 novedades" })).toBeTruthy();
+
+    cleanup();
+    mockRoutes({ user: ana, unreadNotices: 1 });
+    render(<AuthStatus />);
+    expect(await screen.findByRole("link", { name: "Mis citas, 1 novedad" })).toBeTruthy();
+
+    cleanup();
+    mockRoutes({ user: ana, unreadNotices: 0 });
+    render(<AuthStatus />);
+    expect(await screen.findByRole("link", { name: "Mis citas" })).toBeTruthy();
+  });
+
+  it("si este dispositivo ya tenía los avisos, lo vuelve a anotar a su nombre", async () => {
+    const fetchMock = mockRoutes({ user: ana, unreadNotices: 0 });
+    render(<AuthStatus browser={fakeBrowser({ permission: "granted", subscribed: true })} />);
+    await vi.waitFor(() => expect(saved(fetchMock)).toHaveLength(1));
+    expect(JSON.parse(String(saved(fetchMock)[0]?.[1]?.body))).toEqual(device);
+  });
+
+  it("si nunca los activó, no pide permiso ni pregunta nada", async () => {
+    const fetchMock = mockRoutes({ user: ana, unreadNotices: 0 });
+    const browser = fakeBrowser();
+    render(<AuthStatus browser={browser} />);
+    await screen.findByRole("link", { name: "Mis citas" });
+    expect(browser.subscribe).not.toHaveBeenCalled();
+    expect(browser.subscription).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("si es el celular de Caro, al salir la clienta los avisos de Caro siguen", async () => {
+    const fetchMock = mockRoutes({ user: ana, unreadNotices: 0 }, () =>
+      json(409, { error: "device_taken" }),
+    );
+    const caros = fakeBrowser({ permission: "granted", subscribed: true });
+    render(<AuthStatus browser={caros} />);
+    await vi.waitFor(() => expect(saved(fetchMock)).toHaveLength(1));
+
+    await userEvent.click(screen.getByRole("button", { name: "Salir" }));
+    await screen.findByRole("link", { name: "Ingresar" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(caros.unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it("si no se supo de quién era el dispositivo, al salir pregunta otra vez y, sin respuesta, no lo toca", async () => {
+    let answers = [json(500, { error: "internal_error" }), json(500, { error: "internal_error" })];
+    mockRoutes({ user: ana, unreadNotices: 0 }, () => answers.shift() ?? json(500, {}));
+    const unknown = fakeBrowser({ permission: "granted", subscribed: true });
+    render(<AuthStatus browser={unknown} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Salir" }));
+    await screen.findByRole("link", { name: "Ingresar" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(unknown.unsubscribe).not.toHaveBeenCalled();
+
+    cleanup();
+    answers = [json(500, { error: "internal_error" }), new Response(null, { status: 204 })];
+    const hers = fakeBrowser({ permission: "granted", subscribed: true });
+    render(<AuthStatus browser={hers} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Salir" }));
+    await vi.waitFor(() => expect(hers.unsubscribe).toHaveBeenCalled());
+  });
+
+  it("al salir, este dispositivo deja de recibir los avisos de la clienta; los de Caro siguen", async () => {
+    mockRoutes({ user: ana, unreadNotices: 0 });
+    const hers = fakeBrowser({ permission: "granted", subscribed: true });
+    render(<AuthStatus browser={hers} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Salir" }));
+    await vi.waitFor(() => expect(hers.unsubscribe).toHaveBeenCalled());
+
+    cleanup();
+    mockRoutes({ user: { ...ana, role: "admin" }, unreadNotices: 0 });
+    const caros = fakeBrowser({ permission: "granted", subscribed: true });
+    render(<AuthStatus browser={caros} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Salir" }));
+    await screen.findByRole("link", { name: "Ingresar" });
+    expect(caros.unsubscribe).not.toHaveBeenCalled();
   });
 });

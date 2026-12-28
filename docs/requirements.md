@@ -37,6 +37,7 @@ Aplicación web para gestionar las citas del spa de uñas de Caro Restrepo. Reem
 - **RF08** Cancelar hasta 2 horas antes de la cita.
 - **RF09** Reprogramar si faltan 2 días o más.
 - **RF23** Agregar una cita próxima a Google Calendar o al calendario del celular (archivo `.ics`).
+- **RF24** Enterarse de sus novedades: cuando Caro le agenda, mueve, cambia o cancela una cita, un recordatorio el día anterior y los cambios de contraseña. En una lista dentro de la app y, si los activa, con avisos push.
 
 ### Admin (Caro)
 

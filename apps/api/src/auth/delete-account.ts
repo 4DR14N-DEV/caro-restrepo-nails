@@ -1,7 +1,8 @@
 import { DELETED_CLIENT_NAME } from "@caro/shared";
 import { and, eq, gte, isNull } from "drizzle-orm";
 import type { Database } from "../db/client.js";
-import { appointments, sessions, users } from "../db/schema.js";
+import { appointments, notices, sessions, users } from "../db/schema.js";
+import { dropDevices } from "../push/devices.js";
 import { clearAttempts, limitKey, loginPhoneLimit } from "./rate-limit.js";
 
 // Borra la cuenta de una clienta (RF22, Ley 1581): se anonimizan sus datos y se conservan
@@ -40,6 +41,9 @@ export async function deleteClientAccount(
       })
       .where(eq(users.id, user.id));
     await tx.delete(sessions).where(eq(sessions.userId, user.id));
+    // Tampoco quedan sus novedades ni los dispositivos en los que recibía avisos.
+    await tx.delete(notices).where(eq(notices.userId, user.id));
+    await dropDevices(tx, user.id);
     // Los intentos de ingreso se guardan con el celular: también se borran.
     await clearAttempts(tx, limitKey(loginPhoneLimit, user.phone));
     return cancelled;

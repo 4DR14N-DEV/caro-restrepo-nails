@@ -183,7 +183,15 @@ export function BookingFlow() {
     );
   }
 
-  if (booked) return <BookingConfirmation result={booked} clientName={load.user.name} />;
+  if (booked) {
+    return (
+      <BookingConfirmation
+        result={booked}
+        clientName={load.user.name}
+        offerPush={load.user.role === "client"}
+      />
+    );
+  }
 
   const total = summarize(chosen);
 

@@ -1,6 +1,7 @@
 import { changePasswordSchema, deleteAccountSchema } from "@caro/shared";
 import { useState, type SubmitEvent } from "react";
 import { api, formErrorMessage } from "../lib/api";
+import { browserPush, keepSubscribed } from "../lib/push";
 import { TextField } from "./TextField";
 
 // Sin sesión se ingresa primero y después se vuelve a Mis citas.
@@ -191,6 +192,8 @@ export function MyAccount({ canDelete }: { canDelete: boolean }) {
           onDone={() => {
             setChanging(false);
             setChanged(true);
+            // El cambio saca todos los dispositivos de los avisos: este sigue.
+            void keepSubscribed(browserPush);
           }}
           onCancel={() => setChanging(false)}
         />

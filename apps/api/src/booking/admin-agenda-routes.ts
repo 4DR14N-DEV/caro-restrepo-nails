@@ -11,10 +11,13 @@ import {
 } from "@caro/shared";
 import { and, asc, eq, gte, inArray, lt, lte, ne, type SQL } from "drizzle-orm";
 import { Router, type Response } from "express";
+import { holdActiveAccount } from "../auth/delete-account.js";
 import { requireAdmin } from "../auth/require-admin.js";
 import type { Database } from "../db/client.js";
 import { appointments, businessHours, scheduleExceptions, users } from "../db/schema.js";
 import { invalidInput } from "../http.js";
+import { saveNotices, type NewNotice } from "../notices/save.js";
+import type { NotifyClients } from "../push/notify.js";
 import { addDays, bogotaDate, bogotaInstant, bogotaTime, isoWeekday, MINUTE } from "./dates.js";
 import { toAgendaException } from "./exceptions.js";
 import { serviceCopiesByAppointment } from "./service-copies.js";
@@ -80,6 +83,13 @@ export async function loadAgenda(
   return rows.map((row) => toAgenda(row, copies.get(row.id) ?? [], current));
 }
 
+// Lo que se lee de la cita marcada, para la novedad de la clienta.
+const changedColumns = {
+  appointmentId: appointments.id,
+  userId: appointments.clientId,
+  startAt: appointments.startAt,
+};
+
 function statusNotAllowed(res: Response, form: string): void {
   res.status(409).json({ error: "status_not_allowed", fields: { form } });
 }
@@ -136,7 +146,12 @@ export function adminAgendaRouter(db: Database, now: () => Date): Router {
 }
 
 // Panel de Caro: marcar cada cita como completada, no asistió o cancelada (RF12). Solo admin.
-export function adminAppointmentsRouter(db: Database, now: () => Date): Router {
+// Si cancela una que todavía no pasó, a la clienta le llega como novedad (RF24).
+export function adminAppointmentsRouter(
+  db: Database,
+  now: () => Date,
+  notifyClients: NotifyClients = async () => {},
+): Router {
   const router = Router();
   router.use(requireAdmin(db));
 
@@ -156,14 +171,23 @@ export function adminAppointmentsRouter(db: Database, now: () => Date): Router {
     // la hora porque la restricción de exclusión solo mira las agendadas. Completada o no
     // asistió: solo si ya empezó; entre ellas se pueden corregir. Una cancelada no vuelve atrás.
     // La cita que se responde se lee en la misma transacción, así refleja este cambio.
-    const { updated, appointment } = await db.transaction(async (tx) => {
+    const { updated, appointment, news } = await db.transaction(async (tx) => {
+      if (status === "cancelled") {
+        // Primero la cuenta y después la cita, como en el borrado de la cuenta: la novedad
+        // necesita la cuenta, y en el orden contrario las dos se esperarían mutuamente.
+        const [owner] = await tx
+          .select({ clientId: appointments.clientId })
+          .from(appointments)
+          .where(eq(appointments.id, id));
+        if (owner) await holdActiveAccount(tx, owner.clientId);
+      }
       const [changed] =
         status === "cancelled"
           ? await tx
               .update(appointments)
               .set({ status, cancelledBy: "admin", cancelledAt: current, updatedAt: current })
               .where(and(eq(appointments.id, id), eq(appointments.status, "scheduled")))
-              .returning({ id: appointments.id })
+              .returning(changedColumns)
           : await tx
               .update(appointments)
               .set({ status, updatedAt: current })
@@ -174,9 +198,14 @@ export function adminAppointmentsRouter(db: Database, now: () => Date): Router {
                   lte(appointments.startAt, current),
                 ),
               )
-              .returning({ id: appointments.id });
+              .returning(changedColumns);
+      const news: NewNotice[] =
+        changed && status === "cancelled" && changed.startAt > current
+          ? [{ kind: "cancelled", ...changed }]
+          : [];
+      await saveNotices(tx, news, current);
       const [row] = await loadAgenda(tx, eq(appointments.id, id), current);
-      return { updated: changed, appointment: row };
+      return { updated: changed, appointment: row, news };
     });
 
     if (!appointment) {
@@ -191,6 +220,7 @@ export function adminAppointmentsRouter(db: Database, now: () => Date): Router {
       );
     }
 
+    await notifyClients(news);
     const result: AgendaChange = { appointment };
     res.set("Cache-Control", "no-store").json(result);
   });

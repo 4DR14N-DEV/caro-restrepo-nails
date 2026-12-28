@@ -95,8 +95,9 @@ caro-restrepo-nails/
 │   ├── web/          Astro + React + Tailwind → sitio estático en Netlify
 │   └── api/          Express + Drizzle → una función de Netlify (/api/*)
 │       └── netlify/functions/
-│           ├── api.ts         toda la API
-│           └── keepalive.ts   consulta programada para que Supabase no se pause
+│           ├── api.ts             toda la API
+│           ├── keepalive.ts       consulta programada para que Supabase no se pause
+│           └── recordatorios.ts   recordatorio diario de las citas de mañana
 ├── packages/
 │   └── shared/       esquemas de Zod, textos y reglas que usan la API y la web
 └── docs/             requisitos, modelo de datos y decisiones
@@ -180,8 +181,8 @@ si la cuenta no es de Caro.
 `SPA_ADDRESS` va solo en Netlify: el repositorio es público y la dirección la ve únicamente quien
 tiene una cita. Sin ella, el evento se crea igual, sin lugar.
 
-Sin las tres VAPID no se envían avisos. Si se cambian las claves, Caro vuelve a activar los
-avisos en cada dispositivo. Las migraciones y los comandos (`db:migrate`, `db:seed`,
+Sin las tres VAPID no se envían avisos push; las clientas igual ven sus novedades en la app. Si se
+cambian las claves, Caro y las clientas vuelven a activar los avisos en cada dispositivo. Las migraciones y los comandos (`db:migrate`, `db:seed`,
 `db:create-admin`) se corren desde tu máquina con el pooler en **modo sesión** (puerto `5432`).
 
 La API y los scripts cifran siempre la conexión con una base que no esté en la misma máquina, lo
@@ -195,6 +196,17 @@ programada `keepalive` consulta la base **cada 6 horas** (horario UTC) y solo co
 publicado. Para comprobarla: Netlify → Logs → Functions → `keepalive` debe mostrar
 `Base activa: N servicios.` Si Supabase igual manda el correo de aviso, entrá al panel de
 Supabase y el proyecto se reactiva.
+
+### Recordatorios de citas
+
+La función programada `recordatorios` corre todos los días a las **10:00 a. m. en Bogotá** (15:00 UTC,
+en `netlify.toml`), solo en el deploy publicado. A cada clienta con cita al día siguiente le guarda
+una novedad y, si activó los avisos, le envía el push. Correrla dos veces no repite nada. Para
+comprobarla: Netlify → Logs → Functions → `recordatorios` debe mostrar
+`Recordatorios: N para mañana.` También borra las novedades de más de 90 días.
+
+Una función programada que importe `@caro/shared` va en formato `handler`, con el horario en
+`netlify.toml`: en el formato `export default`, Netlify no encuentra ese paquete.
 
 ### Errores falsos en los registros de Supabase
 
@@ -240,7 +252,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/backup" \
   --schema=public --schema=drizzle --no-owner --no-privileges \
   -Fc -f "/backup/caro-$(date +%F).dump"
 
-# Comprobación: lee el archivo entero. Tiene que decir 11 (10 tablas y el registro de
+# Comprobación: lee el archivo entero. Tiene que decir 12 (11 tablas y el registro de
 # migraciones) y no mostrar ningún error; si muestra uno, el archivo está cortado
 docker run --rm -v "$PWD:/backup" postgres:17 \
   pg_restore -f - "/backup/caro-AAAA-MM-DD.dump" | grep -c "^COPY "
