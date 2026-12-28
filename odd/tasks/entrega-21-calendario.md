@@ -21,7 +21,7 @@ Supuesto: el archivo `.ics` trae dos recordatorios, un día antes y dos horas an
 - T4 · Arreglo encontrado al probar: el formulario de reprogramar quedaba abierto y la hora salía con doble punto · inline · hecha · b846257 (RED: 2 tests → GREEN)
 - T5 · S6: probar el archivo en un iPhone real · usuario · pendiente
 
-Ruta: todo inline. Riesgo previsto: ítem 2 (dato privado, la dirección): solo sale en respuestas de citas propias, con tests.
+Ruta: todo inline. Riesgo: ninguno de la lista. Se había previsto el ítem 2 por la dirección, pero no cambia sesiones ni permisos: la ruta nueva usa la misma guarda y solo responde citas propias, con tests de 401 y 404. Evaluación nativa: medium, sin revisión pendiente.
 
 ## Log
 
