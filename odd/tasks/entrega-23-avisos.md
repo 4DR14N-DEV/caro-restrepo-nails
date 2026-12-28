@@ -27,8 +27,8 @@ Supuestos (se le cuentan al usuario al cerrar):
 - T3 · S4, S5 · API: activar avisos como clienta, lista de novedades y contador · inline · hecha (RED: 6 tests → GREEN)
 - T4 · S2 · recordatorio diario (función programada de Netlify) · inline · hecha (RED: 5 tests → GREEN; ejecutada ya empaquetada con `@netlify/zip-it-and-ship-it`)
 - T5 · S4, S5, S6 · web: novedades, punto, botón de avisos y salida · inline · hecha (RED: 24 tests → GREEN; recorrido local como Android y como iPhone, en claro y oscuro)
-- T6 · documentación, política de datos y guía de Caro · inline · en curso
-- T7 · S7, S8 · ensayo de la migración sobre una copia y aplicación en Supabase (con permiso) · inline y usuario · pendiente
+- T6 · documentación, política de datos y guía de Caro · inline · hecha (PDF de la guía rehecho con las fuentes del sitio, 5 páginas)
+- T7 · S7, S8 · ensayo de la migración sobre una copia y aplicación en Supabase (con permiso) · inline y usuario · en curso
 
 Ruta: todo inline, sin motivo para delegar la escritura. Riesgo previsto: ítem 1 (migración, T1) e ítem 2 (una clienta registrada le dice a la API a qué dirección enviar, T3); verificación independiente al final.
 
