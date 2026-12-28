@@ -6,6 +6,7 @@ import {
   whatsappLink,
   type BookingResult,
 } from "@caro/shared";
+import { AddToCalendar } from "./AddToCalendar";
 
 interface Props {
   result: BookingResult;
@@ -46,6 +47,7 @@ export function BookingConfirmation({ result, clientName }: Props) {
           Avisar a Caro por WhatsApp
         </a>
       )}
+      <AddToCalendar appointment={appointment} />
       <a
         href="/mis-citas"
         className="flex h-12 items-center justify-center rounded-xl border border-line px-6 text-base font-medium text-ink"

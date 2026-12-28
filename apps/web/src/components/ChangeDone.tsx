@@ -5,6 +5,7 @@ import {
   whatsappLink,
   type MyAppointment,
 } from "@caro/shared";
+import { AddToCalendar } from "./AddToCalendar";
 
 // Un cambio que la clienta acaba de hacer en una cita.
 export type Change =
@@ -47,6 +48,13 @@ export function ChangeDone({ change, clientName }: Props) {
           Avisar a Caro por WhatsApp
         </a>
       )}
+      {/* El evento que la clienta haya guardado no cambia solo. */}
+      {change.kind === "moved" && <AddToCalendar appointment={change.after} />}
+      <p className="text-sm text-muted">
+        {change.kind === "cancelled"
+          ? "Si la agregaste a tu calendario, bórrala de ahí."
+          : "Si ya la tenías en tu calendario, borra la anterior: no se mueve sola."}
+      </p>
     </div>
   );
 }
