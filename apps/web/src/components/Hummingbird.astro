@@ -120,67 +120,66 @@ const { class: className } = Astro.props;
     overflow: visible;
   }
 
-  /* Reposo: flota apenas y, cada tanto, da un aleteo corto. Espera a que termine el vuelo de
-     entrada (src/lib/bird-flight.ts) y no corre si se pide menos movimiento. */
+  /* Al abrir la app instalada: solo el colibrí, grande y en el centro. Al quitarse la marca, el
+     resto aparece suave mientras él vuela al letrero (src/lib/bird-flight.ts). */
+  html.app-opening .hero-bird {
+    position: fixed;
+    inset: 0;
+    width: min(62vw, 300px);
+    height: min(62vw, 300px);
+    margin: auto;
+    visibility: visible;
+    opacity: 1;
+  }
+
+  /* `visibility` y no `opacity`: las islas de Astro no generan caja y la opacidad no les llega. */
+  .app-opening body {
+    visibility: hidden;
+  }
+
+  .app-opened :is(header, footer, main > :not(h1, astro-island), main > astro-island > *) {
+    animation: app-appear 0.7s ease-out 0.6s backwards;
+  }
+
+  @keyframes app-appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Reposo: flota apenas y las alas lo acompañan, despacio. Espera a que termine el vuelo y no
+     corre si se pide menos movimiento. */
   @media (prefers-reduced-motion: no-preference) {
-    .hero-bird:not(.is-flying) .bird-flight {
-      animation: bird-float 5s ease-in-out infinite;
+    .hero-bird:not(.is-flying) :is(.bird-flight, .bird-near, .bird-far) {
+      animation: bird-float 4.8s ease-in-out infinite;
     }
 
     .hero-bird:not(.is-flying) .bird-near {
-      transform-origin: 106px 92px;
-      animation: bird-near-flutter 8s ease-in-out infinite;
+      transform-origin: 104px 91px;
+      animation-name: bird-near-sway;
     }
 
     .hero-bird:not(.is-flying) .bird-far {
-      transform-origin: 95px 74px;
-      animation: bird-far-flutter 8s ease-in-out infinite;
+      transform-origin: 97px 78px;
+      animation-name: bird-far-sway;
     }
   }
 
   @keyframes bird-float {
     50% {
-      transform: translateY(-3%) rotate(-1.5deg);
+      transform: translateY(-4%);
     }
   }
 
-  @keyframes bird-near-flutter {
-    0%,
-    88%,
-    90%,
-    92%,
-    94%,
-    100% {
-      transform: none;
-    }
-
-    89%,
-    91% {
-      transform: rotate(34deg);
-    }
-
-    93% {
-      transform: rotate(22deg);
+  @keyframes bird-near-sway {
+    50% {
+      transform: rotate(7deg);
     }
   }
 
-  @keyframes bird-far-flutter {
-    0%,
-    88%,
-    90%,
-    92%,
-    94%,
-    100% {
-      transform: none;
-    }
-
-    89%,
-    91% {
-      transform: rotate(-26deg);
-    }
-
-    93% {
-      transform: rotate(-16deg);
+  @keyframes bird-far-sway {
+    50% {
+      transform: rotate(-5deg);
     }
   }
 </style>

@@ -1,6 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { INTRO_CLASS, shouldPlayIntro, startLogoIntro } from "../src/lib/logo-intro";
+import {
+  INTRO_CLASS,
+  isInstalledApp,
+  shouldPlayIntro,
+  startLogoIntro,
+} from "../src/lib/logo-intro";
 
 // Ventana falsa: si pide menos movimiento y qué hay guardado en la sesión.
 function fakeWindow({ reducedMotion = false, seen = false, storageFails = false } = {}) {
@@ -53,6 +58,24 @@ describe("shouldPlayIntro", () => {
   });
 });
 
+describe("isInstalledApp", () => {
+  const win = (standalone: boolean, ios?: boolean) => ({
+    matchMedia: (query: string) => ({
+      matches: standalone && query === "(display-mode: standalone)",
+    }),
+    navigator: { standalone: ios },
+  });
+
+  it("reconoce la app instalada en Android y PC, y en iPhone", () => {
+    expect(isInstalledApp(win(true))).toBe(true);
+    expect(isInstalledApp(win(false, true))).toBe(true);
+  });
+
+  it("en una pestaña del navegador no lo es", () => {
+    expect(isInstalledApp(win(false))).toBe(false);
+  });
+});
+
 describe("startLogoIntro", () => {
   const logo = () => {
     document.body.innerHTML = '<svg class="logo-hero"><g class="logo-name"></g></svg>';
@@ -74,6 +97,28 @@ describe("startLogoIntro", () => {
     expect(startLogoIntro(logo(), document, win, gsap)).toBe(true);
     expect(gsap.timeline).toHaveBeenCalledTimes(1);
     expect(win.stored.get("logo-intro-seen")).toBe("1");
+  });
+
+  it("la última letra empieza como flor: se escribe recién cuando la flor se cierra", () => {
+    document.documentElement.classList.add(INTRO_CLASS);
+    document.body.innerHTML = `<svg class="logo-hero">
+      <path class="logo-glyph" id="p"></path><path class="logo-glyph" id="o"></path>
+      <g class="logo-flower"><g class="petal"></g></g>
+    </svg>`;
+    const gsap = fakeGsap();
+    startLogoIntro(document.querySelector(".logo-hero"), document, fakeWindow(), gsap, 3);
+
+    const line = gsap.timeline();
+    const written = (id: string) =>
+      line.to.mock.calls
+        .filter(([target, vars]) => {
+          const list = target instanceof Element ? [target] : Array.from(target ?? []);
+          return "drawSVG" in vars && list.some((element) => (element as Element).id === id);
+        })
+        .map(([, , at]) => at);
+    expect(written("p")).toEqual([0]);
+    expect(written("o").every((at) => at >= 3)).toBe(true);
+    expect(written("o")).toHaveLength(1);
   });
 
   it("sin letrero en la página, quita la marca para que nada quede oculto", () => {

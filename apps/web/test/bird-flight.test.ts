@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FLYING_CLASS, startBirdFlight } from "../src/lib/bird-flight";
+import { FLYING_CLASS, OPENING_CLASS, startBirdFlight } from "../src/lib/bird-flight";
 
 // GSAP falso: guarda lo que se anima y cómo termina la línea de tiempo.
 function fakeGsap() {
@@ -27,6 +27,7 @@ function bird() {
 }
 
 afterEach(() => {
+  document.documentElement.className = "";
   document.body.innerHTML = "";
 });
 
@@ -53,6 +54,45 @@ describe("vuelo del colibrí", () => {
       y: 0,
       turn: 0,
     });
+  });
+
+  it("al abrir la app instalada, arranca grande desde el centro, donde ya se lo veía", () => {
+    const gsap = fakeGsap();
+    const element = bird();
+    const flight = element?.querySelector<HTMLElement>(".bird-flight");
+    if (!flight) throw new Error("Falta el colibrí.");
+    const root = document.documentElement;
+    root.classList.add(OPENING_CLASS);
+    // Con la marca de apertura, CSS lo muestra de 240 en el centro (195, 422); sin ella, de 60 en
+    // el letrero (350, 100).
+    flight.getBoundingClientRect = () =>
+      root.classList.contains(OPENING_CLASS)
+        ? new DOMRect(75, 302, 240, 240)
+        : new DOMRect(320, 70, 60, 60);
+
+    startBirdFlight(element, gsap);
+    expect(gsap.set).toHaveBeenCalledWith(
+      flight,
+      expect.objectContaining({
+        xPercent: ((195 - 350) / 60) * 100,
+        yPercent: ((422 - 100) / 60) * 100,
+        scale: 4,
+        autoAlpha: 1,
+      }),
+    );
+    expect(root.classList.contains(OPENING_CLASS)).toBe(false);
+  });
+
+  it("el último aleteo termina en la pose del dibujo: no se acomoda después de posarse", () => {
+    const gsap = fakeGsap();
+    const element = bird();
+    startBirdFlight(element, gsap);
+    for (const wing of [".bird-near", ".bird-far"]) {
+      const moves = gsap.moves.to.mock.calls.filter(
+        ([target]) => target === element?.querySelector(wing),
+      );
+      expect(moves.at(-1)?.[1].rotation, wing).toBe(0);
+    }
   });
 
   it("mientras vuela frena el aleteo de reposo y, al posarse, lo devuelve sin dejar rastros", () => {
