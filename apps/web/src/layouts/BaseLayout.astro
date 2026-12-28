@@ -1,6 +1,7 @@
 ---
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import { SPLASH_SCREENS } from "../lib/splash-screens";
 import "../styles/global.css";
 
 interface Props {
@@ -45,6 +46,13 @@ const {
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    {
+      SPLASH_SCREENS.map(({ href, media }) => (
+        <link rel="apple-touch-startup-image" href={href} media={media} />
+      ))
+    }
     <meta name="theme-color" content="#faf6f3" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1e1419" media="(prefers-color-scheme: dark)" />
     {
