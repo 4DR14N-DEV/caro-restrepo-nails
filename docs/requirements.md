@@ -40,10 +40,10 @@ Aplicación web para gestionar las citas del spa de uñas de Caro Restrepo. Reem
 ### Admin (Caro)
 
 - **RF10** Ver la agenda por día, semana y mes.
-- **RF11** Crear, editar y reasignar citas a nombre de una clienta, sin las restricciones de las clientas.
+- **RF11** Crear, editar y reasignar citas a nombre de una clienta, eligiendo entre las horas libres. Sin la anticipación de las clientas (puede ser hoy o a varios meses), pero dentro del horario: si un servicio termina después del cierre, puede extender ese día al guardar.
 - **RF12** Marcar cada cita como completada, no asistió o cancelada.
 - **RF13** Bloquear días o franjas horarias y programar descansos (puntuales, día por día).
-- **RF14** Abrir más temprano (desde las 8:00) los días que quiera.
+- **RF14** Abrir más temprano (desde las 8:00) o cerrar más tarde (hasta las 21:00) los días que atiende.
 - **RF15** Configurar el horario base y el margen entre citas.
 - **RF16** Crear, editar, activar y desactivar servicios.
 - **RF17** Ver las clientas y restablecerles la contraseña.
@@ -52,7 +52,7 @@ Aplicación web para gestionar las citas del spa de uñas de Caro Restrepo. Reem
 
 ### Sistema
 
-- **RF20** Bloquear automáticamente domingos y festivos de Colombia.
+- **RF20** Bloquear automáticamente domingos y festivos de Colombia, también para Caro.
 - **RF21** Impedir que dos citas se superpongan, con una restricción en la base de datos.
 - **RF22** Permitir que una clienta borre su cuenta: se anonimizan sus datos y se conservan las citas pasadas.
 

@@ -16,10 +16,10 @@ Supuestos: el tope para extender es el cierre máximo que ya tiene el horario ba
 
 ## Tasks
 
-- T1 · S1, S2, S3, S5, S6 (API) · inline · pendiente
-- T2 · S4 (API y panel) · inline · pendiente
-- T3 · S1, S5 (formulario) · inline · pendiente
-- T4 · S7 · inline · pendiente
+- T1 · S1, S2, S3, S5, S6 (API) · inline · hecha · 2d82538
+- T2 · S4 (API y panel) · inline · hecha · 2d82538 (API), d3856d8 (panel)
+- T3 · S1, S5 (formulario) · inline · hecha · d3856d8
+- T4 · S7 · inline · hecha · `docs: explain Caro's free times and extended days`
 
 Ruta: todo inline (las tareas comparten el motor de horarios y los tipos). Riesgo previsto: ninguno de la lista (sin migración ni contratos de terceros; los turnos del día se reutilizan).
 
@@ -28,3 +28,6 @@ Ruta: todo inline (las tareas comparten el motor de horarios y los tipos). Riesg
 - L1 (2026-12-28, usuario): "me gustó la propuesta que hiciste recién, que ella vea horarios disponibles dentro de ese panel." Origen: el 27 de diciembre a las 7:32 p. m. la API le rechazó a Caro cuatro intentos seguidos por hora ocupada.
 - L2 (2026-12-28, usuario): "Lo de permitir agendar fuera del horario debemos corregirlo […]" y "Ella no trabaja domingos ni festivos; por nada del mundo […]. Podemos darle la opción de extender su horario en los días que si trabaja. ¿que recomiendas en el segundo efecto?" → S5. "Ok, todo bien así."
 - L3 (2026-12-28, usuario): "listo, ya hice merge, arranca con la entrega 20".
+- L4: T1 y T2 (API). `availability.ts` suma `closingOf`, `lateTimes` y `placement`: "extender" se calcula con el mismo motor, sobre el mismo día como si cerrara a las 9:00 p. m. `GET /api/admin/appointments/times` devuelve las horas libres, las que piden extender y el cierre del día. Crear y editar rechazan lo que no entra (`closed_day`, `outside_hours`, `needs_extension`) y, con `extendUntil` igual a la hora en la que termina, extienden el día en la misma transacción, con el turno tomado. "Cerrar más tarde" se guarda como `extra_open`, sin migración, y se muestra distinto porque empieza en el cierre. RED: la regla nueva contra los tests que defendían la vieja; GREEN: 61 tests de citas, agenda y horario. Un test guarda de verdad cada hora que ofrece el sistema. De paso se corrige un error previo: editar una cita que la clienta reservó a una hora como las 10:40 respondía "Elige una hora en múltiplos de 15 minutos".
+- L5: T3 y T2 (panel). `AppointmentTimes.tsx`: mañana, tarde, las que terminan después del cierre y "Hora actual" para una cita vieja fuera de horario. Revisado con la API real y datos inventados, en celular, claro y oscuro: una cita de 3 h a las 5:00 p. m. extendió ese día justo hasta las 8:00 p. m. Al mirarlo se corrigió que la primera hora libre después de otra cita quedaba en "Más horas" si caía en un cuarto (10:45).
+- L6: T4. RF11, RF14 y RF20, README, decisiones D27 y D28, y la guía de Caro (HTML y PDF de 5 páginas) con las horas libres, "Cerrar más tarde" y el colibrí nuevo.
