@@ -18,7 +18,7 @@ export async function runKeepAlive(url: string | undefined): Promise<boolean> {
     console.error("Falta DATABASE_URL: no se pudo consultar la base para que no se pause.");
     return false;
   }
-  const { db, pool } = createDatabase(url, { max: 1, connectionTimeoutMillis: 10_000 });
+  const { db, pool } = createDatabase(url, { max: 1 });
   try {
     const total = await pingDatabase(db);
     console.info(`Base activa: ${total} servicios.`);

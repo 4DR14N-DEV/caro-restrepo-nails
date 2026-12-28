@@ -10,3 +10,7 @@ dist
 .claude/settings.local.json
 .atl/
 .claude/
+
+# Respaldos de la base y su clave: tienen datos personales, nunca van al repositorio.
+*.dump
+.clave

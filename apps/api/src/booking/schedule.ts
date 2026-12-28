@@ -32,27 +32,26 @@ export async function loadDays(
   const rangeStart = bogotaInstant(first, "00:00");
   const rangeEnd = bogotaInstant(addDays(last, 1), "00:00");
 
-  const [hours, exceptions, booked] = await Promise.all([
-    db.select().from(businessHours),
-    db
-      .select()
-      .from(scheduleExceptions)
-      .where(
-        and(lt(scheduleExceptions.startsAt, rangeEnd), gt(scheduleExceptions.endsAt, rangeStart)),
+  // De a una: dentro de una transacción todas van por la misma conexión.
+  const hours = await db.select().from(businessHours);
+  const exceptions = await db
+    .select()
+    .from(scheduleExceptions)
+    .where(
+      and(lt(scheduleExceptions.startsAt, rangeEnd), gt(scheduleExceptions.endsAt, rangeStart)),
+    );
+  // Solo las citas agendadas ocupan la agenda.
+  const booked = await db
+    .select({ startAt: appointments.startAt, occupiedUntil: appointments.occupiedUntil })
+    .from(appointments)
+    .where(
+      and(
+        eq(appointments.status, "scheduled"),
+        lt(appointments.startAt, rangeEnd),
+        gt(appointments.occupiedUntil, rangeStart),
+        exceptId ? ne(appointments.id, exceptId) : undefined,
       ),
-    // Solo las citas agendadas ocupan la agenda.
-    db
-      .select({ startAt: appointments.startAt, occupiedUntil: appointments.occupiedUntil })
-      .from(appointments)
-      .where(
-        and(
-          eq(appointments.status, "scheduled"),
-          lt(appointments.startAt, rangeEnd),
-          gt(appointments.occupiedUntil, rangeStart),
-          exceptId ? ne(appointments.id, exceptId) : undefined,
-        ),
-      ),
-  ]);
+    );
 
   const days: DaySchedule[] = [];
   for (let date = first; date <= last; date = addDays(date, 1)) {

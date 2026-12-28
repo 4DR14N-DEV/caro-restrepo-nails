@@ -39,12 +39,17 @@ describe("consulta diaria para que Supabase no pause el proyecto", () => {
     error.mockRestore();
   });
 
-  it("si la base no responde, no lanza: lo registra y devuelve false", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const url = new URL(testDatabaseUrl());
-    url.port = "1";
-    expect(await runKeepAlive(url.toString())).toBe(false);
-    expect(error).toHaveBeenCalled();
-    error.mockRestore();
-  });
+  // Hay redes (WSL, por ejemplo) donde un puerto cerrado no rechaza: ahí se espera el tope de 10 s.
+  it(
+    "si la base no responde, no lanza: lo registra y devuelve false",
+    { timeout: 15_000 },
+    async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      const url = new URL(testDatabaseUrl());
+      url.port = "1";
+      expect(await runKeepAlive(url.toString())).toBe(false);
+      expect(error).toHaveBeenCalled();
+      error.mockRestore();
+    },
+  );
 });
