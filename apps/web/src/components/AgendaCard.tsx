@@ -1,5 +1,6 @@
 import {
   formatDuration,
+  formatPhone,
   formatPrice,
   formatTime,
   reminderMessage,
@@ -25,7 +26,8 @@ interface Props {
   onEdit?: () => void;
 }
 
-const button = "h-11 flex-1 rounded-xl border border-line px-3 text-sm font-medium text-ink";
+const button =
+  "h-11 rounded-xl border border-line px-3 text-sm font-medium text-ink aria-pressed:border-accent aria-pressed:bg-surface-alt";
 
 // Una cita de la agenda de Caro, con lo que puede hacer con ella: marcarla (si ya empezó),
 // cancelarla (si está agendada) y recordársela a la clienta por WhatsApp.
@@ -55,7 +57,7 @@ export function AgendaCard({ appointment, onMark, onEdit }: Props) {
           <>
             {" · "}
             <a href={`tel:${client.phone}`} className="underline">
-              {client.phone}
+              {formatPhone(client.phone)}
             </a>
           </>
         )}
@@ -68,12 +70,12 @@ export function AgendaCard({ appointment, onMark, onEdit }: Props) {
       {confirming ? (
         <div className="flex flex-col gap-2 border-t border-line-soft pt-3">
           <p className="font-medium">¿Seguro que quieres cancelar esta cita?</p>
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               disabled={busy}
               onClick={() => void mark("cancelled")}
-              className="h-11 flex-1 rounded-xl bg-primary hover:bg-primary-hover px-3 text-sm font-medium text-on-primary disabled:opacity-60"
+              className="h-11 rounded-xl bg-primary hover:bg-primary-hover px-3 text-sm font-medium text-on-primary disabled:opacity-60"
             >
               {busy ? "Cancelando…" : "Sí, cancelar"}
             </button>
@@ -84,7 +86,7 @@ export function AgendaCard({ appointment, onMark, onEdit }: Props) {
         </div>
       ) : (
         (appointment.canMark || appointment.canCancel) && (
-          <div className="flex gap-2 border-t border-line-soft pt-3">
+          <div className="grid grid-cols-2 gap-2 border-t border-line-soft pt-3">
             {appointment.canMark && (
               <>
                 <button

@@ -482,19 +482,21 @@ describe("MyAppointments: novedades", () => {
     Reflect.deleteProperty(navigator, "serviceWorker");
   });
 
-  it("ofrece activar los avisos a una clienta, no a Caro", async () => {
+  it("ofrece activar los avisos", async () => {
     vi.spyOn(browserPush, "support").mockReturnValue("ios-install");
     mockApi(signedIn());
     render(<MyAppointments />);
     expect(await screen.findByRole("heading", { name: "Avisos de tus citas" })).toBeTruthy();
+  });
 
-    cleanup();
+  it("a Caro la lleva a su cuenta: ella no tiene citas propias", async () => {
     mockApi({
       ...signedIn(),
       "GET /api/auth/me": () => json(200, { user: { ...ana, role: "admin" }, unreadNotices: 0 }),
     });
+    const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
     render(<MyAppointments />);
-    await screen.findByRole("region", { name: "Próximas" });
-    expect(screen.queryByRole("heading", { name: "Avisos de tus citas" })).toBeNull();
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/mi-cuenta"));
+    expect(screen.queryByRole("region", { name: "Próximas" })).toBeNull();
   });
 });

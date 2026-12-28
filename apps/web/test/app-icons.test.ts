@@ -90,6 +90,11 @@ describe("ícono y apertura de la app instalada", () => {
     }
   });
 
+  // Android usa solo la silueta del ícono de los avisos: con fondo se vería un cuadrado blanco.
+  it("el ícono de los avisos es una silueta sin fondo", async () => {
+    expect(await png("public/badge-96.png")).toEqual({ size: "96x96", corner: "transparente" });
+  });
+
   // En iPhone, lo transparente se pinta de negro: el ícono tiene que venir con su fondo.
   it("el ícono de iPhone lleva el fondo crema", async () => {
     expect(await png("public/apple-touch-icon.png")).toEqual({

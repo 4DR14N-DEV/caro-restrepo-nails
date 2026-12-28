@@ -1,5 +1,6 @@
 import {
   formatDay,
+  formatPhone,
   newPasswordMessage,
   whatsappLink,
   type ClientRow,
@@ -185,7 +186,7 @@ export function AdminClients() {
                 href={`tel:${client.phone}`}
                 className="inline-flex min-h-11 items-center self-start text-sm underline"
               >
-                {client.phone}
+                {formatPhone(client.phone)}
               </a>
               <span className="text-sm text-muted">
                 {`Registrada el ${formatDay(client.registeredOn)} de ${client.registeredOn.slice(0, 4)}`}

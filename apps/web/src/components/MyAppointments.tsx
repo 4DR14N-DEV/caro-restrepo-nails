@@ -14,7 +14,7 @@ const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/mis-citas")}`;
 type Load =
   | { state: "loading" }
   | { state: "error"; message: string }
-  | { state: "ready"; appointments: Appointments; clientName: string; isClient: boolean };
+  | { state: "ready"; appointments: Appointments; clientName: string };
 
 const loadError = (error: string) =>
   error === "network"
@@ -44,13 +44,14 @@ export function MyAppointments() {
       return window.location.replace(LOGIN_URL);
     }
     if (!me.ok) return setLoad({ state: "error", message: loadError(me.error) });
+    // Caro no tiene citas propias: lo que necesita de esta página es su cuenta.
+    if (me.data.user.role === "admin") return window.location.replace("/mi-cuenta");
     if (!result.ok) return setLoad({ state: "error", message: loadError(result.error) });
     if (latest?.ok) setNews(latest.data.notices);
     setLoad({
       state: "ready",
       appointments: result.data,
       clientName: me.data.user.name,
-      isClient: me.data.user.role === "client",
     });
   }, []);
 
@@ -148,7 +149,7 @@ export function MyAppointments() {
         )}
       </section>
 
-      {load.isClient && <PushToggle audience="client" />}
+      <PushToggle audience="client" />
 
       <section aria-labelledby="historial" className="flex flex-col gap-3">
         <h2 id="historial" className="text-2xl">
@@ -167,7 +168,7 @@ export function MyAppointments() {
 
       <OlderNotices notices={news} />
 
-      <MyAccount canDelete={load.isClient} />
+      <MyAccount canDelete />
     </div>
   );
 }

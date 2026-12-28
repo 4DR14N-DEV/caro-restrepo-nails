@@ -128,7 +128,7 @@ describe("AdminAgenda: día", () => {
     expect(first?.textContent).toContain("Ana María");
     expect(
       within(nth(screen.getAllByRole("listitem"), 0))
-        .getByRole("link", { name: "+573001234567" })
+        .getByRole("link", { name: "300 123 4567" })
         .getAttribute("href"),
     ).toBe("tel:+573001234567");
     expect(first?.textContent).toContain("Retiro, Semipermanente manos");
@@ -622,7 +622,7 @@ describe("AdminAgenda: citas a nombre de una clienta", () => {
     const form = await screen.findByRole("form", { name: "Cita" });
     await userEvent.type(within(form).getByLabelText("Buscar clienta"), "ana");
     await userEvent.click(
-      await within(form).findByRole("button", { name: "Ana María · +573001234567" }),
+      await within(form).findByRole("button", { name: "Ana María · 300 123 4567" }),
     );
     await userEvent.click(
       await within(form).findByRole("checkbox", { name: /Semipermanente manos/ }),
@@ -675,7 +675,7 @@ describe("AdminAgenda: citas a nombre de una clienta", () => {
     const form = await screen.findByRole("form", { name: "Cita" });
     await userEvent.type(within(form).getByLabelText("Buscar clienta"), "ana");
     await userEvent.click(
-      await within(form).findByRole("button", { name: "Ana María · +573001234567" }),
+      await within(form).findByRole("button", { name: "Ana María · 300 123 4567" }),
     );
     await userEvent.click(await within(form).findByRole("checkbox", { name: /Retiro/ }));
     await userEvent.click(await within(form).findByRole("button", { name: "10:00 a. m." }));
@@ -703,7 +703,7 @@ describe("AdminAgenda: citas a nombre de una clienta", () => {
     const form = await screen.findByRole("form", { name: "Cita" });
     await userEvent.type(within(form).getByLabelText("Buscar clienta"), "ana");
     await userEvent.click(
-      await within(form).findByRole("button", { name: "Ana María · +573001234567" }),
+      await within(form).findByRole("button", { name: "Ana María · 300 123 4567" }),
     );
     return { fetchMock, form };
   }
@@ -842,7 +842,7 @@ describe("AdminAgenda: citas a nombre de una clienta", () => {
     const card = nth(await screen.findAllByRole("listitem"), 0);
     await userEvent.click(within(card).getByRole("button", { name: "Editar" }));
     const form = await screen.findByRole("form", { name: "Cita" });
-    expect(within(form).getByText("Clienta: Ana María · +573001234567")).toBeTruthy();
+    expect(within(form).getByText("Clienta: Ana María · 300 123 4567")).toBeTruthy();
     expect(
       ((await within(form).findByRole("checkbox", { name: /Retiro/ })) as HTMLInputElement).checked,
     ).toBe(true);
@@ -911,7 +911,7 @@ describe("AdminAgenda: citas a nombre de una clienta", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Cambiar" }));
     await userEvent.type(within(form).getByLabelText("Buscar clienta"), "luisa");
     await userEvent.click(
-      await within(form).findByRole("button", { name: "Luisa · +573009876543" }),
+      await within(form).findByRole("button", { name: "Luisa · 300 987 6543" }),
     );
     await userEvent.click(within(form).getByRole("button", { name: "Guardar" }));
 

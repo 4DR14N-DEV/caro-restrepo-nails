@@ -33,7 +33,13 @@ describe("service worker de los avisos", () => {
     await fire("push", { data: { json: () => payload } });
     expect(self.registration.showNotification).toHaveBeenCalledWith(
       "Caro movió tu cita",
-      expect.objectContaining({ body: "Ahora es el martes", data: { url: "/mis-citas" } }),
+      expect.objectContaining({
+        body: "Ahora es el martes",
+        icon: "/icon-192.png",
+        // Sin esto, Android pone el ícono del navegador.
+        badge: "/badge-96.png",
+        data: { url: "/mis-citas" },
+      }),
     );
   });
 

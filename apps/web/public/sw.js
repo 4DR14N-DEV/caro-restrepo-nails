@@ -15,6 +15,8 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(payload.title || "Caro Restrepo Nails", {
       body: payload.body || "",
       icon: "/icon-192.png",
+      // La silueta del colibrí para la barra de estado: sin ella, Android pone el ícono del navegador.
+      badge: "/badge-96.png",
       lang: "es-CO",
       data: { url: payload.url || "/" },
     }),

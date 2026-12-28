@@ -1,0 +1,15 @@
+---
+import { AccountPage } from "../components/AccountPage";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  preload={["/api/auth/me"]}
+  title="Mi cuenta · Caro Restrepo Nails"
+  description="Cambia tu contraseña en Caro Restrepo Nails."
+>
+  <main class="mx-auto flex max-w-md flex-col gap-6 px-4 py-10">
+    <h1 class="text-3xl">Mi cuenta</h1>
+    <AccountPage client:load />
+  </main>
+</BaseLayout>

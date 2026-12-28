@@ -1,5 +1,6 @@
 import {
   atTime,
+  formatPhone,
   type AdminAppointmentRequest,
   type AdminTimes,
   type AgendaAppointment,
@@ -154,7 +155,7 @@ export function AppointmentForm({ date, today, appointment, onSaved, onCancel }:
         <div className="flex items-center justify-between gap-3">
           <p>
             Clienta: {client.name}
-            {client.phone && ` · ${client.phone}`}
+            {client.phone && ` · ${formatPhone(client.phone)}`}
           </p>
           <button
             type="button"
@@ -187,7 +188,7 @@ export function AppointmentForm({ date, today, appointment, onSaved, onCancel }:
                     }}
                     className="h-11 w-full rounded-xl border border-line px-3 text-left text-sm text-ink"
                   >
-                    {found.name} · {found.phone}
+                    {found.name} · {formatPhone(found.phone)}
                   </button>
                 </li>
               ))}
