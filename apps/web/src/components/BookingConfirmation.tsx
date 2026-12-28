@@ -7,14 +7,17 @@ import {
   type BookingResult,
 } from "@caro/shared";
 import { AddToCalendar } from "./AddToCalendar";
+import { PushToggle } from "./PushToggle";
 
 interface Props {
   result: BookingResult;
   clientName: string;
+  // Ofrecer los avisos push (a una clienta; Caro los activa desde el inicio).
+  offerPush: boolean;
 }
 
 // Cita confirmada, con el botón para avisarle a Caro por WhatsApp con el mensaje ya escrito.
-export function BookingConfirmation({ result, clientName }: Props) {
+export function BookingConfirmation({ result, clientName, offerPush }: Props) {
   const { appointment, caroWhatsapp } = result;
   const message = bookingMessage({ name: clientName, ...appointment });
 
@@ -48,6 +51,7 @@ export function BookingConfirmation({ result, clientName }: Props) {
         </a>
       )}
       <AddToCalendar appointment={appointment} />
+      {offerPush && <PushToggle audience="client" offer />}
       <a
         href="/mis-citas"
         className="flex h-12 items-center justify-center rounded-xl border border-line px-6 text-base font-medium text-ink"

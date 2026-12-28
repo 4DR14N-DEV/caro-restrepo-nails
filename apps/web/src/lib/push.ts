@@ -1,6 +1,7 @@
 import type { PushSubscriptionInput } from "@caro/shared";
+import { api } from "./api";
 
-// Avisos push en el navegador de Caro (RF18). El componente usa esta interfaz para
+// Avisos push en el navegador, de Caro (RF18) y de las clientas (RF24). El componente usa esta interfaz para
 // poder probarlo sin un navegador real.
 
 // "ready": se pueden activar. "ios-install": iPhone o iPad sin instalar la página en la
@@ -96,3 +97,24 @@ export const browserPush: PushBrowser = {
     await (await (await registration()).pushManager.getSubscription())?.unsubscribe();
   },
 };
+
+// Sin permiso no puede haber una suscripción: ni hace falta preguntar.
+const mayBeSubscribed = (browser: PushBrowser) =>
+  browser.support() === "ready" && browser.permission() === "granted";
+
+// Vuelve a anotar este dispositivo, si ya tenía los avisos, a nombre de quien abrió la sesión. Hace
+// falta después de cambiar la contraseña, que saca todos los dispositivos de la cuenta. Nunca pide
+// permiso; si falla, se intenta de nuevo al abrir la app.
+export async function keepSubscribed(browser: PushBrowser): Promise<void> {
+  if (!mayBeSubscribed(browser)) return;
+  const key = await api.pushKey();
+  if (!key.ok || !key.data.publicKey) return;
+  const found = await browser.subscription(key.data.publicKey).catch(() => null);
+  if (found?.sameKey) await api.savePushSubscription(found.current);
+}
+
+// Este dispositivo deja de recibir avisos. El servidor lo borra en el próximo envío, cuando el
+// servicio de push le dice que ya no existe.
+export async function forgetDevice(browser: PushBrowser): Promise<void> {
+  if (mayBeSubscribed(browser)) await browser.unsubscribe().catch(() => undefined);
+}

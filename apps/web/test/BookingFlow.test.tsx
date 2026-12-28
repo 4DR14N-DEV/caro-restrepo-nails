@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BookingFlow } from "../src/components/BookingFlow";
+import { browserPush } from "../src/lib/push";
 
 const ana = { id: "u1", name: "Ana María", phone: "+573001234567", role: "client" };
 const catalog = [
@@ -122,6 +123,28 @@ describe("BookingFlow", () => {
           "Hola Caro, soy Ana María. Reservé Semipermanente manos y Retiro el lunes 23 de noviembre a las 10:00 a. m.",
         ),
     );
+  });
+
+  it("después de reservar ofrece activar los avisos; antes no", async () => {
+    vi.spyOn(browserPush, "support").mockReturnValue("ready");
+    vi.spyOn(browserPush, "permission").mockReturnValue("default");
+    vi.spyOn(browserPush, "subscription").mockResolvedValue(null);
+    mockApi({
+      ...signedIn,
+      "GET /api/booking/times": () => json(200, { times: ["10:00"] }),
+      "POST /api/appointments": () => json(201, booked),
+      "GET /api/push/key": () => json(200, { publicKey: "clave" }),
+    });
+    render(<BookingFlow />);
+
+    await pickServicesAndDay();
+    await userEvent.click(await screen.findByRole("button", { name: "10:00 a. m." }));
+    expect(screen.queryByRole("button", { name: /Activar avisos/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar reserva" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Activar avisos en este dispositivo" }),
+    ).toBeTruthy();
   });
 
   it("sin cuenta de Caro confirma igual, sin el botón de WhatsApp", async () => {

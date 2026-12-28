@@ -11,7 +11,9 @@ import type {
   DeleteAccountInput,
   ExceptionRequest,
   ExceptionResult,
+  ClientNotices,
   MarkedStatus,
+  Me,
   BookingRequest,
   BookingResult,
   MyAppointments,
@@ -73,7 +75,7 @@ export const api = {
   register: (body: unknown) => call<{ user: PublicUser }>("POST", "/api/auth/register", body),
   login: (body: unknown) => call<{ user: PublicUser }>("POST", "/api/auth/login", body),
   logout: () => call<null>("POST", "/api/auth/logout"),
-  me: () => call<{ user: PublicUser }>("GET", "/api/auth/me"),
+  me: () => call<Me>("GET", "/api/auth/me"),
   changePassword: (body: ChangePasswordInput) => call<null>("POST", "/api/auth/password", body),
   deleteAccount: (body: DeleteAccountInput) => call<null>("POST", "/api/auth/account/delete", body),
   services: () => call<{ services: PublicService[] }>("GET", "/api/services"),
@@ -90,6 +92,9 @@ export const api = {
     ),
   book: (body: BookingRequest) => call<BookingResult>("POST", "/api/appointments", body),
   myAppointments: () => call<MyAppointments>("GET", "/api/appointments"),
+  notices: () => call<ClientNotices>("GET", "/api/notices"),
+  // Marca como vistas esa novedad y las anteriores.
+  readNotices: (upTo: string) => call<null>("POST", "/api/notices/read", { upTo }),
   agenda: (from: string, to: string, withCancelled: boolean) =>
     call<Agenda>(
       "GET",
@@ -114,11 +119,11 @@ export const api = {
     call<AgendaChange>("POST", "/api/admin/appointments", body),
   updateAppointment: (id: string, body: AdminAppointmentRequest) =>
     call<AgendaChange>("PATCH", `/api/admin/appointments/${encodeURIComponent(id)}`, body),
-  pushKey: () => call<PushKey>("GET", "/api/admin/push/key"),
+  pushKey: () => call<PushKey>("GET", "/api/push/key"),
   savePushSubscription: (body: PushSubscriptionInput) =>
-    call<null>("PUT", "/api/admin/push/subscription", body),
+    call<null>("PUT", "/api/push/subscription", body),
   deletePushSubscription: (endpoint: string) =>
-    call<null>("POST", "/api/admin/push/subscription/delete", { endpoint }),
+    call<null>("POST", "/api/push/subscription/delete", { endpoint }),
   schedule: () => call<ScheduleSettings>("GET", "/api/admin/schedule"),
   saveSchedule: (body: ScheduleSettingsRequest) =>
     call<ScheduleSaved>("PUT", "/api/admin/schedule", body),

@@ -1,6 +1,6 @@
 /* global self, URL */
-// Service worker de los avisos push para Caro (RF18). Solo muestra los avisos y abre la
-// agenda al tocarlos: no guarda nada en caché.
+// Service worker de los avisos push, de Caro (RF18) y de las clientas (RF24). Solo muestra los
+// avisos y abre su página al tocarlos: no guarda nada en caché.
 
 self.addEventListener("push", (event) => {
   // El servidor envía { title, body, url } (PushPayload en @caro/shared).
@@ -16,20 +16,23 @@ self.addEventListener("push", (event) => {
       body: payload.body || "",
       icon: "/icon-192.png",
       lang: "es-CO",
-      data: { url: payload.url || "/admin/agenda" },
+      data: { url: payload.url || "/" },
     }),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url || "/admin/agenda", self.location.origin);
+  const url = new URL(event.notification.data?.url || "/", self.location.origin);
   // Solo direcciones del mismo sitio.
   const target = url.origin === self.location.origin ? url.href : self.location.origin + "/";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       const open = windows.find((client) => client.url === target);
-      return open ? open.focus() : self.clients.openWindow(target);
+      if (!open) return self.clients.openWindow(target);
+      // Ya estaba abierta, con los datos de antes: que los vuelva a pedir.
+      open.postMessage({ type: "notice-opened" });
+      return open.focus();
     }),
   );
 });

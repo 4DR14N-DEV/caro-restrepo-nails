@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MyAppointments } from "../src/components/MyAppointments";
+import { browserPush } from "../src/lib/push";
 
 const ana = { id: "u1", name: "Ana María", phone: "+573001234567", role: "client" };
 const base = {
@@ -48,6 +49,8 @@ function mockApi(routes: Record<string, Handler | Handler[]>) {
   const fetchMock = vi.fn((path: string, init?: RequestInit) => {
     const url = new URL(path, "http://localhost");
     const key = `${init?.method ?? "GET"} ${url.pathname}`;
+    // Sin novedades, salvo que el test diga otra cosa.
+    if (key === "GET /api/notices" && !routes[key]) return json(200, { notices: [] });
     const route = routes[key];
     if (!route) throw new Error(`Ruta sin respuesta en el test: ${key}`);
     const handlers = Array.isArray(route) ? route : [route];
@@ -394,5 +397,104 @@ describe("MyAppointments: qué se puede cambiar", () => {
       expect(calls(fetchMock, "GET", "/api/appointments/a1/times")).toHaveLength(2),
     );
     await vi.waitFor(() => expect(screen.queryByRole("button", { name: "3:00 p. m." })).toBeNull());
+  });
+});
+
+describe("MyAppointments: novedades", () => {
+  const notice = (id: string, title: string, unread: boolean) => ({
+    id,
+    title,
+    body: "Es el martes 24 de noviembre a las 10:00 a. m.",
+    date: "2026-11-20",
+    unread,
+  });
+  const news = [
+    notice("n2", "Caro movió tu cita", true),
+    notice("n1", "Caro te agendó una cita", false),
+  ];
+
+  it("las nuevas van arriba y quedan como vistas; las anteriores, plegadas", async () => {
+    const fetchMock = mockApi({
+      ...signedIn(),
+      "GET /api/notices": () => json(200, { notices: news }),
+      "POST /api/notices/read": () => json(200, null),
+    });
+    render(<MyAppointments />);
+
+    const region = await screen.findByRole("region", { name: "Novedades" });
+    expect(within(region).getAllByRole("listitem")).toHaveLength(1);
+    expect(region.textContent).toContain("Caro movió tu cita");
+    expect(region.textContent).toContain("Es el martes 24 de noviembre a las 10:00 a. m.");
+    expect(region.textContent).toContain("vie 20 nov");
+    const [read] = calls(fetchMock, "POST", "/api/notices/read");
+    expect(JSON.parse(String(read?.[1]?.body))).toEqual({ upTo: "n2" });
+
+    const older = screen.getByText("Novedades anteriores").closest("details");
+    expect(older?.open).toBe(false);
+    expect(older?.textContent).toContain("Caro te agendó una cita");
+  });
+
+  it("si ya las vio todas no hay sección ni se marca nada; si no hay, nada", async () => {
+    const fetchMock = mockApi({
+      ...signedIn(),
+      "GET /api/notices": () => json(200, { notices: [news[1]] }),
+    });
+    render(<MyAppointments />);
+    expect(await screen.findByText("Novedades anteriores")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Novedades" })).toBeNull();
+    expect(calls(fetchMock, "POST", "/api/notices/read")).toHaveLength(0);
+
+    cleanup();
+    mockApi(signedIn());
+    render(<MyAppointments />);
+    await screen.findByRole("region", { name: "Próximas" });
+    expect(screen.queryByText("Novedades anteriores")).toBeNull();
+  });
+
+  it("si las novedades no cargan, las citas se ven igual", async () => {
+    mockApi({
+      ...signedIn(),
+      "GET /api/notices": () => json(500, { error: "internal_error" }),
+    });
+    render(<MyAppointments />);
+    expect(await screen.findByRole("region", { name: "Próximas" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("al tocar un aviso con la página abierta, se actualiza", async () => {
+    const serviceWorker = new EventTarget();
+    Object.defineProperty(navigator, "serviceWorker", { value: serviceWorker, configurable: true });
+    const fetchMock = mockApi({
+      ...signedIn(),
+      "GET /api/notices": [
+        () => json(200, { notices: [] }),
+        () => json(200, { notices: [news[0]] }),
+      ],
+      "POST /api/notices/read": () => json(200, null),
+    });
+    render(<MyAppointments />);
+    await screen.findByRole("region", { name: "Próximas" });
+
+    serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "notice-opened" } }));
+
+    expect(await screen.findByRole("region", { name: "Novedades" })).toBeTruthy();
+    expect(calls(fetchMock, "GET", "/api/appointments")).toHaveLength(2);
+    Reflect.deleteProperty(navigator, "serviceWorker");
+  });
+
+  it("ofrece activar los avisos a una clienta, no a Caro", async () => {
+    vi.spyOn(browserPush, "support").mockReturnValue("ios-install");
+    mockApi(signedIn());
+    render(<MyAppointments />);
+    expect(await screen.findByRole("heading", { name: "Avisos de tus citas" })).toBeTruthy();
+
+    cleanup();
+    mockApi({
+      ...signedIn(),
+      "GET /api/auth/me": () => json(200, { user: { ...ana, role: "admin" }, unreadNotices: 0 }),
+    });
+    render(<MyAppointments />);
+    await screen.findByRole("region", { name: "Próximas" });
+    expect(screen.queryByRole("heading", { name: "Avisos de tus citas" })).toBeNull();
   });
 });
