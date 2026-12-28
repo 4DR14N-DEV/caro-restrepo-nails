@@ -19,7 +19,7 @@ Supuesto: el archivo `.ics` trae dos recordatorios, un día antes y dos horas an
 - T2 · S1, S2, S3, S4 (web) · inline · hecha · 762ce30 (RED: 4 tests y 1 archivo sin módulo → GREEN)
 - T3 · README, RF23, D29 y D30 · inline · hecha · 3c18f03
 - T4 · Arreglo encontrado al probar: el formulario de reprogramar quedaba abierto y la hora salía con doble punto · inline · hecha · b846257 (RED: 2 tests → GREEN)
-- T5 · S6: probar el archivo en un iPhone real · usuario · pendiente
+- T5 · S6: probar el archivo en un iPhone real · usuario · hecha (2026-12-28: "ambas funcionan bien")
 
 Ruta: todo inline. Riesgo: ninguno de la lista. Se había previsto el ítem 2 por la dirección, pero no cambia sesiones ni permisos: la ruta nueva usa la misma guarda y solo responde citas propias, con tests de 401 y 404. Evaluación nativa: medium, sin revisión pendiente.
 
@@ -31,3 +31,4 @@ Ruta: todo inline. Riesgo: ninguno de la lista. Se había previsto el ítem 2 po
 - L4 (2026-12-28): el error de T4 ya estaba en producción desde que se puede reprogramar; se corrige acá porque tapaba el aviso y el enlace nuevo.
 - L5: límite conocido: si la cita se cancela en otro lado con «Mis citas» abierta, el enlace al archivo responde un error 404 en JSON. Se acepta por poco frecuente.
 - L6: antes de mergear hay que cargar `SPA_ADDRESS` en Netlify; sin ella el evento sale sin lugar.
+- L7 (2026-12-28): mergeada (PR #21, main b5dcaac) con `SPA_ADDRESS` cargada en Netlify.

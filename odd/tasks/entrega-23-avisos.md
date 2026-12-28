@@ -1,0 +1,39 @@
+Objetivo: entrega 23 de Caro Restrepo Nails: avisarle a cada clienta las novedades de sus citas y de su cuenta.
+Rama: `feat/entrega-23-avisos` (desde `main` b5dcaac) · Estrategia de entrega: ask-on-risk · Runner de tests: Vitest (pnpm).
+
+## Specs
+
+- S1 — Pedido (usuario): "la app debería avisar también al usuario las novedades que tenga con sus citas o sus cuentas".
+- S2 — Citas (plan 23): "Caro le agendó, movió, cambió o canceló una cita, y un recordatorio el día anterior."
+- S3 — Cuenta (plan 23): "Caro le restableció la contraseña, o la contraseña cambió. Sirve también de alerta si no fue ella."
+- S4 — Cómo (plan 23): "los mismos avisos push que ya recibe Caro. Se activan con un botón en "Mis citas", ofrecido justo después de reservar; nunca se piden al entrar."
+- S5 — Sin push (plan 23): "un punto en "Mis citas" y una lista de novedades dentro de la app, así nadie depende del permiso del celular."
+- S6 — Límites (plan 23): "en iPhone solo llegan con la app instalada. Un aviso no muestra datos sensibles, porque se ve con el celular bloqueado."
+- S7 — Base (plan 23): "Las novedades y el recordatorio necesitan una migración chica, con respaldo previo." La migración es compatible con la versión publicada y, si la base está ocupada, se cancela sin cambiar nada.
+- S8 — App en uso: nada se publica ni se aplica en Supabase sin visto bueno; en los previews solo se mira.
+
+Supuestos (se le cuentan al usuario al cerrar):
+
+- El recordatorio sale a las 10:00 a. m. del día anterior: da tiempo de reprogramar por WhatsApp o cancelar, y Caro recupera la hora.
+- Un aviso lleva día y hora, sin servicios ni precios.
+- Las novedades se guardan 90 días y se muestran las últimas 20.
+- Cancelar una cita que ya pasó no avisa. Si Caro pasa la cita a otra clienta, a la primera le llega como cancelada y a la segunda como agendada.
+- Al salir de la cuenta, ese dispositivo deja de recibir los avisos de la clienta. Al cambiar o restablecer la contraseña se borran las suscripciones, igual que las sesiones; el dispositivo de la clienta se vuelve a anotar solo cuando abre la app con su cuenta.
+
+## Tasks
+
+- T1 · S7 · migración 0007 (tabla `notices`), esquema y modelo de datos · inline · en curso
+- T2 · S2, S3, S6 · API: guardar y enviar los avisos de lo que hace Caro y de la cuenta · inline · pendiente
+- T3 · S4, S5 · API: activar avisos como clienta, lista de novedades y contador · inline · pendiente
+- T4 · S2 · recordatorio diario (función programada de Netlify) · inline · pendiente
+- T5 · S4, S5, S6 · web: novedades, punto, botón de avisos y salida · inline · pendiente
+- T6 · documentación, política de datos y guía de Caro · inline · pendiente
+- T7 · S7, S8 · ensayo de la migración sobre una copia y aplicación en Supabase (con permiso) · inline y usuario · pendiente
+
+Ruta: todo inline, sin motivo para delegar la escritura. Riesgo previsto: ítem 1 (migración, T1) e ítem 2 (una clienta registrada le dice a la API a qué dirección enviar, T3); verificación independiente al final.
+
+## Log
+
+- L1 (2026-12-28, usuario): "la app debería avisar también al usuario las novedades que tenga con sus citas o sus cuentas".
+- L2 (2026-12-28, usuario): "abrí el preview en un iphone, reservé una cita para febrero; aparece la opción del calendario de iphone y google calendar, ambas funcionan bien. Luego eliminé la cita. ya hice el merge." → cierra T5 de la entrega 21 y arranca la 23.
+- L3 (2026-12-28): Netlify permite funciones programadas en todos los planes, con 30 segundos por corrida, horarios en UTC y solo en producción; no se pueden llamar por URL (https://docs.netlify.com/build/functions/scheduled-functions/).

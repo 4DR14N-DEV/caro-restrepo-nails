@@ -35,6 +35,17 @@ export const scheduleExceptionKind = pgEnum("schedule_exception_kind", [
   "break",
   "extra_open",
 ]);
+// Novedades para una clienta: lo que hizo Caro con su cita, el recordatorio y lo que pasó con su
+// cuenta.
+export const noticeKind = pgEnum("notice_kind", [
+  "booked",
+  "moved",
+  "changed",
+  "cancelled",
+  "reminder",
+  "password_reset",
+  "password_changed",
+]);
 
 // Todas las tablas llevan RLS activo y sin políticas: los roles públicos de Supabase no ven ni
 // tocan nada, aunque alguien encienda la Data API. La app entra como dueña y no lo nota.
@@ -237,4 +248,37 @@ export const pushSubscriptions = pgTable(
     createdAt,
   },
   (t) => [index("push_subscriptions_user_id_idx").on(t.userId)],
+).enableRLS();
+
+// Novedades de cada clienta, para la lista de "Mis citas" y los avisos push. Se guardan en la
+// misma transacción que el cambio que cuentan.
+export const notices = pgTable(
+  "notices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: noticeKind("kind").notNull(),
+    appointmentId: uuid("appointment_id").references(() => appointments.id, {
+      onDelete: "cascade",
+    }),
+    // Cuándo era la cita al momento del aviso: si después se mueve, la novedad no cambia.
+    startAt: timestamptz("start_at"),
+    readAt: timestamptz("read_at"),
+    createdAt,
+  },
+  (t) => [
+    index("notices_user_id_created_at_idx").on(t.userId, t.createdAt),
+    index("notices_appointment_id_idx").on(t.appointmentId),
+    // Un solo recordatorio por cita y hora, aunque la tarea diaria corra dos veces.
+    uniqueIndex("notices_reminder_once")
+      .on(t.appointmentId, t.startAt)
+      .where(sql`${t.kind} = 'reminder'`),
+    // Las novedades de una cita dicen cuál y cuándo; las de la cuenta, ninguna de las dos.
+    check(
+      "notices_appointment_consistent",
+      sql`(${t.kind} IN ('password_reset', 'password_changed')) = (${t.appointmentId} IS NULL) AND (${t.appointmentId} IS NULL) = (${t.startAt} IS NULL)`,
+    ),
+  ],
 ).enableRLS();
