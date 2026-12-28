@@ -21,7 +21,7 @@ export function createDatabase(
   { max, connectionTimeoutMillis = 10_000, responseTimeoutMillis = 15_000 }: DatabaseOptions = {},
 ) {
   const pool = new pg.Pool({
-    connectionString,
+    ...encryptedUnlessLocal(connectionString),
     max,
     connectionTimeoutMillis,
     // Un socket en silencio se cierra solo: sin esto, una consulta por una conexión muerta
@@ -33,6 +33,27 @@ export function createDatabase(
   });
   surviveDroppedConnections(pool);
   return { db: drizzle(pool, { schema }), pool };
+}
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+// Fuera de esta máquina la conexión va siempre cifrada: por ahí viajan celulares y hashes de
+// contraseñas, y `pg` no cifra si la dirección no lo pide. No se comprueba el certificado porque
+// Supabase lo firma con una autoridad propia; si la dirección pide comprobarlo
+// (`sslmode=verify-full`), eso manda.
+function encryptedUnlessLocal(connectionString: string): pg.PoolConfig {
+  const url = URL.canParse(connectionString) ? new URL(connectionString) : undefined;
+  if (url && LOCAL_HOSTS.has(url.hostname)) return { connectionString };
+
+  const ssl = { rejectUnauthorized: false };
+  const query = url?.searchParams;
+  const turnedOff = query?.get("sslmode") === "disable" || query?.get("ssl") === "0";
+  if (!url || !turnedOff) return { connectionString, ssl };
+
+  // Lo que dice la dirección le gana a `ssl`: hay que sacarlo de ahí.
+  url.searchParams.delete("sslmode");
+  url.searchParams.delete("ssl");
+  return { connectionString: url.toString(), ssl };
 }
 
 // Netlify congela la función entre visitas y la red puede cortar la conexión mientras tanto.

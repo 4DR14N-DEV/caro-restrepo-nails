@@ -9,13 +9,15 @@ Rama: `feat/entrega-18-mantenimiento` (desde `main` 01a74af) · Estrategia de en
 - S4 — Base (plan 18.4): "activar RLS y agregar los dos índices que faltan, con respaldo previo." Índices: `appointment_services.service_id` y `push_subscriptions.user_id`. Sin romper el rol `respaldo`.
 - S5 — Supabase y README (plan 18.5): "Callar los errores falsos de Supabase y documentar el respaldo nuevo."
 - S6 — App en uso (plan 23): "La migración es compatible con la versión publicada y, si la base está ocupada, se cancela sin cambiar nada." "Nada se publica ni se aplica en Supabase sin tu visto bueno, y siempre en un horario tranquilo." "En los previews solo miramos, sin reservas de prueba". Usuario: "Tener en cuenta que la app quizá esté en uso ahora mismo".
+- S7 — Cifrado (agregado, L12): "¿Agrego el cifrado obligatorio a esta entrega…?" Usuario: "dale". La API lo exige siempre, "diga lo que diga la dirección".
 
 ## Tasks
 
 - T1 · S3 · inline · hecha · 3804675
 - T2 · S4, S6 · inline · hecha, falta aplicarla en Supabase · b6aaa35, 5c6bcef · Riesgo: ítem 1 (migración) e ítem 2 (permisos): verificador independiente al cierre
 - T3 · S1, S2 · inline · hecha · 27206b6 · Riesgo: ítem 5 (dependencias)
-- T4 · S5 · inline · hecha, falta aplicar el SQL en Supabase · 319b249 y `docs: make backup checks and recovery reliable`
+- T4 · S5 · inline · hecha, falta aplicar el SQL en Supabase · 319b249, e09cb4f
+- T5 · S7 · inline · hecha · `fix(api): always encrypt remote database connections`
 
 Ruta: todo inline, siguiendo este registro (sin motivo de escritor delegado).
 
@@ -32,3 +34,4 @@ Ruta: todo inline, siguiendo este registro (sin motivo de escritor delegado).
 - L9: T4. (S5) README: errores falsos de Supabase con la solución oficial y respaldo con el rol `respaldo` (solo lectura, clave propia, `sslmode=require`). `.gitignore` deja afuera `*.dump` y `.clave`. Los scripts que usa el usuario quedan en `~/respaldos-caro`, fuera del repo.
 - L10: Revisión nativa de b6aaa35..319b249 (`assess` high; cuatro lentes): consentimiento otorgado por el usuario ("Revisar este cambio"); aprobada sin bloqueos y acuse hecho (lineage review-b387e549ae60be50). Observaciones aplicadas: (R4-001) la comprobación con `pg_restore --list` da 11 aunque el archivo esté cortado, porque solo lee el índice → ahora se lee el archivo entero (sano 11; cortado, se rechaza), también en `respaldar.sh`; (R1-001, R2-001, R3-002, R4-002) permisos sobre secuencias futuras y aviso de repetir los permisos tras restaurar; (R2-003, R2-004) versión de la imagen y usuario de la restauración; (R2-002, R3-001, R4-003) el test no borra un rol `respaldo` que ya existía (los tests de base corren en serie).
 - L11: Verificador independiente sobre 01a74af..319b249: S2, S3, S4 (en local) y S6 cumplen; S1 parcial (no se forzaron versiones, ver L8). 80 cortes de conexión sin fallas posteriores, 540 casos de `loadDays` iguales a la versión anterior, `migracion-0006.sql` deja el mismo esquema y las mismas filas que `db:migrate`, y la versión publicada pasa sus tests con la 0006 aplicada (283 de 284; la otra es la de L4). Bloqueante de S5: tras restaurar, el respaldo falla por permisos → resuelto en L10 y probado siguiendo el README: falla, se repiten las cinco líneas y vuelve a dar 11 tablas, 12 con una tabla nueva. También: `connection.test.ts` crea su base si falta. Sin verificar: Supabase, Netlify y Node 24 (lo corre el CI).
+- L12 (2026-12-28, usuario): "¿Agrego el cifrado obligatorio a esta entrega y después subo la rama `feat/entrega-18-mantenimiento` a GitHub?" → "dale". T5. (S7) `pg` no cifra si `DATABASE_URL` no trae `sslmode`; la de Netlify es secreta y no se puede leer. RED contra un servidor falso en 127.0.0.2: sin indicación, con `sslmode=disable` y con `ssl=0`, manda el usuario sin cifrar. GREEN: `createDatabase` exige cifrado salvo en `localhost`; no comprueba el certificado (Supabase lo firma con una autoridad propia) y respeta `sslmode=verify-full`. Sonda con un Postgres con SSL y una contraseña con símbolos: remoto cifrado en los tres casos, `verify-full` rechaza el certificado de prueba, local sin cifrar. Falta comprobarlo contra el pooler real: se ve en el preview, con `/api/services`.

@@ -180,6 +180,10 @@ Sin las tres VAPID no se envían avisos. Si se cambian las claves, Caro vuelve a
 avisos en cada dispositivo. Las migraciones y los comandos (`db:migrate`, `db:seed`,
 `db:create-admin`) se corren desde tu máquina con el pooler en **modo sesión** (puerto `5432`).
 
+La API y los scripts cifran siempre la conexión con una base que no esté en la misma máquina, lo
+pida o no `DATABASE_URL`. `db:migrate` usa la conexión de Drizzle: su dirección tiene que terminar
+en `?sslmode=no-verify` (cifra sin comprobar el certificado, que Supabase firma por su cuenta).
+
 ### Supabase no se pausa
 
 El plan gratis de Supabase pausa los proyectos con poca actividad durante una semana. La función
