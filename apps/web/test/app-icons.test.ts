@@ -41,55 +41,70 @@ async function png(path: string) {
 }
 
 interface Manifest {
+  id: string;
   background_color: string;
   theme_color: string;
   icons: { src: string; sizes: string; purpose?: string }[];
 }
-const manifest = async () => JSON.parse(await text("public/manifest.webmanifest")) as Manifest;
+const manifest = async (theme: "light" | "dark") => {
+  const name = theme === "dark" ? "manifest-dark" : "manifest";
+  return JSON.parse(await text(`public/${name}.webmanifest`)) as Manifest;
+};
+// El fondo del sitio en cada tema: el primero de global.css es el claro.
+const canvas = async () => {
+  const css = await text("src/styles/global.css");
+  const [light, dark] = [...css.matchAll(/--canvas: (#[0-9a-f]{6});/g)].map((match) => match[1]);
+  return { light, dark };
+};
 
 describe("ícono y apertura de la app instalada", () => {
-  it("abre sobre el crema del sitio, sin franjas oscuras", async () => {
-    const css = await text("src/styles/global.css");
-    const canvas = css.match(/--canvas: (#[0-9a-f]{6});/)?.[1];
-    const { background_color, theme_color } = await manifest();
+  it.each(["light", "dark"] as const)("en %s abre sobre el fondo de ese tema", async (theme) => {
+    const { background_color, theme_color } = await manifest(theme);
+    const color = (await canvas())[theme];
     expect({ background_color, theme_color }).toEqual({
-      background_color: canvas,
-      theme_color: canvas,
+      background_color: color,
+      theme_color: color,
     });
   });
 
-  it("ningún ícono trae un cuadro de otro color: transparente o igual al fondo", async () => {
-    const { icons, background_color } = await manifest();
-    expect(icons.map((icon) => `${icon.purpose} ${icon.sizes}`).sort()).toEqual([
+  // Si cambiara algo más, al cambiar de tema Android creería que es otra app o avisaría que
+  // cambió el nombre o el ícono.
+  it("los dos temas son la misma app: solo cambian los colores", async () => {
+    const [light, dark] = await Promise.all([manifest("light"), manifest("dark")]);
+    const { background_color, theme_color } = light;
+    expect({ ...dark, background_color, theme_color }).toEqual(light);
+    expect(light.id).toBe("/");
+  });
+
+  it("los íconos son transparentes: sobre ningún fondo se ve un cuadro", async () => {
+    const { icons } = await manifest("light");
+    expect(icons.map((icon) => `${icon.purpose} ${icon.sizes}`)).toEqual([
       "any 192x192",
       "any 512x512",
-      "maskable 192x192",
-      "maskable 512x512",
     ]);
     for (const icon of icons) {
       expect(await png(`public${icon.src}`), icon.src).toEqual({
         size: icon.sizes,
-        corner: icon.purpose === "maskable" ? background_color : "transparente",
+        corner: "transparente",
       });
     }
   });
 
   // En iPhone, lo transparente se pinta de negro: el ícono tiene que venir con su fondo.
   it("el ícono de iPhone lleva el fondo crema", async () => {
-    const { background_color } = await manifest();
     expect(await png("public/apple-touch-icon.png")).toEqual({
       size: "180x180",
-      corner: background_color,
+      corner: (await canvas()).light,
     });
   });
 
-  it("cada iPhone tiene su imagen de apertura, del tamaño justo y sobre crema", async () => {
-    const { background_color } = await manifest();
-    expect(SPLASH_SCREENS.length).toBeGreaterThan(8);
-    for (const screen of SPLASH_SCREENS) {
-      const size = `${screen.width * screen.density}x${screen.height * screen.density}`;
-      expect(screen.href).toBe(`/splash/${size}.png`);
-      expect(await png(`public${screen.href}`), size).toEqual({ size, corner: background_color });
+  it("cada iPhone tiene su imagen de apertura en los dos temas, del tamaño justo", async () => {
+    const colors = await canvas();
+    expect(SPLASH_SCREENS.length).toBeGreaterThan(16);
+    for (const { width, height, density, theme, href, media } of SPLASH_SCREENS) {
+      const size = `${width * density}x${height * density}`;
+      expect(await png(`public${href}`), href).toEqual({ size, corner: colors[theme] });
+      expect(media).toContain(`(prefers-color-scheme: ${theme})`);
     }
   });
 });

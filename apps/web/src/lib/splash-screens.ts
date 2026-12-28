@@ -1,5 +1,5 @@
-// Imágenes de apertura de la app instalada en iPhone: el colibrí solo, sobre crema. iPhone no usa
-// las del manifest y, si ninguna coincide exactamente con la pantalla, abre en blanco. Medidas en
+// Imágenes de apertura de la app instalada en iPhone: el colibrí solo, sobre el fondo del tema
+// que tenga el celular. iPhone no usa las del manifest y, si ninguna coincide exactamente con la pantalla, abre en blanco. Medidas en
 // puntos; `density` es cuántos píxeles tiene cada punto.
 const PHONES = [
   { width: 375, height: 667, density: 2 }, // SE, 8
@@ -15,10 +15,15 @@ const PHONES = [
   { width: 440, height: 956, density: 3 }, // 16 y 17 Pro Max
 ];
 
-export const SPLASH_SCREENS = PHONES.map(({ width, height, density }) => ({
-  width,
-  height,
-  density,
-  href: `/splash/${width * density}x${height * density}.png`,
-  media: `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${density}) and (orientation: portrait)`,
-}));
+const THEMES = ["light", "dark"] as const;
+
+export const SPLASH_SCREENS = THEMES.flatMap((theme) =>
+  PHONES.map(({ width, height, density }) => ({
+    theme,
+    width,
+    height,
+    density,
+    href: `/splash/${theme}/${width * density}x${height * density}.png`,
+    media: `(prefers-color-scheme: ${theme}) and (device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${density}) and (orientation: portrait)`,
+  })),
+);
