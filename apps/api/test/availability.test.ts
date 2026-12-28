@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   availableTimes,
   bookingWindow,
+  closingOf,
+  lateTimes,
   openIntervals,
+  placement,
   type DaySchedule,
 } from "../src/booking/availability.js";
 import { bogotaInstant } from "../src/booking/dates.js";
@@ -159,5 +162,56 @@ describe("openIntervals", () => {
       { start: at("00:00"), end: at("08:00") },
       { start: at("09:00"), end: at("19:00") },
     ]);
+  });
+});
+
+// Lo que pasa cuando un servicio no termina antes del cierre (panel de Caro).
+describe("extender el cierre", () => {
+  const LATEST = "21:00";
+  const lateClose = { kind: "extra_open" as const, startsAt: at("19:00"), endsAt: at("20:00") };
+
+  it("el cierre del día es el habitual, o el que Caro extendió; domingos y festivos no tienen", () => {
+    expect(closingOf(day())).toEqual(at("19:00"));
+    expect(closingOf(day({ exceptions: [lateClose] }))).toEqual(at("20:00"));
+    expect(closingOf(day({ hours: undefined }))).toBeUndefined();
+    expect(closingOf(day({ date: "2026-11-29" }))).toBeUndefined(); // domingo
+    expect(closingOf(day({ date: "2026-12-08" }))).toBeUndefined(); // festivo
+  });
+
+  it("ofrece aparte las horas que terminan después del cierre, con la hora en la que terminan", () => {
+    expect(lateTimes(day(), 60, rules, LATEST)).toEqual([{ time: "18:30", until: "19:30" }]);
+    // Tres horas: desde las 16:30 (termina 19:30) hasta las 18:00 (termina 21:00, el tope).
+    expect(lateTimes(day(), 180, rules, LATEST)).toEqual([
+      { time: "16:30", until: "19:30" },
+      { time: "17:00", until: "20:00" },
+      { time: "17:30", until: "20:30" },
+      { time: "18:00", until: "21:00" },
+    ]);
+  });
+
+  it("no ofrece extender si choca con otra cita, con un bloqueo o con el tope", () => {
+    const booked = day({ appointments: [{ startAt: at("18:00"), occupiedUntil: at("18:40") }] });
+    expect(lateTimes(booked, 60, rules, LATEST)).toEqual([{ time: "18:40", until: "19:40" }]);
+    const blocked = day({
+      exceptions: [{ kind: "block", startsAt: at("18:00"), endsAt: at("19:00") }],
+    });
+    expect(lateTimes(blocked, 180, rules, LATEST)).toEqual([]);
+    expect(lateTimes(day({ date: "2026-11-29" }), 60, rules, LATEST)).toEqual([]);
+  });
+
+  it("dice si una cita entra, si hay que extender hasta cierta hora o si queda por fuera", () => {
+    const place = (from: string, to: string, values: Partial<DaySchedule> = {}) =>
+      placement(day(values), at(from, values.date), at(to, values.date), LATEST);
+
+    expect(place("09:00", "10:00")).toBe("fits");
+    expect(place("18:00", "19:00")).toBe("fits");
+    expect(place("17:00", "20:00")).toEqual({ extendUntil: "20:00" });
+    expect(place("17:00", "20:00", { exceptions: [lateClose] })).toBe("fits");
+    expect(place("08:00", "09:00")).toBe("outside_hours");
+    expect(place("19:00", "20:00")).toBe("outside_hours");
+    expect(place("18:30", "21:30")).toBe("outside_hours");
+    expect(place("10:00", "11:00", { date: "2026-11-29" })).toBe("closed_day");
+    const rest = { kind: "break" as const, startsAt: at("13:00"), endsAt: at("14:00") };
+    expect(place("12:30", "13:30", { exceptions: [rest] })).toBe("outside_hours");
   });
 });

@@ -1,4 +1,6 @@
 import {
+  atTime,
+  closedDayLateMessage,
   closedDayMessage,
   exceptionConflictMessage,
   exceptionRequestSchema,
@@ -14,16 +16,19 @@ import type { Database } from "../db/client.js";
 import { hasPgCode, LOCK_NOT_AVAILABLE } from "../db/errors.js";
 import { appointments, businessHours, scheduleExceptions } from "../db/schema.js";
 import { invalidInput } from "../http.js";
-import { addDays, bogotaDate, bogotaInstant, isoWeekday } from "./dates.js";
-import { toAgendaException } from "./exceptions.js";
+import { closingOf } from "./availability.js";
+import { addDays, bogotaDate, bogotaInstant, bogotaTime, isoWeekday } from "./dates.js";
+import { extendClosing, toAgendaException } from "./exceptions.js";
 import { isClosedDay } from "./holidays.js";
 import { limitLockWait, lockDay } from "./locks.js";
+import { loadDays } from "./schedule.js";
 
 function conflict(res: Response, error: string, form: string): void {
   res.status(409).json({ error, fields: { form } });
 }
 
-// Panel de Caro: bloqueos, descansos (RF13) y aperturas más temprano (RF14), día por día.
+// Panel de Caro: bloqueos y descansos (RF13), y abrir más temprano o cerrar más tarde (RF14), día
+// por día.
 // Solo admin.
 export function adminExceptionsRouter(db: Database, now: () => Date): Router {
   const router = Router();
@@ -38,6 +43,25 @@ export function adminExceptionsRouter(db: Database, now: () => Date): Router {
     // El pasado no se toca.
     if (date < bogotaDate(now())) return conflict(res, "past_day", pastDayMessage);
 
+    const [hours] = await db
+      .select()
+      .from(businessHours)
+      .where(eq(businessHours.weekday, isoWeekday(date)));
+    const respond = (row: Parameters<typeof toAgendaException>[0]) => {
+      const result: ExceptionResult = { exception: toAgendaException(row, hours?.closesAt) };
+      res.status(201).set("Cache-Control", "no-store").json(result);
+    };
+
+    if (kind === "late_close") {
+      const outcome = await closeLater(bogotaInstant(date, to ?? "00:00"), date, reason);
+      if (outcome === "busy") {
+        res.status(503).json({ error: "busy" });
+        return;
+      }
+      if ("refused" in outcome) return conflict(res, outcome.refused, outcome.message);
+      return respond(outcome);
+    }
+
     let startsAt: Date;
     let endsAt: Date;
     if (kind === "block_day") {
@@ -45,10 +69,6 @@ export function adminExceptionsRouter(db: Database, now: () => Date): Router {
       endsAt = bogotaInstant(addDays(date, 1), "00:00");
     } else if (kind === "extra_open") {
       // Desde la hora elegida hasta la apertura habitual; solo los días que abren.
-      const [hours] = await db
-        .select()
-        .from(businessHours)
-        .where(eq(businessHours.weekday, isoWeekday(date)));
       if (!hours || isClosedDay(date)) return conflict(res, "closed_day", closedDayMessage);
       const opening = hours.opensAt.slice(0, 5);
       if ((from ?? "") >= opening) {
@@ -109,9 +129,33 @@ export function adminExceptionsRouter(db: Database, now: () => Date): Router {
       return conflict(res, "exception_conflict", exceptionConflictMessage);
     }
 
-    const result: ExceptionResult = { exception: toAgendaException(saved) };
-    res.status(201).set("Cache-Control", "no-store").json(result);
+    respond(saved);
   });
+
+  // Cerrar más tarde: desde el cierre que tiene ese día, que se lee con el turno tomado porque
+  // agendar una cita también lo puede extender.
+  async function closeLater(until: Date, date: string, reason: string | null) {
+    try {
+      return await db.transaction(async (tx) => {
+        await limitLockWait(tx);
+        await lockDay(tx, date);
+        const [day] = await loadDays(tx, date, date);
+        const closing = day && closingOf(day);
+        if (!closing) return { refused: "closed_day", message: closedDayLateMessage };
+        if (until <= closing) {
+          const now = atTime(bogotaTime(closing));
+          return {
+            refused: "not_later",
+            message: `Ese día ya cierras ${now} Elige una hora después.`,
+          };
+        }
+        return extendClosing(tx, closing, until, reason);
+      });
+    } catch (error) {
+      if (hasPgCode(error, LOCK_NOT_AVAILABLE)) return "busy";
+      throw error;
+    }
+  }
 
   // Quitar algo cargado: las horas vuelven a ofrecerse solas. Toma el turno del día porque
   // quitar una apertura más temprano también cambia qué horas están libres, y no se puede

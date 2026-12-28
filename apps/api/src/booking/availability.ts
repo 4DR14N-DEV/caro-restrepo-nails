@@ -65,7 +65,8 @@ function subtract(open: Span[], closed: Span[]): Span[] {
   );
 }
 
-function openSpans(day: DaySchedule): Span[] {
+// Lo que abre ese día antes de descontar bloqueos y descansos, y esos tramos cerrados.
+function daySpans(day: DaySchedule): { open: Span[]; closed: Span[] } {
   const dayStart = bogotaInstant(day.date, "00:00").getTime();
   const dayEnd = bogotaInstant(addDays(day.date, 1), "00:00").getTime();
   // Solo cuenta la parte de cada excepción que cae en este día.
@@ -88,8 +89,15 @@ function openSpans(day: DaySchedule): Span[] {
           ],
         ]
       : [];
-  const open = merge([...base, ...within("extra_open")]);
-  return subtract(open, merge([...within("block"), ...within("break")]));
+  return {
+    open: merge([...base, ...within("extra_open")]),
+    closed: merge([...within("block"), ...within("break")]),
+  };
+}
+
+function openSpans(day: DaySchedule): Span[] {
+  const { open, closed } = daySpans(day);
+  return subtract(open, closed);
 }
 
 // Tramos en los que Caro atiende ese día, ya sin bloqueos ni descansos.
@@ -130,4 +138,61 @@ export function availableTimes(day: DaySchedule, durationMinutes: number, rules:
   }
 
   return [...starts].sort((a, b) => a - b).map((start) => bogotaTime(new Date(start)));
+}
+
+// A qué hora cierra Caro ese día, contando si lo extendió; sin eso, un domingo, un festivo o un
+// día sin horario no tienen cierre porque no abren.
+export function closingOf(day: DaySchedule): Date | undefined {
+  if (!day.hours || isClosedDay(day.date)) return undefined;
+  const last = daySpans(day).open.at(-1);
+  return last && new Date(last[1]);
+}
+
+// El mismo día, como si cerrara a `latest` ("HH:MM").
+function extended(day: DaySchedule, latest: string): DaySchedule | undefined {
+  const closing = closingOf(day);
+  const limit = bogotaInstant(day.date, latest);
+  if (!closing || limit <= closing) return undefined;
+  const extension = { kind: "extra_open" as const, startsAt: closing, endsAt: limit };
+  return { ...day, exceptions: [...day.exceptions, extension] };
+}
+
+// Horas en las que el bloque empieza antes del cierre y termina después: entran solo si Caro
+// extiende el día hasta `until`, que es justo cuando terminan.
+export function lateTimes(
+  day: DaySchedule,
+  durationMinutes: number,
+  rules: Rules,
+  latest: string,
+): { time: string; until: string }[] {
+  const closing = closingOf(day);
+  const longer = extended(day, latest);
+  if (!closing || !longer) return [];
+  const fitting = new Set(availableTimes(day, durationMinutes, rules));
+  return availableTimes(longer, durationMinutes, rules)
+    .filter((time) => !fitting.has(time) && bogotaInstant(day.date, time) < closing)
+    .map((time) => ({
+      time,
+      until: bogotaTime(
+        new Date(bogotaInstant(day.date, time).getTime() + durationMinutes * MINUTE),
+      ),
+    }));
+}
+
+// Dónde cae una cita respecto del horario del día. No mira las otras citas.
+export function placement(
+  day: DaySchedule,
+  startAt: Date,
+  endAt: Date,
+  latest: string,
+): "fits" | "closed_day" | "outside_hours" | { extendUntil: string } {
+  const closing = closingOf(day);
+  if (!closing) return "closed_day";
+  const holds = (schedule: DaySchedule) =>
+    openIntervals(schedule).some(({ start, end }) => start <= startAt && endAt <= end);
+  if (holds(day)) return "fits";
+  const longer = extended(day, latest);
+  return longer && startAt < closing && holds(longer)
+    ? { extendUntil: bogotaTime(endAt) }
+    : "outside_hours";
 }
