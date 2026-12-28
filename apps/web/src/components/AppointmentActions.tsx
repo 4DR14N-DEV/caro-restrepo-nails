@@ -1,5 +1,5 @@
 import { cancelTooLateMessage, type MyAppointment } from "@caro/shared";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { api, formErrorMessage } from "../lib/api";
 import type { Change } from "./ChangeDone";
 import { RescheduleFlow } from "./RescheduleFlow";
@@ -40,12 +40,28 @@ export function AppointmentActions({ appointment, onDone, onProblem }: Props) {
     );
   }
 
+  // La tarjeta sigue siendo la misma después del cambio: el formulario se cierra acá.
+  const moved = useCallback(
+    (change: Change) => {
+      setMode("idle");
+      onDone(change);
+    },
+    [onDone],
+  );
+  const notMoved = useCallback(
+    (message: string) => {
+      setMode("idle");
+      onProblem(message);
+    },
+    [onProblem],
+  );
+
   if (mode === "reschedule") {
     return (
       <RescheduleFlow
         appointment={appointment}
-        onDone={onDone}
-        onProblem={onProblem}
+        onDone={moved}
+        onProblem={notMoved}
         onBack={() => setMode("idle")}
       />
     );

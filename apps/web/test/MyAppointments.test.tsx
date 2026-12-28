@@ -286,6 +286,48 @@ describe("MyAppointments: qué se puede cambiar", () => {
     );
   });
 
+  it("después de reprogramar se cierra el formulario y vuelven los botones", async () => {
+    const moved = { ...monday, date: "2026-11-24", time: "15:00" };
+    mockApi({
+      "GET /api/auth/me": () => json(200, { user: ana }),
+      "GET /api/appointments": [
+        () => json(200, list),
+        () => json(200, { ...list, upcoming: [moved] }),
+      ],
+      "GET /api/booking/days": () => json(200, { days: ["2026-11-24"] }),
+      "GET /api/appointments/a1/times": () => json(200, { times: ["15:00"] }),
+      "PATCH /api/appointments/a1": () => json(200, { appointment: moved, caroWhatsapp: null }),
+    });
+    render(<MyAppointments />);
+
+    await userEvent.click(within(await card()).getByRole("button", { name: "Reprogramar" }));
+    await userEvent.click(await screen.findByRole("button", { name: "mar 24 nov" }));
+    await userEvent.click(await screen.findByRole("button", { name: "3:00 p. m." }));
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar cambio" }));
+
+    const done = await screen.findByRole("status");
+    expect(done.textContent).not.toContain("..");
+    expect(within(await card()).getByRole("button", { name: "Reprogramar" })).toBeTruthy();
+    expect(screen.queryByText("Elige el día nuevo")).toBeNull();
+  });
+
+  it("si ya no se puede reprogramar, lo avisa y cierra el formulario", async () => {
+    const message = "Ya no se puede reprogramar esta cita. Escríbele a Caro por WhatsApp.";
+    mockApi({
+      ...signedIn(),
+      "GET /api/booking/days": () => json(200, { days: ["2026-11-24"] }),
+      "GET /api/appointments/a1/times": () =>
+        json(409, { error: "reschedule_too_late", fields: { form: message } }),
+    });
+    render(<MyAppointments />);
+
+    await userEvent.click(within(await card()).getByRole("button", { name: "Reprogramar" }));
+    await userEvent.click(await screen.findByRole("button", { name: "mar 24 nov" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(message);
+    expect(screen.queryByText("Elige el día nuevo")).toBeNull();
+  });
+
   it("si la hora nueva ya no está, lo avisa y recarga las horas", async () => {
     const fetchMock = mockApi({
       ...signedIn(),

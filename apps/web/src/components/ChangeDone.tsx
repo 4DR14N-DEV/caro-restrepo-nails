@@ -34,7 +34,8 @@ export function ChangeDone({ change, clientName }: Props) {
       <p className="font-medium">
         {change.kind === "cancelled"
           ? "Tu cita quedó cancelada."
-          : `Tu cita quedó para el ${formatWhen(change.after.date, change.after.time)}.`}
+          : // La hora ya termina en punto ("p. m.").
+            `Tu cita quedó para el ${formatWhen(change.after.date, change.after.time)}`}
       </p>
       {caroWhatsapp && (
         <a
