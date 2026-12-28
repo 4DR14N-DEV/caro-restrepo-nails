@@ -28,7 +28,7 @@ Supuestos (se le cuentan al usuario al cerrar):
 - T4 · S2 · recordatorio diario (función programada de Netlify) · inline · hecha (RED: 5 tests → GREEN; ejecutada ya empaquetada con `@netlify/zip-it-and-ship-it`)
 - T5 · S4, S5, S6 · web: novedades, punto, botón de avisos y salida · inline · hecha (RED: 24 tests → GREEN; recorrido local como Android y como iPhone, en claro y oscuro)
 - T6 · documentación, política de datos y guía de Caro · inline · hecha (PDF de la guía rehecho con las fuentes del sitio, 5 páginas)
-- T7 · S7, S8 · ensayo de la migración sobre una copia y aplicación en Supabase (con permiso) · inline y usuario · en curso
+- T7 · S7, S8 · ensayo de la migración sobre una copia y aplicación en Supabase (con permiso) · inline y usuario · hecha (2026-12-28)
 
 Ruta: todo inline, sin motivo para delegar la escritura. Riesgo previsto: ítem 1 (migración, T1) e ítem 2 (una clienta registrada le dice a la API a qué dirección enviar, T3); verificación independiente al final.
 
@@ -51,3 +51,4 @@ Ruta: todo inline, sin motivo para delegar la escritura. Riesgo previsto: ítem 
   - Corregidas: la sesión fallaba si fallaba el conteo de novedades (era un adorno que podía dejar a la clienta afuera); sin respuesta del servidor, salir de la cuenta podía apagar los avisos de Caro; el tope de dispositivos se pasaba con muchos pedidos a la vez; al pasar a otra clienta una cita ya pasada, a la primera le llegaba como cancelada. RED: 4 tests → GREEN.
   - Aceptada: si el push de un recordatorio falla, no se reintenta; queda la novedad en la app.
   - Descartada: que una clienta no pueda activar los avisos en el celular de Caro. Al tocar el botón, el navegador crea una suscripción nueva (`browserPush.subscribe`), así que el servidor no la rechaza.
+- L10 (2026-12-28): respaldo de producción autorizado por el usuario ("dale, hacé el respaldo"), restaurado sin errores en una base descartable. Migración 0007 aplicada por el usuario en el SQL Editor: 11 tablas con RLS, 0 sin RLS, 0 novedades, 4 índices, `respaldo_lee` true. Falta el push, el PR y el merge.
