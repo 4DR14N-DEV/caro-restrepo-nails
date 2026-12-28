@@ -1,0 +1,365 @@
+---
+// El colibrí de Caro: cada pluma del ala es una uña esmaltada. El dibujo va en el HTML para poder
+// mover las alas por separado; los colores que cambian con el tema son las variables de abajo.
+import art from "../assets/hummingbird.svg?raw";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<span class:list={["hero-bird", className]} aria-hidden="true">
+  <span class="bird-flight" set:html={art} />
+</span>
+
+<style is:global>
+  :root {
+    --bird-1: #a98347;
+    --bird-2: #d2b47f;
+    --bird-3: #bc816a;
+    --bird-4: #e0b49f;
+    --bird-5: #d97f9f;
+    --bird-6: #f0b3c7;
+    --bird-7: #b4506f;
+    --bird-8: #ee6aa6;
+    --bird-9: #f5a6ca;
+    --bird-10: #991351;
+    --bird-11: #cb3478;
+    --bird-12: #f180b3;
+    --bird-13: #b8175f;
+    --bird-14: #deb49c;
+    --bird-15: #dbb495;
+    --bird-16: #d8b48d;
+    --bird-17: #d5b486;
+    --bird-18: #d97f9f;
+    --bird-19: #e9b5c5;
+    --bird-20: #fbe6ec;
+    --bird-21: #9c4a68;
+    --bird-22: #cf8ba3;
+    --bird-23: #8c2c55;
+    --bird-24: #98124f;
+    --bird-25: #bb1c64;
+    --bird-26: #d9498a;
+    --bird-27: #c93176;
+    --bird-28: #ea63a0;
+    --bird-29: #fff6ee;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bird-1: #c09f66;
+      --bird-2: #e3c893;
+      --bird-3: #cf9984;
+      --bird-4: #ecc7b1;
+      --bird-5: #e58fb0;
+      --bird-6: #f6c6d5;
+      --bird-7: #c4668a;
+      --bird-8: #ff9ccb;
+      --bird-9: #ffc4e0;
+      --bird-10: #b52366;
+      --bird-11: #f55aa1;
+      --bird-12: #ffabd3;
+      --bird-13: #f0378a;
+      --bird-14: #ebc7ad;
+      --bird-15: #e9c7a7;
+      --bird-16: #e7c8a0;
+      --bird-17: #e5c89a;
+      --bird-18: #5b2f44;
+      --bird-19: #8d5f72;
+      --bird-20: #c79aae;
+      --bird-21: #1e0b14;
+      --bird-22: #2b0f1d;
+      --bird-23: #2b0f1d;
+      --bird-24: #b82467;
+      --bird-25: #f13d8e;
+      --bird-26: #f974b1;
+      --bird-27: #f5579f;
+      --bird-28: #fe94c6;
+      --bird-29: #fff3ea;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bird-1: #c09f66;
+    --bird-2: #e3c893;
+    --bird-3: #cf9984;
+    --bird-4: #ecc7b1;
+    --bird-5: #e58fb0;
+    --bird-6: #f6c6d5;
+    --bird-7: #c4668a;
+    --bird-8: #ff9ccb;
+    --bird-9: #ffc4e0;
+    --bird-10: #b52366;
+    --bird-11: #f55aa1;
+    --bird-12: #ffabd3;
+    --bird-13: #f0378a;
+    --bird-14: #ebc7ad;
+    --bird-15: #e9c7a7;
+    --bird-16: #e7c8a0;
+    --bird-17: #e5c89a;
+    --bird-18: #5b2f44;
+    --bird-19: #8d5f72;
+    --bird-20: #c79aae;
+    --bird-21: #1e0b14;
+    --bird-22: #2b0f1d;
+    --bird-23: #2b0f1d;
+    --bird-24: #b82467;
+    --bird-25: #f13d8e;
+    --bird-26: #f974b1;
+    --bird-27: #f5579f;
+    --bird-28: #fe94c6;
+    --bird-29: #fff3ea;
+  }
+
+  .hero-bird,
+  .bird-flight,
+  .bird-flight svg {
+    display: block;
+    overflow: visible;
+  }
+
+  /* Al abrir la app instalada: solo el colibrí, tal como lo dejó la pantalla de apertura del
+     celular. Android dibuja el ícono de 128 puntos, 16 por encima del centro (24 en tablet); en
+     iPhone la imagen es nuestra (public/splash). El corrimiento en % es la diferencia entre el
+     centro del dibujo y el del ícono. Al quitarse la marca, el resto aparece suave mientras él
+     vuela al letrero (src/lib/bird-flight.ts). */
+  html.app-opening .hero-bird {
+    --size: 142px;
+    --shift: var(--opening-shift, -16px);
+    position: fixed;
+    inset: 0;
+    width: var(--size);
+    height: var(--size);
+    margin: auto;
+    translate: 2.7% calc(5.15% + var(--shift));
+    visibility: visible;
+    opacity: 1;
+  }
+
+  @media (min-width: 600px) {
+    html.app-opening .hero-bird {
+      --shift: var(--opening-shift, -24px);
+    }
+  }
+
+  @supports (-webkit-touch-callout: none) {
+    html.app-opening .hero-bird {
+      --size: 70vw;
+    }
+  }
+
+  /* El fondo también arranca con el color de esa pantalla y pasa suave al del último tema. */
+  .app-opening[data-opening-theme="light"] body {
+    background-color: #faf6f3;
+  }
+
+  .app-opening[data-opening-theme="dark"] body {
+    background-color: #1e1419;
+  }
+
+  .app-opened body {
+    transition: background-color 0.7s ease;
+  }
+
+  /* `visibility` y no `opacity`: las islas de Astro no generan caja y la opacidad no les llega. */
+  .app-opening body {
+    visibility: hidden;
+  }
+
+  .app-opened :is(header, footer, main > :not(h1, astro-island), main > astro-island > *) {
+    animation: app-appear 0.7s ease-out 0.6s backwards;
+  }
+
+  @keyframes app-appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Reposo: flota y las alas lo acompañan, despacio; cada tanto, un aleteo que crece y se apaga.
+     Todo va en el mismo ciclo, así el cuerpo sube con el aleteo. Espera a que termine el vuelo y
+     no corre si se pide menos movimiento. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-bird:not(.is-flying) :is(.bird-flight, .bird-near, .bird-far) {
+      animation: bird-float 7s ease-in-out infinite;
+    }
+
+    .hero-bird:not(.is-flying) .bird-near {
+      transform-origin: 104px 91px;
+      animation-name: bird-near-rest;
+    }
+
+    .hero-bird:not(.is-flying) .bird-far {
+      transform-origin: 97px 78px;
+      animation-name: bird-far-rest;
+    }
+  }
+
+  @keyframes bird-float {
+    20%,
+    60% {
+      transform: translateY(-4%);
+    }
+
+    40%,
+    80% {
+      transform: none;
+    }
+
+    91% {
+      transform: translateY(-8%) rotate(-3deg);
+    }
+  }
+
+  @keyframes bird-near-rest {
+    20%,
+    60% {
+      transform: rotate(6deg);
+    }
+
+    40% {
+      transform: none;
+    }
+
+    83% {
+      transform: none;
+    }
+
+    84% {
+      transform: rotate(8deg);
+    }
+
+    85% {
+      transform: rotate(-10deg);
+    }
+
+    86% {
+      transform: rotate(15deg);
+    }
+
+    87% {
+      transform: rotate(-18deg);
+    }
+
+    88% {
+      transform: rotate(19deg);
+    }
+
+    89% {
+      transform: rotate(-20deg);
+    }
+
+    90% {
+      transform: rotate(19deg);
+    }
+
+    91% {
+      transform: rotate(-18deg);
+    }
+
+    92% {
+      transform: rotate(16deg);
+    }
+
+    93% {
+      transform: rotate(-13deg);
+    }
+
+    94% {
+      transform: rotate(10deg);
+    }
+
+    95% {
+      transform: rotate(-7deg);
+    }
+
+    96% {
+      transform: rotate(4deg);
+    }
+
+    97% {
+      transform: rotate(-2deg);
+    }
+
+    98% {
+      transform: none;
+    }
+  }
+
+  @keyframes bird-far-rest {
+    20%,
+    60% {
+      transform: rotate(-4deg);
+    }
+
+    40% {
+      transform: none;
+    }
+
+    83% {
+      transform: none;
+    }
+
+    84% {
+      transform: rotate(-6deg);
+    }
+
+    85% {
+      transform: rotate(8deg);
+    }
+
+    86% {
+      transform: rotate(-12deg);
+    }
+
+    87% {
+      transform: rotate(14deg);
+    }
+
+    88% {
+      transform: rotate(-15deg);
+    }
+
+    89% {
+      transform: rotate(16deg);
+    }
+
+    90% {
+      transform: rotate(-15deg);
+    }
+
+    91% {
+      transform: rotate(14deg);
+    }
+
+    92% {
+      transform: rotate(-13deg);
+    }
+
+    93% {
+      transform: rotate(10deg);
+    }
+
+    94% {
+      transform: rotate(-8deg);
+    }
+
+    95% {
+      transform: rotate(6deg);
+    }
+
+    96% {
+      transform: rotate(-3deg);
+    }
+
+    97% {
+      transform: rotate(2deg);
+    }
+
+    98% {
+      transform: none;
+    }
+  }
+</style>

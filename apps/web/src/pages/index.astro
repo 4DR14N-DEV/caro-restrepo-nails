@@ -1,11 +1,22 @@
 ---
 import { AuthStatus } from "../components/AuthStatus";
+import Hummingbird from "../components/Hummingbird.astro";
 import Logotype from "../components/Logotype.astro";
-import { INTRO_CLASS, shouldPlayIntro } from "../lib/logo-intro";
+import { OPENING_CLASS } from "../lib/bird-flight";
+import { INTRO_CLASS, isInstalledApp, shouldPlayIntro } from "../lib/logo-intro";
+import { matchOpening } from "../lib/opening";
 import BaseLayout from "../layouts/BaseLayout.astro";
-// Se decide antes de pintar el letrero, para que no se vea armado y después se esconda. La
-// marca se quita a los 4 s por si GSAP no llega (red lenta): entonces el letrero queda armado.
-const introScript = `(${shouldPlayIntro.toString()})(window) && (document.documentElement.classList.add("${INTRO_CLASS}"), setTimeout(function () { document.documentElement.classList.remove("${INTRO_CLASS}"); }, 4000));`;
+// Se decide antes de pintar el letrero, para que no se vea armado y después se esconda. Las marcas
+// se quitan a los 4 s por si GSAP no llega (red lenta): entonces el letrero queda armado.
+const introScript = `(function (html) {
+  if (!(${shouldPlayIntro.toString()})(window)) return;
+  html.classList.add("${INTRO_CLASS}");
+  if ((${isInstalledApp.toString()})(window)) {
+    html.classList.add("${OPENING_CLASS}");
+    (${matchOpening.toString()})(window, html, html.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  }
+  setTimeout(function () { html.classList.remove("${INTRO_CLASS}", "${OPENING_CLASS}"); }, 4000);
+})(document.documentElement);`;
 ---
 
 <BaseLayout
@@ -13,35 +24,59 @@ const introScript = `(${shouldPlayIntro.toString()})(window) && (document.docume
   title="Caro Restrepo Nails"
   description="Spa de uñas de Caro Restrepo: semipermanente, acrílico, press on y más."
 >
-  <main class="mx-auto flex max-w-md flex-col gap-6 px-4 py-12 text-center">
-    <script is:inline set:html={introScript} />
-    <h1 class="-mx-2"><Logotype class="w-full" /></h1>
-    <p class="text-muted">Reserva tu cita en línea en pocos pasos.</p>
-    <a
-      href="/reservar"
-      class="flex h-12 items-center justify-center rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary"
-    >
-      Reservar cita
-    </a>
-    <a
-      href="/servicios"
-      class="flex h-12 items-center justify-center rounded-xl border border-line px-6 text-base font-medium text-ink"
-    >
-      Ver servicios y precios
-    </a>
-    <AuthStatus client:load />
-  </main>
+  {/* El colibrí entra desde afuera de la pantalla: sin esto, la página se ensancharía. */}
+  <div class="overflow-x-clip">
+    <main class="mx-auto flex max-w-md flex-col gap-6 px-4 py-12 text-center">
+      <script is:inline set:html={introScript} />
+      <h1 class="relative -mx-2">
+        <Logotype class="w-full" />
+        <Hummingbird class="absolute top-[-9%] left-[84%] w-[17.4%]" />
+      </h1>
+      <p class="text-muted">Reserva tu cita en línea en pocos pasos.</p>
+      <a
+        href="/reservar"
+        class="flex h-12 items-center justify-center rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary"
+      >
+        Reservar cita
+      </a>
+      <a
+        href="/servicios"
+        class="flex h-12 items-center justify-center rounded-xl border border-line px-6 text-base font-medium text-ink"
+      >
+        Ver servicios y precios
+      </a>
+      <AuthStatus client:load />
+    </main>
+  </div>
   <script>
+    import { OPENING_CLASS, SIPPED_AT, startBirdFlight } from "../lib/bird-flight";
     import { INTRO_CLASS, startLogoIntro } from "../lib/logo-intro";
 
     // GSAP se descarga solo si hay animación: en las visitas siguientes no pesa nada.
-    if (document.documentElement.classList.contains(INTRO_CLASS)) {
+    const html = document.documentElement;
+    if (html.classList.contains(INTRO_CLASS)) {
       const [{ gsap }, { DrawSVGPlugin }] = await Promise.all([
         import("gsap"),
         import("gsap/DrawSVGPlugin"),
       ]);
       gsap.registerPlugin(DrawSVGPlugin);
-      startLogoIntro(document.querySelector<SVGSVGElement>(".logo-hero"), document, window, gsap);
+      // Si tardó más que la espera, el letrero ya está armado y no se vuelve a esconder.
+      if (html.classList.contains(INTRO_CLASS)) {
+        // En la app instalada el colibrí ya está a la vista y sale enseguida; en el navegador
+        // entra cuando el nombre ya está casi escrito.
+        const opening = html.classList.contains(OPENING_CLASS);
+        const delay = opening ? 0.25 : 1;
+        if (opening) html.classList.add("app-opened");
+        // El colibrí va primero: al quitarse las marcas, ya tiene que estar en su punto de salida.
+        startBirdFlight(document.querySelector<HTMLElement>(".hero-bird"), gsap, delay);
+        startLogoIntro(
+          document.querySelector<SVGSVGElement>(".logo-hero"),
+          document,
+          window,
+          gsap,
+          delay + SIPPED_AT,
+        );
+      }
     }
   </script>
 </BaseLayout>

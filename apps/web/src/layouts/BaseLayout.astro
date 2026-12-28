@@ -1,6 +1,9 @@
 ---
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import { SHARE_IMAGE } from "../lib/share-image";
+import { SPLASH_SCREENS } from "../lib/splash-screens";
+import { paintTheme, restoreTheme } from "../lib/theme";
 import "../styles/global.css";
 
 interface Props {
@@ -34,19 +37,32 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <title>{title}</title>
-    <!-- Aplica el tema elegido en este dispositivo antes de pintar, para que no parpadee. -->
-    <script is:inline>
-      try {
-        const theme = localStorage.getItem("theme");
-        if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
-      } catch {}
-    </script>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Caro Restrepo Nails" />
+    <meta property="og:locale" content="es_CO" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+    <meta property="og:image" content={new URL(SHARE_IMAGE.path, Astro.site)} />
+    <meta property="og:image:width" content={String(SHARE_IMAGE.width)} />
+    <meta property="og:image:height" content={String(SHARE_IMAGE.height)} />
+    <meta property="og:image:alt" content={SHARE_IMAGE.alt} />
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- Instalable en la pantalla de inicio: en iPhone es lo que permite los avisos push. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    {
+      SPLASH_SCREENS.map(({ href, media }) => (
+        <link rel="apple-touch-startup-image" href={href} media={media} />
+      ))
+    }
     <meta name="theme-color" content="#faf6f3" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1e1419" media="(prefers-color-scheme: dark)" />
+    {/* Repone el tema elegido en este dispositivo antes de pintar, para que no parpadee. */}
+    <script is:inline set:html={`(${restoreTheme.toString()})(${paintTheme.toString()})`} />
     {
       // crossorigin="anonymous" = credenciales del mismo sitio, igual que `fetch` en lib/api.ts:
       // si no coinciden, el navegador no reutiliza la respuesta.
@@ -58,5 +74,11 @@ const {
     <SiteHeader brand={brand} wide={wide} />
     <slot />
     <SiteFooter bottomBar={bottomBar} />
+    <script>
+      import { trackInstall } from "../lib/opening";
+      import { currentTheme } from "../lib/theme";
+
+      trackInstall(window, currentTheme);
+    </script>
   </body>
 </html>
