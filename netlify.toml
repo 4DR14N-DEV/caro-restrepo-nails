@@ -14,6 +14,11 @@
   # por eso va explícito (y como optionalDependency de @caro/api, misma versión).
   external_node_modules = ["@node-rs/argon2", "@node-rs/argon2-linux-x64-gnu"]
 
+# Recordatorios de las citas del día siguiente. En UTC: son las 10:00 a. m. en Bogotá todo el año. A
+# esa hora la clienta todavía puede cancelar o escribirle a Caro.
+[functions."recordatorios"]
+  schedule = "0 15 * * *"
+
 # Todas las rutas /api/* las atiende la función de Express.
 [[redirects]]
   from = "/api/*"

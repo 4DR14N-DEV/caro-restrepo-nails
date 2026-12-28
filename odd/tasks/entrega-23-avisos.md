@@ -25,8 +25,8 @@ Supuestos (se le cuentan al usuario al cerrar):
 - T1 · S7 · migración 0007 (tabla `notices`), esquema y modelo de datos · inline · hecha (RED: 2 tests sin la tabla → GREEN; revisión nativa aprobada sin hallazgos)
 - T2 · S2, S3, S6 · API: guardar y enviar los avisos de lo que hace Caro y de la cuenta · inline · hecha (RED: 8 tests → GREEN)
 - T3 · S4, S5 · API: activar avisos como clienta, lista de novedades y contador · inline · hecha (RED: 6 tests → GREEN)
-- T4 · S2 · recordatorio diario (función programada de Netlify) · inline · en curso
-- T5 · S4, S5, S6 · web: novedades, punto, botón de avisos y salida · inline · pendiente
+- T4 · S2 · recordatorio diario (función programada de Netlify) · inline · hecha (RED: 5 tests → GREEN; ejecutada ya empaquetada con `@netlify/zip-it-and-ship-it`)
+- T5 · S4, S5, S6 · web: novedades, punto, botón de avisos y salida · inline · en curso
 - T6 · documentación, política de datos y guía de Caro · inline · pendiente
 - T7 · S7, S8 · ensayo de la migración sobre una copia y aplicación en Supabase (con permiso) · inline y usuario · pendiente
 
@@ -37,3 +37,6 @@ Ruta: todo inline, sin motivo para delegar la escritura. Riesgo previsto: ítem 
 - L1 (2026-12-28, usuario): "la app debería avisar también al usuario las novedades que tenga con sus citas o sus cuentas".
 - L2 (2026-12-28, usuario): "abrí el preview en un iphone, reservé una cita para febrero; aparece la opción del calendario de iphone y google calendar, ambas funcionan bien. Luego eliminé la cita. ya hice el merge." → cierra T5 de la entrega 21 y arranca la 23.
 - L3 (2026-12-28): Netlify permite funciones programadas en todos los planes, con 30 segundos por corrida, horarios en UTC y solo en producción; no se pueden llamar por URL (https://docs.netlify.com/build/functions/scheduled-functions/).
+- L4 (2026-12-28): la función programada va en formato `handler` (esbuild). En el formato moderno (`export default`), Netlify empaqueta con otra herramienta y no encuentra `@caro/shared`: habría fallado todos los días sin que un test lo notara. Se comprobó ejecutando los dos paquetes.
+- L5 (2026-12-28): cancelar desde el panel toma primero la cuenta de la clienta y después la cita: en el orden contrario, si ella borra su cuenta a la vez, las dos operaciones se traban (hay un test que lo reproduce).
+- L6 (2026-12-28): como ahora cualquier cuenta puede anotar dispositivos, la API solo acepta direcciones de servicios de push conocidos (mira el host interpretado) y guarda hasta 10 por cuenta.
