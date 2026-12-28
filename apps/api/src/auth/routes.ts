@@ -4,6 +4,7 @@ import {
   loginSchema,
   registerSchema,
   wrongPasswordMessage,
+  type Me,
   type PublicUser,
 } from "@caro/shared";
 import { and, eq, isNull } from "drizzle-orm";
@@ -11,6 +12,7 @@ import { Router, type Request, type Response } from "express";
 import { bogotaDate, bogotaTime } from "../booking/dates.js";
 import { serviceNamesByAppointment } from "../booking/service-copies.js";
 import type { Database } from "../db/client.js";
+import { countUnread } from "../notices/routes.js";
 import { saveNotices, type NewNotice } from "../notices/save.js";
 import { dropDevices } from "../push/devices.js";
 import type { NotifyAdmins, NotifyClients } from "../push/notify.js";
@@ -290,7 +292,9 @@ export function authRouter(
     }
 
     if (session.renewed) setSessionCookie(res, token);
-    res.json({ user: toPublicUser(session.user) });
+    const unreadNotices =
+      session.user.role === "client" ? await countUnread(db, session.user.id) : 0;
+    res.json({ user: toPublicUser(session.user), unreadNotices } satisfies Me);
   });
 
   return router;

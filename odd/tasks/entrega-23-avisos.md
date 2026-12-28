@@ -24,8 +24,8 @@ Supuestos (se le cuentan al usuario al cerrar):
 
 - T1 · S7 · migración 0007 (tabla `notices`), esquema y modelo de datos · inline · hecha (RED: 2 tests sin la tabla → GREEN; revisión nativa aprobada sin hallazgos)
 - T2 · S2, S3, S6 · API: guardar y enviar los avisos de lo que hace Caro y de la cuenta · inline · hecha (RED: 8 tests → GREEN)
-- T3 · S4, S5 · API: activar avisos como clienta, lista de novedades y contador · inline · pendiente
-- T4 · S2 · recordatorio diario (función programada de Netlify) · inline · pendiente
+- T3 · S4, S5 · API: activar avisos como clienta, lista de novedades y contador · inline · hecha (RED: 6 tests → GREEN)
+- T4 · S2 · recordatorio diario (función programada de Netlify) · inline · en curso
 - T5 · S4, S5, S6 · web: novedades, punto, botón de avisos y salida · inline · pendiente
 - T6 · documentación, política de datos y guía de Caro · inline · pendiente
 - T7 · S7, S8 · ensayo de la migración sobre una copia y aplicación en Supabase (con permiso) · inline y usuario · pendiente

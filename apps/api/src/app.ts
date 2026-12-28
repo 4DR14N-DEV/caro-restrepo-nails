@@ -1,4 +1,6 @@
 import express, { type ErrorRequestHandler, type Express } from "express";
+import { requireAdmin } from "./auth/require-admin.js";
+import { requireUser } from "./auth/require-user.js";
 import { authRouter, type ClientIp } from "./auth/routes.js";
 import { adminAgendaRouter, adminAppointmentsRouter } from "./booking/admin-agenda-routes.js";
 import { adminBookingRouter } from "./booking/admin-booking-routes.js";
@@ -8,7 +10,8 @@ import { adminScheduleRouter } from "./booking/admin-schedule-routes.js";
 import { appointmentsRouter } from "./booking/appointments-routes.js";
 import { bookingRouter } from "./booking/routes.js";
 import type { Database } from "./db/client.js";
-import { adminPushRouter } from "./push/admin-routes.js";
+import { noticesRouter } from "./notices/routes.js";
+import { pushRouter } from "./push/routes.js";
 import { adminNotifier, clientNotifier } from "./push/notify.js";
 import type { PushService } from "./push/sender.js";
 import { adminServicesRouter } from "./services/admin-routes.js";
@@ -59,7 +62,10 @@ export function createApp({
   app.use("/api/admin/schedule", adminScheduleRouter(db, now));
   app.use("/api/admin/appointments", adminBookingRouter(db, now, notifyClients));
   app.use("/api/admin/clients", adminClientsRouter(db, now, notifyClients));
-  app.use("/api/admin/push", adminPushRouter(db, push));
+  // La dirección vieja, para las páginas de Caro que quedaron abiertas de antes.
+  app.use("/api/admin/push", pushRouter(db, push, requireAdmin(db)));
+  app.use("/api/push", pushRouter(db, push, requireUser(db)));
+  app.use("/api/notices", noticesRouter(db, now));
   app.use("/api/booking", bookingRouter(db, now));
   app.use("/api/appointments", appointmentsRouter(db, now, notifyAdmins, address));
 

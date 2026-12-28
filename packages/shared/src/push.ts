@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { formatWhen, joinNames } from "./booking.js";
+import { formatWhen, isUuid, joinNames } from "./booking.js";
 
-// Avisos push para Caro (RF18), compartido por la API y la web.
+// Avisos push para Caro (RF18) y para las clientas (RF24), compartido por la API y la web.
 
 // Claves de la suscripción en base64url, como las entrega el navegador.
 const keySchema = z
@@ -10,10 +10,33 @@ const keySchema = z
   .max(256)
   .regex(/^[A-Za-z0-9_-]+=*$/);
 
-// Lo que devuelve `PushSubscription.toJSON()` en el navegador. Solo https: la API le
-// envía los avisos a esa dirección.
+// Los servicios de push de los navegadores: Chrome y los que usan su motor (Google), Firefox
+// (Mozilla), Edge (Microsoft) y Safari (Apple).
+const PUSH_SERVICES = [
+  "googleapis.com",
+  "google.com",
+  "push.services.mozilla.com",
+  "notify.windows.com",
+  "push.apple.com",
+];
+
+// La dirección llega de afuera y la API le hace un pedido: solo vale la de un servicio de push
+// conocido. Se mira el host ya interpretado, no el texto: "https://otro.example#.push.apple.com"
+// termina igual, pero va a otro lado.
+function isPushService(endpoint: string): boolean {
+  if (!URL.canParse(endpoint)) return false;
+  const { protocol, hostname, port, username } = new URL(endpoint);
+  return (
+    protocol === "https:" &&
+    port === "" &&
+    username === "" &&
+    PUSH_SERVICES.some((service) => hostname.endsWith(`.${service}`))
+  );
+}
+
+// Lo que devuelve `PushSubscription.toJSON()` en el navegador.
 export const pushSubscriptionSchema = z.object({
-  endpoint: z.url({ protocol: /^https$/ }).max(2048),
+  endpoint: z.string().max(2048).refine(isPushService),
   expirationTime: z.number().nullable().optional(),
   keys: z.object({ p256dh: keySchema, auth: keySchema }),
 });
@@ -111,3 +134,22 @@ export function clientNoticeText(notice: ClientNoticeEvent): { title: string; bo
 export function clientNoticePayload(notice: ClientNoticeEvent): PushPayload {
   return { ...clientNoticeText(notice), url: "/mis-citas" };
 }
+
+// Cuántas novedades se muestran.
+export const NOTICES_LIMIT = 20;
+
+// Una novedad en la lista. `date` es el día en que llegó.
+export interface ClientNotice {
+  id: string;
+  title: string;
+  body: string;
+  date: string;
+  unread: boolean;
+}
+
+export interface ClientNotices {
+  notices: ClientNotice[];
+}
+
+// Marcar como vistas una novedad y las anteriores.
+export const noticesReadSchema = z.object({ upTo: z.string().refine(isUuid) });

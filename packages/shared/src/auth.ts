@@ -73,3 +73,9 @@ export interface PublicUser {
   phone: string;
   role: "admin" | "client";
 }
+
+// La sesión actual: la cuenta y cuántas novedades todavía no vio (RF24; en la de Caro, 0).
+export interface Me {
+  user: PublicUser;
+  unreadNotices: number;
+}
