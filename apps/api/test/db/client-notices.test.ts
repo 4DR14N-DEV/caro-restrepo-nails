@@ -153,6 +153,17 @@ describe("avisos a la clienta por lo que hace Caro con sus citas", () => {
     expect((await saved(luisa.userId)).map((row) => row.kind)).toEqual(["booked"]);
   });
 
+  it("al pasar a otra clienta una cita que ya pasó, a la primera no le llega nada", async () => {
+    const { ana, edit } = await scene();
+    const luisa = await signedIn("+573009876543", "Luisa");
+    const id = await appointment(ana.userId, "2026-11-19T15:00:00Z", ["Retiro"]);
+
+    expect((await edit(id, { clientId: luisa.userId })).status).toBe(200);
+
+    expect(await saved(ana.userId)).toEqual([]);
+    expect((await saved(luisa.userId)).map((row) => row.kind)).toEqual(["booked"]);
+  });
+
   it("al cancelarla; pero una que ya pasó, o marcarla como completada, no avisa", async () => {
     const { ana, mark, sent } = await scene();
     const next = await appointment(ana.userId, TUESDAY_10, ["Retiro"]);

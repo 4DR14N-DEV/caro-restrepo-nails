@@ -119,19 +119,22 @@ async function fitInHours(
 }
 
 // Lo que cada clienta tiene que saber de una cita editada. Si pasó a otra clienta, para la primera
-// está cancelada y para la segunda es nueva. Si se movió y además cambiaron los servicios, alcanza
+// está cancelada (salvo que ya hubiera pasado) y para la segunda es nueva. Si se movió y además cambiaron los servicios, alcanza
 // con una novedad. Si se guardó igual, ninguna.
 function editNews(
   appointmentId: string,
   before: { clientId: string; startAt: Date },
   after: { clientId: string; startAt: Date },
   servicesChanged: boolean,
+  current: Date,
 ): NewNotice[] {
   const { clientId: userId, startAt } = after;
   if (before.clientId !== userId) {
+    const booked: NewNotice = { kind: "booked", userId, appointmentId, startAt };
+    if (before.startAt <= current) return [booked];
     return [
       { kind: "cancelled", userId: before.clientId, appointmentId, startAt: before.startAt },
-      { kind: "booked", userId, appointmentId, startAt },
+      booked,
     ];
   }
   if (before.startAt.getTime() !== startAt.getTime()) {
@@ -361,7 +364,7 @@ export function adminBookingRouter(
             })),
           );
         }
-        const news = editNews(id, fresh, { clientId, startAt }, Boolean(chosen));
+        const news = editNews(id, fresh, { clientId, startAt }, Boolean(chosen), now());
         await saveNotices(tx, news, now());
         return { news };
       });

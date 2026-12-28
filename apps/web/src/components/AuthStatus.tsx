@@ -29,15 +29,16 @@ export function AuthStatus({ browser = browserPush }: { browser?: PushBrowser })
   // Solo se muestra como "afuera" si el servidor confirmó que cerró la sesión; si no,
   // la cookie sigue valiendo y hay que decírselo a la clienta.
   async function logout() {
+    // El celular puede quedar en otras manos: los avisos de sus citas no siguen llegando acá. Los de
+    // Caro sí, porque los apaga ella con su botón. Se confirma de quién es antes de salir, que
+    // después ya no hay sesión; si no se sabe, no se toca.
+    const owner =
+      user?.role === "client"
+        ? ((await device.current) ?? (await keepSubscribed(browser)))
+        : undefined;
     const result = await api.logout();
     if (result.ok) {
-      // El celular puede quedar en otras manos: los avisos de sus citas no siguen llegando acá. Los
-      // de Caro sí, porque los apaga ella con su botón.
-      if (user?.role === "client") {
-        void device.current?.then((owner) =>
-          owner === "taken" ? undefined : forgetDevice(browser),
-        );
-      }
+      if (owner === "mine") void forgetDevice(browser);
       setLogoutError(undefined);
       setUser(null);
     } else {

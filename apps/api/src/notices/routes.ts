@@ -13,13 +13,19 @@ import type { Database } from "../db/client.js";
 import { notices } from "../db/schema.js";
 import { invalidInput } from "../http.js";
 
-// Cuántas novedades todavía no vio esta clienta: es el punto en "Mis citas".
+// Cuántas novedades todavía no vio esta clienta: es el contador de "Mis citas". Va junto con la
+// sesión y es un adorno: si falla, la sesión responde igual.
 export async function countUnread(db: Database, userId: string): Promise<number> {
-  const [row] = await db
-    .select({ unread: count() })
-    .from(notices)
-    .where(and(eq(notices.userId, userId), isNull(notices.readAt)));
-  return row?.unread ?? 0;
+  try {
+    const [row] = await db
+      .select({ unread: count() })
+      .from(notices)
+      .where(and(eq(notices.userId, userId), isNull(notices.readAt)));
+    return row?.unread ?? 0;
+  } catch (error) {
+    console.error("No se pudieron contar las novedades.", error);
+    return 0;
+  }
 }
 
 function toClientNotice(row: typeof notices.$inferSelect): ClientNotice {

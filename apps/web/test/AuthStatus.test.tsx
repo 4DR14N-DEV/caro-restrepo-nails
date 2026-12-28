@@ -186,6 +186,24 @@ describe("AuthStatus: novedades y avisos de una clienta", () => {
     expect(caros.unsubscribe).not.toHaveBeenCalled();
   });
 
+  it("si no se supo de quién era el dispositivo, al salir pregunta otra vez y, sin respuesta, no lo toca", async () => {
+    let answers = [json(500, { error: "internal_error" }), json(500, { error: "internal_error" })];
+    mockRoutes({ user: ana, unreadNotices: 0 }, () => answers.shift() ?? json(500, {}));
+    const unknown = fakeBrowser({ permission: "granted", subscribed: true });
+    render(<AuthStatus browser={unknown} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Salir" }));
+    await screen.findByRole("link", { name: "Ingresar" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(unknown.unsubscribe).not.toHaveBeenCalled();
+
+    cleanup();
+    answers = [json(500, { error: "internal_error" }), new Response(null, { status: 204 })];
+    const hers = fakeBrowser({ permission: "granted", subscribed: true });
+    render(<AuthStatus browser={hers} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Salir" }));
+    await vi.waitFor(() => expect(hers.unsubscribe).toHaveBeenCalled());
+  });
+
   it("al salir, este dispositivo deja de recibir los avisos de la clienta; los de Caro siguen", async () => {
     mockRoutes({ user: ana, unreadNotices: 0 });
     const hers = fakeBrowser({ permission: "granted", subscribed: true });

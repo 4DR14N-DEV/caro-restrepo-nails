@@ -104,16 +104,17 @@ const mayBeSubscribed = (browser: PushBrowser) =>
 
 // Vuelve a anotar este dispositivo, si ya tenía los avisos, a nombre de quien abrió la sesión. Hace
 // falta después de cambiar la contraseña, que saca todos los dispositivos de la cuenta. Nunca pide
-// permiso; si falla, se intenta de nuevo al abrir la app. Devuelve "taken" si es el de Caro: sus
-// avisos siguen y no hay que tocarlos.
-export async function keepSubscribed(browser: PushBrowser): Promise<"taken" | undefined> {
+// permiso; si falla, se intenta de nuevo al abrir la app. Devuelve de quién quedó: "mine", o "caros"
+// si es el de Caro, que no se toca. Sin respuesta del servidor no se sabe: undefined.
+export async function keepSubscribed(browser: PushBrowser): Promise<"mine" | "caros" | undefined> {
   if (!mayBeSubscribed(browser)) return undefined;
   const key = await api.pushKey();
   if (!key.ok || !key.data.publicKey) return undefined;
   const found = await browser.subscription(key.data.publicKey).catch(() => null);
   if (!found?.sameKey) return undefined;
   const saved = await api.savePushSubscription(found.current);
-  return !saved.ok && saved.error === "device_taken" ? "taken" : undefined;
+  if (saved.ok) return "mine";
+  return saved.error === "device_taken" ? "caros" : undefined;
 }
 
 // Este dispositivo deja de recibir avisos. El servidor lo borra en el próximo envío, cuando el

@@ -1,5 +1,5 @@
 import { pushEndpointSchema, pushSubscriptionSchema, type PushKey } from "@caro/shared";
-import { and, count, eq, ne, notInArray, or } from "drizzle-orm";
+import { and, count, eq, isNull, ne, notInArray, or } from "drizzle-orm";
 import { Router, type RequestHandler } from "express";
 import type { SessionUser } from "../auth/require-user.js";
 import type { Database } from "../db/client.js";
@@ -32,31 +32,42 @@ export function pushRouter(db: Database, push: PushService | null, guard: Reques
     const user = res.locals.user as SessionUser;
     const { endpoint, keys } = parsed.data;
 
-    const [others] = await db
-      .select({ total: count() })
-      .from(pushSubscriptions)
-      .where(and(eq(pushSubscriptions.userId, user.id), ne(pushSubscriptions.endpoint, endpoint)));
-    if ((others?.total ?? 0) >= MAX_DEVICES) {
-      res.status(409).json({ error: "too_many_devices" });
-      return;
-    }
-
     const admins = db.select({ id: users.id }).from(users).where(eq(users.role, "admin"));
     const notCaros = or(
       eq(pushSubscriptions.userId, user.id),
       notInArray(pushSubscriptions.userId, admins),
     );
-    const [saved] = await db
-      .insert(pushSubscriptions)
-      .values({ userId: user.id, endpoint, p256dh: keys.p256dh, auth: keys.auth })
-      .onConflictDoUpdate({
-        target: pushSubscriptions.endpoint,
-        set: { userId: user.id, p256dh: keys.p256dh, auth: keys.auth },
-        ...(user.role === "client" && notCaros ? { setWhere: notCaros } : {}),
-      })
-      .returning({ id: pushSubscriptions.id });
-    if (!saved) {
-      res.status(409).json({ error: "device_taken" });
+    const refused = await db.transaction(async (tx) => {
+      // De a uno por cuenta: si no, muchos pedidos a la vez pasarían el tope. De paso, si la clienta
+      // borró su cuenta mientras tanto, el dispositivo no queda a nombre de nadie.
+      const [account] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.id, user.id), isNull(users.anonymizedAt)))
+        .for("no key update");
+      if (!account) return { status: 401, error: "unauthorized" };
+
+      const [others] = await tx
+        .select({ total: count() })
+        .from(pushSubscriptions)
+        .where(
+          and(eq(pushSubscriptions.userId, user.id), ne(pushSubscriptions.endpoint, endpoint)),
+        );
+      if ((others?.total ?? 0) >= MAX_DEVICES) return { status: 409, error: "too_many_devices" };
+
+      const [saved] = await tx
+        .insert(pushSubscriptions)
+        .values({ userId: user.id, endpoint, p256dh: keys.p256dh, auth: keys.auth })
+        .onConflictDoUpdate({
+          target: pushSubscriptions.endpoint,
+          set: { userId: user.id, p256dh: keys.p256dh, auth: keys.auth },
+          ...(user.role === "client" && notCaros ? { setWhere: notCaros } : {}),
+        })
+        .returning({ id: pushSubscriptions.id });
+      return saved ? undefined : { status: 409, error: "device_taken" };
+    });
+    if (refused) {
+      res.status(refused.status).json({ error: refused.error });
       return;
     }
     res.status(204).end();

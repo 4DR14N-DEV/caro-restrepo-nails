@@ -1,5 +1,5 @@
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../src/app.js";
 import { notices, pushSubscriptions } from "../../src/db/schema.js";
 import { seed } from "../../src/db/seed-data.js";
@@ -114,6 +114,23 @@ describe("novedades de una clienta", () => {
   });
 });
 
+describe("la sesión no depende de las novedades", () => {
+  it("si no se pueden contar, la clienta sigue adentro, sin el contador", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const ana = await signedIn("+573001234567");
+    await database.pool.query("ALTER TABLE notices RENAME TO notices_away");
+    try {
+      const response = await get("/api/auth/me", ana.cookie);
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ user: { id: ana.userId }, unreadNotices: 0 });
+      expect(error).toHaveBeenCalled();
+    } finally {
+      await database.pool.query("ALTER TABLE notices_away RENAME TO notices");
+      error.mockRestore();
+    }
+  });
+});
+
 describe("activar los avisos como clienta", () => {
   const subscription = (endpoint: string) => ({
     endpoint,
@@ -198,6 +215,17 @@ describe("activar los avisos como clienta", () => {
     expect(kept).toHaveLength(11);
     expect(kept).toContain(device(1));
     expect(kept).not.toContain(device(11));
+  });
+
+  it("el tope vale también con muchos pedidos a la vez", async () => {
+    const ana = await signedIn("+573001234567");
+    const statuses = await Promise.all(
+      Array.from({ length: 16 }, (_, n) =>
+        save(`https://web.push.apple.com/${n}`, ana.cookie).then(({ status }) => status),
+      ),
+    );
+    expect(statuses.filter((status) => status === 204)).toHaveLength(10);
+    expect(await devices()).toHaveLength(10);
   });
 
   it("el dispositivo de Caro no pasa a una clienta que entra desde ahí; al revés sí", async () => {
