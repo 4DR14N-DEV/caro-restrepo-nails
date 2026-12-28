@@ -304,6 +304,7 @@ describe("PATCH /api/appointments/:id (reprogramar)", () => {
       state: "upcoming",
       canCancel: true,
       canReschedule: true,
+      googleCalendarUrl: expect.stringContaining("dates=20261124T200000Z%2F20261124T213000Z"),
     });
     expect(await stored(id)).toMatchObject({
       status: "scheduled",

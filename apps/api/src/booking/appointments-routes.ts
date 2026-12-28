@@ -22,6 +22,7 @@ import { writeConflict } from "../db/errors.js";
 import type { NotifyAdmins } from "../push/notify.js";
 import { appointments, appointmentServices, users } from "../db/schema.js";
 import { invalidInput } from "../http.js";
+import { calendarFile, googleCalendarUrl } from "./calendar.js";
 import { addDays, bogotaDate, bogotaInstant, bogotaTime, MINUTE } from "./dates.js";
 import { limitLockWait, lockDay } from "./locks.js";
 import { serviceUnavailable, slotTaken } from "./responses.js";
@@ -110,6 +111,7 @@ async function withServices(
   rows: Row[],
   current: Date,
   rules: Rules,
+  address: string | null,
 ): Promise<MyAppointment[]> {
   const names = await serviceNamesByAppointment(
     db,
@@ -122,16 +124,19 @@ async function withServices(
           ? "upcoming"
           : "past"
         : (row.status as AppointmentState);
+    const services = names.get(row.id) ?? [];
     return {
       id: row.id,
       date: bogotaDate(row.startAt),
       time: bogotaTime(row.startAt),
-      services: names.get(row.id) ?? [],
+      services,
       durationMinutes: minutesOf(row),
       totalPriceCop: row.totalPriceCop,
       state,
       canCancel: state === "upcoming" && row.startAt >= cancelDeadline(current, rules),
       canReschedule: movable(row, current, rules),
+      googleCalendarUrl:
+        state === "upcoming" ? googleCalendarUrl({ ...row, services, address }) : null,
     };
   });
 }
@@ -140,6 +145,7 @@ export function appointmentsRouter(
   db: Database,
   now: () => Date,
   notifyAdmins: NotifyAdmins = async () => {},
+  address: string | null = null,
 ): Router {
   const router = Router();
 
@@ -171,8 +177,8 @@ export function appointmentsRouter(
 
     const rules = await loadSettings(db);
     const [upcomingList, historyList] = await Promise.all([
-      withServices(db, upcoming, current, rules),
-      withServices(db, history, current, rules),
+      withServices(db, upcoming, current, rules, address),
+      withServices(db, history, current, rules, address),
     ]);
     const result: MyAppointments = { upcoming: upcomingList, history: historyList };
     // Son datos personales: que no queden guardados en el navegador ni en intermediarios.
@@ -218,7 +224,7 @@ export function appointmentsRouter(
       return;
     }
 
-    const [appointment] = await withServices(db, [row], current, rules);
+    const [appointment] = await withServices(db, [row], current, rules, address);
     if (!appointment) throw new Error("No se leyó la cita cancelada.");
     await notifyAdmins([
       {
@@ -251,6 +257,41 @@ export function appointmentsRouter(
 
     const { times } = await offeredTimes(db, now, parsed.data.date, minutesOf(own), own.id);
     res.json({ times });
+  });
+
+  // El archivo para el calendario del celular (iPhone, Outlook y otros): solo de una cita propia
+  // que todavía no empezó.
+  router.get("/:id/calendar.ics", async (req, res) => {
+    const user = await currentUser(db, req, res);
+    if (!user) return;
+    const { id } = req.params;
+    if (!isUuid(id)) return notFound(res);
+
+    const current = now();
+    const [row] = await db
+      .select({
+        ...appointmentColumns,
+        createdAt: appointments.createdAt,
+        updatedAt: appointments.updatedAt,
+      })
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.id, id),
+          eq(appointments.clientId, user.id),
+          eq(appointments.status, "scheduled"),
+          gt(appointments.startAt, current),
+        ),
+      );
+    if (!row) return notFound(res);
+
+    const names = await serviceNamesByAppointment(db, [id]);
+    // `inline`: el iPhone muestra el evento para agregarlo en vez de guardar un archivo.
+    res
+      .set("Cache-Control", "no-store")
+      .set("Content-Disposition", 'inline; filename="cita-caro-restrepo.ics"')
+      .type("text/calendar; charset=utf-8")
+      .send(calendarFile({ ...row, services: names.get(row.id) ?? [], address }, current));
   });
 
   // Reprogramar (RF09): se mueve la misma cita, con sus servicios y precios, si faltan los
@@ -313,7 +354,7 @@ export function appointmentsRouter(
     if (outcome === "too_late") return rescheduleTooLate(res);
     if (outcome === "slot_taken") return slotTaken(res);
 
-    const [appointment] = await withServices(db, [outcome.moved], now(), rules);
+    const [appointment] = await withServices(db, [outcome.moved], now(), rules, address);
     if (!appointment) throw new Error("No se leyó la cita reprogramada.");
     await notifyAdmins([
       {
@@ -403,14 +444,23 @@ export function appointmentsRouter(
     }
     if (!id) return slotTaken(res);
 
+    const services = chosen.map((service) => service.name);
+    const startAt = bogotaInstant(date, time);
     const result: BookingResult = {
       appointment: {
         id,
         date,
         time,
-        services: chosen.map((service) => service.name),
+        services,
         durationMinutes,
         totalPriceCop: priceCop,
+        googleCalendarUrl: googleCalendarUrl({
+          services,
+          totalPriceCop: priceCop,
+          startAt,
+          endAt: new Date(startAt.getTime() + durationMinutes * MINUTE),
+          address,
+        }),
       },
       caroWhatsapp,
     };
@@ -418,12 +468,12 @@ export function appointmentsRouter(
       {
         kind: "booked",
         clientName: user.name,
-        services: result.appointment.services,
+        services,
         date,
         time,
       },
     ]);
-    res.status(201).json(result);
+    res.status(201).set("Cache-Control", "no-store").json(result);
   });
 
   return router;

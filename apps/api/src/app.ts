@@ -23,6 +23,9 @@ export interface AppDependencies {
   now?: () => Date;
   // Avisos push para Caro (RF18). Sin él (desarrollo, tests) no se envía ningún aviso.
   push?: PushService | null;
+  // Dirección del spa para el evento de calendario. Es un dato privado (el repositorio es
+  // público): llega por variable de entorno y solo sale en las citas de cada clienta.
+  address?: string | null;
 }
 
 const socketAddress: ClientIp = (req) => req.socket.remoteAddress;
@@ -34,6 +37,7 @@ export function createApp({
   clientIp = socketAddress,
   now = () => new Date(),
   push = null,
+  address = null,
 }: AppDependencies): Express {
   const app = express();
   const notifyAdmins = adminNotifier(db, push);
@@ -56,7 +60,7 @@ export function createApp({
   app.use("/api/admin/clients", adminClientsRouter(db, now));
   app.use("/api/admin/push", adminPushRouter(db, push));
   app.use("/api/booking", bookingRouter(db, now));
-  app.use("/api/appointments", appointmentsRouter(db, now, notifyAdmins));
+  app.use("/api/appointments", appointmentsRouter(db, now, notifyAdmins, address));
 
   app.use((_req, res) => {
     res.status(404).json({ error: "not_found" });

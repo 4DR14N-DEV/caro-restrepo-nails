@@ -97,6 +97,7 @@ describe("POST /api/appointments", () => {
         services: ["Semipermanente manos", "Retiro"],
         durationMinutes: 90,
         totalPriceCop: 55000,
+        googleCalendarUrl: expect.stringContaining("dates=20261123T150000Z%2F20261123T163000Z"),
       },
       caroWhatsapp: "+573007445676",
     });
