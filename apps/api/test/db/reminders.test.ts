@@ -113,14 +113,12 @@ describe("la tarea diaria", () => {
   it("con su propia conexión guarda, avisa y lo deja en el log", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     const ana = await signedIn("+573001234567");
-    await database.db
-      .insert(pushSubscriptions)
-      .values({
-        userId: ana.userId,
-        endpoint: "https://fcm.googleapis.com/a",
-        p256dh: "p",
-        auth: "a",
-      });
+    await database.db.insert(pushSubscriptions).values({
+      userId: ana.userId,
+      endpoint: "https://fcm.googleapis.com/a",
+      p256dh: "p",
+      auth: "a",
+    });
     await appointment(ana.userId, "2026-11-24T14:00:00Z", ["Retiro"]);
     const { push, sent } = fakePush();
 
