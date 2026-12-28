@@ -5,6 +5,9 @@ import { defineConfig } from "astro/config";
 // Sitio estático: las páginas públicas salen como HTML y las partes interactivas
 // (reserva y panel de Caro) se montan como islas de React.
 export default defineConfig({
+  // Dirección pública: la necesitan los enlaces completos (la imagen al compartir). Si cambia el
+  // dominio, se cambia acá.
+  site: "https://caro-restrepo-nails.netlify.app",
   integrations: [react()],
   vite: {
     plugins: [tailwindcss()],

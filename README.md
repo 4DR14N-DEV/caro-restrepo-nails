@@ -76,16 +76,16 @@ a Caro como aviso en el celular.
 
 ## Tecnologías
 
-| Capa       | Tecnología                                                                | Por qué                                                               |
-| ---------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Sitio      | Astro 7 + React 19 en islas, Tailwind CSS 4                               | Páginas estáticas que cargan rápido; React solo donde hay interacción |
-| Animación  | GSAP 3 (con DrawSVG)                                                      | El letrero se "escribe" a mano; se descarga solo cuando se anima      |
-| API        | Express 5 sobre Netlify Functions (`serverless-http`)                     | Una app de Express independiente de la plataforma (`createApp()`)     |
-| Datos      | PostgreSQL en Supabase, Drizzle ORM, migraciones versionadas              | Restricciones en la base (superposición, unicidad) y SQL tipado       |
-| Validación | Zod 4, compartido entre la API y la web (`@caro/shared`)                  | Las mismas reglas y mensajes en el formulario y en el servidor        |
-| Seguridad  | Argon2id, sesiones en Postgres con cookie `httpOnly`, límites de intentos | Contraseñas y sesiones según OWASP                                    |
-| Avisos     | Web Push (VAPID) con `web-push`, enlaces `wa.me`                          | Notificaciones gratis, sin la API paga de WhatsApp                    |
-| Calidad    | Vitest, ESLint, Prettier, TypeScript estricto, GitHub Actions             | Cada PR pasa formato, lint, tipos, tests y build                      |
+| Capa       | Tecnología                                                                | Por qué                                                                                     |
+| ---------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Sitio      | Astro 7 + React 19 en islas, Tailwind CSS 4                               | Páginas estáticas que cargan rápido; React solo donde hay interacción                       |
+| Animación  | GSAP 3 (con DrawSVG)                                                      | El letrero se "escribe" a mano y el colibrí entra volando; se descarga solo cuando se anima |
+| API        | Express 5 sobre Netlify Functions (`serverless-http`)                     | Una app de Express independiente de la plataforma (`createApp()`)                           |
+| Datos      | PostgreSQL en Supabase, Drizzle ORM, migraciones versionadas              | Restricciones en la base (superposición, unicidad) y SQL tipado                             |
+| Validación | Zod 4, compartido entre la API y la web (`@caro/shared`)                  | Las mismas reglas y mensajes en el formulario y en el servidor                              |
+| Seguridad  | Argon2id, sesiones en Postgres con cookie `httpOnly`, límites de intentos | Contraseñas y sesiones según OWASP                                                          |
+| Avisos     | Web Push (VAPID) con `web-push`, enlaces `wa.me`                          | Notificaciones gratis, sin la API paga de WhatsApp                                          |
+| Calidad    | Vitest, ESLint, Prettier, TypeScript estricto, GitHub Actions             | Cada PR pasa formato, lint, tipos, tests y build                                            |
 
 ## Arquitectura
 
@@ -263,6 +263,8 @@ fallos seguidos Supabase bloquea la IP durante 30 minutos.
 2. Netlify → Domain management → **Add a domain** y seguir los pasos para apuntar el DNS.
 3. Netlify emite el certificado HTTPS solo. Los avisos push siguen funcionando, pero Caro tiene
    que activarlos de nuevo en la dirección nueva.
+4. Cambiar `site` en `apps/web/astro.config.mjs`: arma la dirección de la imagen que se ve al
+   compartir un enlace.
 
 ## Lista de lanzamiento
 
