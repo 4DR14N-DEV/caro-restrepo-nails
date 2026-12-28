@@ -56,6 +56,12 @@ export function startBirdFlight(bird: HTMLElement | null, gsap: GsapLike, delay 
     ...trail(far, "bird-far", FAR_SHOULDER, [-8, -16]),
   ];
   gsap.set(flight, start);
+  // El eje de cada ala va desde el primer giro: si cambia después, GSAP lo compensa corriendo el
+  // ala, que vuela despegada del cuerpo y salta a su lugar al terminar.
+  const nearAxis = { svgOrigin: NEAR_SHOULDER };
+  const farAxis = { svgOrigin: FAR_SHOULDER };
+  gsap.set(near, { rotation: -26, ...nearAxis });
+  gsap.set(far, { rotation: 20, ...farAxis });
 
   const timeline = gsap.timeline({
     delay,
@@ -70,8 +76,8 @@ export function startBirdFlight(bird: HTMLElement | null, gsap: GsapLike, delay 
   // y más lento, hasta quedar en esa pose.
   const beat = { duration: 0.05, ease: "sine.inOut", yoyo: true, repeat: 57 };
   timeline
-    .fromTo(near, { rotation: -26 }, { rotation: 20, svgOrigin: NEAR_SHOULDER, ...beat }, 0)
-    .fromTo(far, { rotation: 20 }, { rotation: -16, svgOrigin: FAR_SHOULDER, ...beat }, 0)
+    .to(near, { rotation: 20, ...nearAxis, ...beat }, 0)
+    .to(far, { rotation: -16, ...farAxis, ...beat }, 0)
     .to(ghosts, { opacity: 0, duration: 0.4 }, 2.5);
   let at = 2.9;
   for (const [nearTurn, farTurn, duration] of [
@@ -82,20 +88,21 @@ export function startBirdFlight(bird: HTMLElement | null, gsap: GsapLike, delay 
   ] as const) {
     const ease = "sine.inOut";
     timeline
-      .to(near, { rotation: nearTurn, svgOrigin: NEAR_SHOULDER, duration, ease }, at)
-      .to(far, { rotation: farTurn, svgOrigin: FAR_SHOULDER, duration, ease }, at);
+      .to(near, { rotation: nearTurn, ...nearAxis, duration, ease }, at)
+      .to(far, { rotation: farTurn, ...farAxis, duration, ease }, at);
     at += duration;
   }
 
   // Llegada hasta quedar flotando sobre la flor. Horizontal y vertical llevan ritmos distintos,
   // que es lo que dibuja la curva.
   if (start.autoAlpha === 1) {
+    // Desde la apertura: crece mientras empieza a aletear, como quien se acerca, y sale.
     timeline
-      .to(flight, { yPercent: start.yPercent - 40, duration: 0.45, ease: "sine.inOut" }, 0)
-      .to(flight, { rotation: 12, duration: 0.45, ease: "sine.inOut" }, 0)
-      .to(flight, { scale: 1, duration: 1.05, ease: "sine.inOut" }, 0.4)
-      .to(flight, { xPercent: 6, duration: 1.1, ease: "sine.inOut" }, 0.4)
-      .to(flight, { yPercent: -10, duration: 1.1, ease: "power2.out" }, 0.45)
+      .to(flight, { scale: start.scale * 1.5, duration: 0.55, ease: "sine.inOut" }, 0)
+      .to(flight, { rotation: 10, duration: 0.55, ease: "sine.inOut" }, 0)
+      .to(flight, { scale: 1, duration: 1, ease: "sine.inOut" }, 0.55)
+      .to(flight, { xPercent: 6, duration: 1.05, ease: "sine.inOut" }, 0.5)
+      .to(flight, { yPercent: -10, duration: 1.05, ease: "power2.out" }, 0.55)
       .to(flight, { rotation: -36, duration: 0.8, ease: "sine.inOut" }, 0.8);
   } else {
     timeline

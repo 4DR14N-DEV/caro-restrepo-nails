@@ -4,13 +4,17 @@ import Hummingbird from "../components/Hummingbird.astro";
 import Logotype from "../components/Logotype.astro";
 import { OPENING_CLASS } from "../lib/bird-flight";
 import { INTRO_CLASS, isInstalledApp, shouldPlayIntro } from "../lib/logo-intro";
+import { matchOpening } from "../lib/opening";
 import BaseLayout from "../layouts/BaseLayout.astro";
 // Se decide antes de pintar el letrero, para que no se vea armado y después se esconda. Las marcas
 // se quitan a los 4 s por si GSAP no llega (red lenta): entonces el letrero queda armado.
 const introScript = `(function (html) {
   if (!(${shouldPlayIntro.toString()})(window)) return;
   html.classList.add("${INTRO_CLASS}");
-  if ((${isInstalledApp.toString()})(window)) html.classList.add("${OPENING_CLASS}");
+  if ((${isInstalledApp.toString()})(window)) {
+    html.classList.add("${OPENING_CLASS}");
+    (${matchOpening.toString()})(window, html, html.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  }
   setTimeout(function () { html.classList.remove("${INTRO_CLASS}", "${OPENING_CLASS}"); }, 4000);
 })(document.documentElement);`;
 ---

@@ -95,6 +95,31 @@ describe("vuelo del colibrí", () => {
     }
   });
 
+  // GSAP compensa un cambio de eje moviendo el ala: si el primer giro no lo trae, el ala vuela
+  // corrida del hombro y salta a su lugar al terminar.
+  it("cada ala gira siempre desde su hombro, desde el primer movimiento", () => {
+    const gsap = fakeGsap();
+    const element = bird();
+    startBirdFlight(element, gsap);
+    for (const [wing, shoulder] of [
+      [".bird-near", "104 91"],
+      [".bird-far", "97 78"],
+    ] as const) {
+      const target = element?.querySelector(wing);
+      const starts = gsap.set.mock.calls.filter(([element]) => element === target);
+      expect(starts[0]?.[1], wing).toMatchObject({ svgOrigin: shoulder });
+      const moves = [...gsap.moves.to.mock.calls, ...gsap.moves.fromTo.mock.calls].filter(
+        ([element]) => element === target,
+      );
+      expect(moves.length).toBeGreaterThan(0);
+      for (const vars of moves.flatMap(([, ...rest]) =>
+        rest.filter((v) => typeof v === "object"),
+      )) {
+        expect(vars, wing).toMatchObject({ svgOrigin: shoulder });
+      }
+    }
+  });
+
   it("mientras vuela frena el aleteo de reposo y, al posarse, lo devuelve sin dejar rastros", () => {
     const gsap = fakeGsap();
     const element = bird();

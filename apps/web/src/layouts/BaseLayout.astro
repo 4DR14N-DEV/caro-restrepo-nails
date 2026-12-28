@@ -74,5 +74,11 @@ const {
     <SiteHeader brand={brand} wide={wide} />
     <slot />
     <SiteFooter bottomBar={bottomBar} />
+    <script>
+      import { trackInstall } from "../lib/opening";
+      import { currentTheme } from "../lib/theme";
+
+      trackInstall(window, currentTheme);
+    </script>
   </body>
 </html>
