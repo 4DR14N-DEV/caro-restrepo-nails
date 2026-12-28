@@ -1,14 +1,9 @@
-import {
-  formatDayShort,
-  formatTime,
-  rescheduleTooLateMessage,
-  slotTakenMessage,
-  type MyAppointment,
-} from "@caro/shared";
+import { rescheduleTooLateMessage, slotTakenMessage, type MyAppointment } from "@caro/shared";
 import { useEffect, useState } from "react";
 import { api, formErrorMessage } from "../lib/api";
 import type { Change } from "./ChangeDone";
-import { ChoiceGrid } from "./ChoiceGrid";
+import { DayPicker } from "./DayPicker";
+import { TimePicker } from "./TimePicker";
 
 const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/mis-citas")}`;
 
@@ -107,9 +102,8 @@ export function RescheduleFlow({ appointment, onDone, onProblem, onBack }: Props
         </p>
       )}
       {days.state === "ready" && (
-        <ChoiceGrid
-          label="Días"
-          options={days.items.map((day) => ({ value: day, label: formatDayShort(day) }))}
+        <DayPicker
+          days={days.items}
           selected={date}
           onSelect={(value) => {
             setDate(value);
@@ -137,9 +131,8 @@ export function RescheduleFlow({ appointment, onDone, onProblem, onBack }: Props
             (times.items.length === 0 ? (
               <p className="text-muted">No quedan horas libres este día. Prueba con otro.</p>
             ) : (
-              <ChoiceGrid
-                label="Horas"
-                options={times.items.map((value) => ({ value, label: formatTime(value) }))}
+              <TimePicker
+                times={times.items}
                 selected={time}
                 onSelect={(value) => {
                   setTime(value);

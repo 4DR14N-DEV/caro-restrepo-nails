@@ -21,8 +21,8 @@ Supuestos:
 ## Tasks
 
 - T1 · S6, S7, S2, S5 (celulares) · avisos con ícono propio, inicio de Caro, tarjeta de la agenda y celulares · inline · hecha (RED con el código anterior → GREEN)
-- T2 · S3 · reservar en pasos, calendario por mes, horas por mañana y tarde, resumen fijo · inline · en curso
-- T3 · S4, S5 · casillas, "Salir", colibrí al confirmar, en esperas y en listas vacías · inline · pendiente
+- T2 · S3 · reservar en pasos, calendario por mes, horas por mañana y tarde, resumen fijo · inline · hecha (RED: 14 tests y 1 archivo sin módulo → GREEN; visto en claro y oscuro)
+- T3 · S4, S5 · casillas, "Salir", colibrí al confirmar, en esperas y en listas vacías · inline · en curso
 - T4 · S8 · capturas, accesibilidad y documentos · inline · pendiente
 
 Ruta: todo inline. Riesgo previsto: ninguno de la lista (solo pantalla; la API no cambia).

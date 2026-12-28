@@ -19,7 +19,9 @@ export function ChoiceGrid({ label, options, selected, onSelect }: Props) {
             aria-pressed={active}
             onClick={() => onSelect(option.value)}
             className={`h-12 rounded-xl border text-base font-medium ${
-              active ? "border-primary bg-primary text-on-primary" : "border-line"
+              active
+                ? "border-primary bg-primary text-on-primary"
+                : "border-line bg-surface hover:border-accent"
             }`}
           >
             {option.label}

@@ -296,7 +296,7 @@ describe("MyAppointments: qué se puede cambiar", () => {
     render(<MyAppointments />);
 
     await userEvent.click(within(await card()).getByRole("button", { name: "Reprogramar" }));
-    await userEvent.click(await screen.findByRole("button", { name: "mar 24 nov" }));
+    await userEvent.click(await screen.findByRole("button", { name: "martes 24 de noviembre" }));
     const [timesCall] = calls(fetchMock, "GET", "/api/appointments/a1/times");
     expect(new URL(String(timesCall?.[0]), "http://localhost").searchParams.get("date")).toBe(
       "2026-11-24",
@@ -342,7 +342,7 @@ describe("MyAppointments: qué se puede cambiar", () => {
     render(<MyAppointments />);
 
     await userEvent.click(within(await card()).getByRole("button", { name: "Reprogramar" }));
-    await userEvent.click(await screen.findByRole("button", { name: "mar 24 nov" }));
+    await userEvent.click(await screen.findByRole("button", { name: "martes 24 de noviembre" }));
     await userEvent.click(await screen.findByRole("button", { name: "3:00 p. m." }));
     await userEvent.click(screen.getByRole("button", { name: "Confirmar cambio" }));
 
@@ -363,7 +363,7 @@ describe("MyAppointments: qué se puede cambiar", () => {
     render(<MyAppointments />);
 
     await userEvent.click(within(await card()).getByRole("button", { name: "Reprogramar" }));
-    await userEvent.click(await screen.findByRole("button", { name: "mar 24 nov" }));
+    await userEvent.click(await screen.findByRole("button", { name: "martes 24 de noviembre" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(message);
     expect(screen.queryByText("Elige el día nuevo")).toBeNull();
@@ -386,7 +386,7 @@ describe("MyAppointments: qué se puede cambiar", () => {
     render(<MyAppointments />);
 
     await userEvent.click(within(await card()).getByRole("button", { name: "Reprogramar" }));
-    await userEvent.click(await screen.findByRole("button", { name: "mar 24 nov" }));
+    await userEvent.click(await screen.findByRole("button", { name: "martes 24 de noviembre" }));
     await userEvent.click(await screen.findByRole("button", { name: "3:00 p. m." }));
     await userEvent.click(screen.getByRole("button", { name: "Confirmar cambio" }));
 

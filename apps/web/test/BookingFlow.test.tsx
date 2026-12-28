@@ -61,7 +61,8 @@ const calls = (fetchMock: ReturnType<typeof mockApi>, pathname: string) =>
 async function pickServicesAndDay() {
   await userEvent.click(await screen.findByRole("checkbox", { name: /Semipermanente manos/ }));
   await userEvent.click(screen.getByRole("checkbox", { name: /Retiro/ }));
-  await userEvent.click(screen.getByRole("button", { name: "lun 23 nov" }));
+  await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
+  await userEvent.click(screen.getByRole("button", { name: "lunes 23 de noviembre" }));
 }
 
 afterEach(() => {
@@ -94,8 +95,11 @@ describe("BookingFlow", () => {
     expect(query.get("services")).toBe("s1,s3");
 
     await userEvent.click(await screen.findByRole("button", { name: "10:00 a. m." }));
-    expect(screen.getByText("lunes 23 de noviembre a las 10:00 a. m.")).toBeTruthy();
-    expect(screen.getByText("2 servicios · 1 h 30 min · $55.000")).toBeTruthy();
+    // El resumen fijo dice qué está por confirmar.
+    expect(screen.getByRole("status").textContent).toContain(
+      "lunes 23 de noviembre a las 10:00 a. m.",
+    );
+    expect(screen.getByRole("status").textContent).toContain("2 servicios · 1 h 30 min · $55.000");
     await userEvent.click(screen.getByRole("button", { name: "Confirmar reserva" }));
 
     const [bookCall] = calls(fetchMock, "/api/appointments");
@@ -147,6 +151,55 @@ describe("BookingFlow", () => {
     ).toBeTruthy();
   });
 
+  it("va de a un paso, y al volver no se pierde lo elegido", async () => {
+    mockApi({ ...signedIn, "GET /api/booking/times": () => json(200, { times: ["10:00"] }) });
+    render(<BookingFlow />);
+    const next = () => screen.getByRole<HTMLButtonElement>("button", { name: "Continuar" });
+    const title = (name: string) => screen.queryByRole("heading", { name });
+
+    await screen.findByRole("heading", { name: "Elige los servicios" });
+    expect(screen.getByText("Paso 1 de 3")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Atrás" })).toBeNull();
+    expect(next().disabled).toBe(true);
+    await userEvent.click(screen.getByRole("checkbox", { name: /Retiro/ }));
+    await userEvent.click(next());
+
+    expect(title("Elige los servicios")).toBeNull();
+    expect(screen.getByText("Paso 2 de 3")).toBeTruthy();
+    // El foco va al título nuevo: quien usa lector de pantalla se entera del cambio.
+    expect(document.activeElement).toBe(title("Elige el día"));
+    // Elegir el día ya pasa a la hora.
+    await userEvent.click(screen.getByRole("button", { name: "lunes 23 de noviembre" }));
+    expect(title("Elige la hora")).toBeTruthy();
+    expect(screen.getByText("Paso 3 de 3")).toBeTruthy();
+
+    // El botón de volver del celular hace lo mismo que «Atrás».
+    window.dispatchEvent(new PopStateEvent("popstate", { state: { bookingStep: "day" } }));
+    await screen.findByRole("heading", { name: "Elige el día" });
+    expect(
+      screen.getByRole("button", { name: "lunes 23 de noviembre" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    window.dispatchEvent(new PopStateEvent("popstate", { state: { bookingStep: "services" } }));
+    const retiro = await screen.findByRole<HTMLInputElement>("checkbox", { name: /Retiro/ });
+    expect(retiro.checked).toBe(true);
+  });
+
+  it("«Atrás» vuelve por el historial, y sin servicios nunca se queda en un paso vacío", async () => {
+    mockApi(signedIn);
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    render(<BookingFlow />);
+    await userEvent.click(await screen.findByRole("checkbox", { name: /Retiro/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Atrás" }));
+    expect(back).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    render(<BookingFlow />);
+    await screen.findByRole("heading", { name: "Elige los servicios" });
+    window.dispatchEvent(new PopStateEvent("popstate", { state: { bookingStep: "time" } }));
+    expect(await screen.findByRole("heading", { name: "Elige los servicios" })).toBeTruthy();
+  });
+
   it("sin cuenta de Caro confirma igual, sin el botón de WhatsApp", async () => {
     mockApi({
       ...signedIn,
@@ -188,11 +241,13 @@ describe("BookingFlow", () => {
       "Esa hora ya no está disponible. Elige otra.",
     );
     await vi.waitFor(() => expect(calls(fetchMock, "/api/booking/times")).toHaveLength(2));
-    const times = await screen.findByRole("group", { name: "Horas" });
     await vi.waitFor(() =>
-      expect(within(times).queryByRole("button", { name: "10:00 a. m." })).toBeNull(),
+      expect(screen.queryByRole("button", { name: "10:00 a. m." })).toBeNull(),
     );
-    expect(screen.queryByRole("button", { name: "Confirmar reserva" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "9:00 a. m." })).toBeTruthy();
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Confirmar reserva" }).disabled,
+    ).toBe(true);
   });
 
   it("si Caro desactivó un servicio mientras tanto, lo avisa y recarga el catálogo", async () => {
