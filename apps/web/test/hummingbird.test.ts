@@ -8,10 +8,10 @@ describe("dibujo del colibrí", () => {
   it("cada color del dibujo está definido en claro y en los dos modos oscuros", async () => {
     const svg = await read("assets/hummingbird.svg");
     const used = new Set([...svg.matchAll(/var\((--bird-\d+)\)/g)].map((match) => match[1]));
-    const component = await read("components/Hummingbird.astro");
+    const styles = await read("styles/bird.css");
     expect(used.size).toBeGreaterThan(0);
     for (const name of used) {
-      expect(component.split(`${name}:`).length - 1, name).toBe(3);
+      expect(styles.split(`${name}:`).length - 1, name).toBe(3);
     }
   });
 });

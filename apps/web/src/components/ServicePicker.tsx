@@ -23,7 +23,7 @@ export function ServicePicker({ services, selected, onToggle }: Props) {
                 type="checkbox"
                 checked={checked}
                 onChange={() => onToggle(service.id)}
-                className="size-5 shrink-0 accent-accent"
+                className="size-6 shrink-0"
               />
               <span className="flex flex-1 flex-col">
                 <span className="font-medium">{service.name}</span>

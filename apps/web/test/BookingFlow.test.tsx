@@ -111,6 +111,7 @@ describe("BookingFlow", () => {
     expect(
       await screen.findByRole("heading", { name: "¡Listo! Tu cita quedó confirmada." }),
     ).toBeTruthy();
+    await vi.waitFor(() => expect(document.querySelector(".celebration .bird-near")).toBeTruthy());
     expect(screen.getByRole("link", { name: "Ver mis citas" }).getAttribute("href")).toBe(
       "/mis-citas",
     );

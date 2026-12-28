@@ -47,7 +47,7 @@ export function DayPicker({ days, selected, onSelect }: Props) {
                       <span
                         key={day}
                         aria-hidden="true"
-                        className="flex h-12 items-center justify-center text-muted opacity-50"
+                        className="flex h-12 items-center justify-center text-sm text-muted"
                       >
                         {number}
                       </span>

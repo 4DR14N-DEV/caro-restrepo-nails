@@ -11,6 +11,8 @@ import {
 } from "@caro/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, formErrorMessage } from "../lib/api";
+import { loadBirdArt } from "../lib/bird-art";
+import { BirdNote } from "./BirdNote";
 import { BookingConfirmation } from "./BookingConfirmation";
 import { DayPicker } from "./DayPicker";
 import { ServicePicker } from "./ServicePicker";
@@ -165,6 +167,8 @@ export function BookingFlow() {
     if (value !== date) setTime(undefined);
     setDate(value);
     setNotice(undefined);
+    // Para que el colibrí ya esté cuando confirme; si no baja, no importa.
+    void loadBirdArt().catch(() => undefined);
     goTo("time");
   }
 
@@ -204,7 +208,7 @@ export function BookingFlow() {
   }
 
   if (load.state === "loading") {
-    return <p className="text-muted">Cargando la agenda…</p>;
+    return <BirdNote waiting>Cargando la agenda…</BirdNote>;
   }
 
   if (load.state === "error") {

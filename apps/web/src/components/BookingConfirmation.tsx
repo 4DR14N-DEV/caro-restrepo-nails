@@ -7,6 +7,7 @@ import {
   type BookingResult,
 } from "@caro/shared";
 import { AddToCalendar } from "./AddToCalendar";
+import { Celebration } from "./Celebration";
 import { PushToggle } from "./PushToggle";
 
 interface Props {
@@ -23,7 +24,8 @@ export function BookingConfirmation({ result, clientName, offerPush }: Props) {
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-2xl">¡Listo! Tu cita quedó confirmada.</h2>
+      <Celebration />
+      <h2 className="text-center text-2xl">¡Listo! Tu cita quedó confirmada.</h2>
       <dl className="flex flex-col gap-2 rounded-xl border border-line p-4">
         <div>
           <dt className="text-sm text-muted">Día y hora</dt>

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { AppointmentActions } from "./AppointmentActions";
 import { AppointmentCard } from "./AppointmentCard";
+import { BirdNote } from "./BirdNote";
 import { ChangeDone, type Change } from "./ChangeDone";
 import { MyAccount } from "./MyAccount";
 import { NewNotices, OlderNotices } from "./Notices";
@@ -88,7 +89,7 @@ export function MyAppointments() {
   );
 
   if (load.state === "loading") {
-    return <p className="text-muted">Cargando tus citas…</p>;
+    return <BirdNote waiting>Cargando tus citas…</BirdNote>;
   }
 
   if (load.state === "error") {
@@ -126,7 +127,7 @@ export function MyAppointments() {
         </h2>
         {upcoming.length === 0 ? (
           <div className="flex flex-col gap-3">
-            <p className="text-muted">No tienes citas próximas.</p>
+            <BirdNote>No tienes citas próximas.</BirdNote>
             <a
               href="/reservar"
               className="flex h-12 items-center justify-center rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary"

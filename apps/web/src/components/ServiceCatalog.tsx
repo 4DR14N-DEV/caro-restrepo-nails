@@ -1,6 +1,7 @@
 import { selectionSummary, summarize, type PublicService } from "@caro/shared";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { BirdNote } from "./BirdNote";
 import { ServicePicker } from "./ServicePicker";
 
 type Load =
@@ -43,7 +44,7 @@ export function ServiceCatalog() {
   }
 
   if (load.state === "loading") {
-    return <p className="text-muted">Cargando servicios…</p>;
+    return <BirdNote waiting>Cargando servicios…</BirdNote>;
   }
 
   if (load.state === "error") {
@@ -64,7 +65,7 @@ export function ServiceCatalog() {
   }
 
   if (load.services.length === 0) {
-    return <p className="text-muted">Pronto publicaremos los servicios.</p>;
+    return <BirdNote>Pronto publicaremos los servicios.</BirdNote>;
   }
 
   const chosen = summarize(load.services.filter((service) => selected.has(service.id)));

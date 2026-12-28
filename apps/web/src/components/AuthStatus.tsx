@@ -18,7 +18,7 @@ const PANEL = [
 ];
 
 const link =
-  "flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line px-6 text-base font-medium text-ink";
+  "flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line px-4 py-2 text-center text-base leading-tight font-medium text-ink";
 // Acciones de menos peso: texto subrayado, con el área de toque de un botón.
 const quiet = "flex min-h-11 items-center text-sm text-muted underline";
 
