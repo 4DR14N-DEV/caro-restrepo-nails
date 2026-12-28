@@ -1,13 +1,15 @@
 import { pushEndpointSchema, pushSubscriptionSchema, type PushKey } from "@caro/shared";
-import { and, desc, eq, notInArray, sql } from "drizzle-orm";
+import { and, count, eq, ne, notInArray, or } from "drizzle-orm";
 import { Router, type RequestHandler } from "express";
 import type { SessionUser } from "../auth/require-user.js";
 import type { Database } from "../db/client.js";
-import { pushSubscriptions } from "../db/schema.js";
+import { pushSubscriptions, users } from "../db/schema.js";
 import { invalidInput } from "../http.js";
 import type { PushService } from "./sender.js";
 
-// Cada aviso sale a todos los dispositivos de la cuenta: con un tope, nadie puede anotar miles.
+// Cada aviso sale a todos los dispositivos de la cuenta: con un tope, nadie puede anotar miles. Al
+// llegar no se saca ninguno de los que ya estaban: si no, quien supiera la contraseña podría dejar a
+// la clienta sin el aviso de que se la cambiaron. Los que ya no existen se borran solos al enviar.
 const MAX_DEVICES = 10;
 
 // Activar y desactivar los avisos push en cada dispositivo: Caro (RF18) y las clientas (RF24).
@@ -21,28 +23,42 @@ export function pushRouter(db: Database, push: PushService | null, guard: Reques
     res.set("Cache-Control", "no-store").json(body);
   });
 
-  // Un dispositivo se identifica por su endpoint: si ya estaba, se actualizan sus claves y su
-  // fecha, y queda a nombre de la cuenta actual.
+  // Un dispositivo se identifica por su endpoint: si ya estaba, se actualizan sus claves y queda a
+  // nombre de la cuenta actual (un celular compartido, o la misma clienta con otra cuenta). Salvo el
+  // de Caro: si una clienta entra desde ahí, Caro dejaría de recibir los avisos sin saberlo.
   router.put("/subscription", async (req, res) => {
     const parsed = pushSubscriptionSchema.safeParse(req.body);
     if (!parsed.success) return invalidInput(res, parsed.error);
     const user = res.locals.user as SessionUser;
     const { endpoint, keys } = parsed.data;
-    const mine = eq(pushSubscriptions.userId, user.id);
-    await db
+
+    const [others] = await db
+      .select({ total: count() })
+      .from(pushSubscriptions)
+      .where(and(eq(pushSubscriptions.userId, user.id), ne(pushSubscriptions.endpoint, endpoint)));
+    if ((others?.total ?? 0) >= MAX_DEVICES) {
+      res.status(409).json({ error: "too_many_devices" });
+      return;
+    }
+
+    const admins = db.select({ id: users.id }).from(users).where(eq(users.role, "admin"));
+    const notCaros = or(
+      eq(pushSubscriptions.userId, user.id),
+      notInArray(pushSubscriptions.userId, admins),
+    );
+    const [saved] = await db
       .insert(pushSubscriptions)
       .values({ userId: user.id, endpoint, p256dh: keys.p256dh, auth: keys.auth })
       .onConflictDoUpdate({
         target: pushSubscriptions.endpoint,
-        set: { userId: user.id, p256dh: keys.p256dh, auth: keys.auth, createdAt: sql`now()` },
-      });
-    const latest = db
-      .select({ id: pushSubscriptions.id })
-      .from(pushSubscriptions)
-      .where(mine)
-      .orderBy(desc(pushSubscriptions.createdAt))
-      .limit(MAX_DEVICES);
-    await db.delete(pushSubscriptions).where(and(mine, notInArray(pushSubscriptions.id, latest)));
+        set: { userId: user.id, p256dh: keys.p256dh, auth: keys.auth },
+        ...(user.role === "client" && notCaros ? { setWhere: notCaros } : {}),
+      })
+      .returning({ id: pushSubscriptions.id });
+    if (!saved) {
+      res.status(409).json({ error: "device_taken" });
+      return;
+    }
     res.status(204).end();
   });
 

@@ -165,25 +165,62 @@ describe("activar los avisos como clienta", () => {
       "https://falsopush.apple.com.example/a",
       "https://fcm.googleapis.com:8443/a",
       "https://fcm.googleapis.com@atacante.example/a",
+      // Estas las lee distinto `web-push` (url.parse), que es quien hace el pedido: iban a
+      // 127.0.0.1, a "atacante" y a ningún lado.
+      "https://127.0.0.1;.push.apple.com/a",
+      'https://atacante".google.com/a',
+      "https://atacante.example%27.googleapis.com/a",
+      "https:a.push.apple.com/a",
+      "https://a.push.apple.com\\@atacante.example/a",
+      " https://a.push.apple.com/a",
     ]) {
       expect((await save(endpoint, ana.cookie)).status, endpoint).toBe(400);
     }
     expect(await devices()).toEqual([...real].sort());
   });
 
-  it("guarda hasta 10 dispositivos por cuenta: sale el que hace más que no se usa", async () => {
+  it("guarda hasta 10 dispositivos por cuenta, sin sacar ninguno de los que ya estaban", async () => {
     const ana = await signedIn("+573001234567");
     const luisa = await signedIn("+573009876543", "Luisa");
     const device = (n: number) => `https://web.push.apple.com/${String(n).padStart(2, "0")}`;
     await save("https://web.push.apple.com/luisa", luisa.cookie);
     for (let n = 1; n <= 10; n++) await save(device(n), ana.cookie);
-    await save(device(1), ana.cookie); // vuelve a abrir la app en el primero
-    await save(device(11), ana.cookie);
+
+    // Si el más nuevo sacara al más viejo, quien supiera la contraseña podría dejar a la clienta
+    // sin el aviso de que se la cambiaron.
+    const eleventh = await save(device(11), ana.cookie);
+    expect(eleventh.status).toBe(409);
+    expect(eleventh.body.error).toBe("too_many_devices");
+    // Los que ya estaban se pueden volver a guardar.
+    expect((await save(device(1), ana.cookie)).status).toBe(204);
 
     const kept = await devices();
     expect(kept).toHaveLength(11);
     expect(kept).toContain(device(1));
-    expect(kept).toContain("https://web.push.apple.com/luisa");
-    expect(kept).not.toContain(device(2));
+    expect(kept).not.toContain(device(11));
+  });
+
+  it("el dispositivo de Caro no pasa a una clienta que entra desde ahí; al revés sí", async () => {
+    const caro = await signedIn("+573007445676", "Caro Restrepo", "admin");
+    const ana = await signedIn("+573001234567");
+    const luisa = await signedIn("+573009876543", "Luisa");
+    const owner = async (endpoint: string) =>
+      (await database.db.select().from(pushSubscriptions)).find((row) => row.endpoint === endpoint)
+        ?.userId;
+    const hers = "https://fcm.googleapis.com/fcm/send/caro";
+    await save(hers, caro.cookie);
+
+    const taken = await save(hers, ana.cookie);
+    expect(taken.status).toBe(409);
+    expect(taken.body.error).toBe("device_taken");
+    expect(await owner(hers)).toBe(caro.userId);
+
+    // Un celular compartido entre clientas queda a nombre de la última que entró.
+    const shared = "https://fcm.googleapis.com/fcm/send/compartido";
+    await save(shared, ana.cookie);
+    expect((await save(shared, luisa.cookie)).status).toBe(204);
+    expect(await owner(shared)).toBe(luisa.userId);
+    expect((await save(shared, caro.cookie)).status).toBe(204);
+    expect(await owner(shared)).toBe(caro.userId);
   });
 });

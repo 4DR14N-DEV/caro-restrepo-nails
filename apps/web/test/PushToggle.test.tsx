@@ -235,4 +235,23 @@ describe("PushToggle para una clienta", () => {
     // Después de tocarlo sí confirma que quedaron activos.
     expect(await screen.findByText("Los avisos están activos en este dispositivo.")).toBeTruthy();
   });
+
+  it("en el celular de Caro no los toma solo: los ofrece como apagados, sin error", async () => {
+    mockApi({ "PUT /api/push/subscription": json(409, { error: "device_taken" }) });
+    const caros = fakeBrowser({ permission: "granted", subscribed: true });
+    render(<PushToggle audience="client" browser={caros} />);
+    expect(
+      await screen.findByRole("button", { name: "Activar avisos en este dispositivo" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(caros.unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it("en iPhone sin instalar, después de reservar explica cómo recibirlos", async () => {
+    mockApi();
+    render(
+      <PushToggle audience="client" offer browser={fakeBrowser({ support: "ios-install" })} />,
+    );
+    expect(await screen.findByText(/Agregar a pantalla de inicio/)).toBeTruthy();
+  });
 });

@@ -125,11 +125,12 @@ describe("AuthStatus", () => {
 
 describe("AuthStatus: novedades y avisos de una clienta", () => {
   // La sesión y las rutas de los avisos push, según método y ruta.
-  function mockRoutes(me: unknown) {
+  function mockRoutes(me: unknown, save = () => new Response(null, { status: 204 })) {
     const fetchMock = vi.fn((path: string, init?: RequestInit) => {
       const key = `${init?.method ?? "GET"} ${path}`;
       if (key === "GET /api/auth/me") return Promise.resolve(json(200, me));
       if (key === "GET /api/push/key") return Promise.resolve(json(200, { publicKey: "clave" }));
+      if (key === "PUT /api/push/subscription") return Promise.resolve(save());
       return Promise.resolve(new Response(null, { status: 204 }));
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -169,6 +170,20 @@ describe("AuthStatus: novedades y avisos de una clienta", () => {
     expect(browser.subscribe).not.toHaveBeenCalled();
     expect(browser.subscription).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("si es el celular de Caro, al salir la clienta los avisos de Caro siguen", async () => {
+    const fetchMock = mockRoutes({ user: ana, unreadNotices: 0 }, () =>
+      json(409, { error: "device_taken" }),
+    );
+    const caros = fakeBrowser({ permission: "granted", subscribed: true });
+    render(<AuthStatus browser={caros} />);
+    await vi.waitFor(() => expect(saved(fetchMock)).toHaveLength(1));
+
+    await userEvent.click(screen.getByRole("button", { name: "Salir" }));
+    await screen.findByRole("link", { name: "Ingresar" });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(caros.unsubscribe).not.toHaveBeenCalled();
   });
 
   it("al salir, este dispositivo deja de recibir los avisos de la clienta; los de Caro siguen", async () => {

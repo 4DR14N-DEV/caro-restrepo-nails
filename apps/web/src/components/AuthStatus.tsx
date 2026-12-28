@@ -1,5 +1,5 @@
 import type { PublicUser } from "@caro/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, logoutErrorMessage } from "../lib/api";
 import { browserPush, forgetDevice, keepSubscribed, type PushBrowser } from "../lib/push";
 import { PushToggle } from "./PushToggle";
@@ -13,6 +13,8 @@ function accountDeleted(): boolean {
 export function AuthStatus({ browser = browserPush }: { browser?: PushBrowser }) {
   const [user, setUser] = useState<PublicUser | null | undefined>(undefined);
   const [unread, setUnread] = useState(0);
+  // De quién son los avisos de este dispositivo, cuando entra una clienta.
+  const device = useRef<ReturnType<typeof keepSubscribed>>(undefined);
   const [logoutError, setLogoutError] = useState<string>();
 
   useEffect(() => {
@@ -20,7 +22,7 @@ export function AuthStatus({ browser = browserPush }: { browser?: PushBrowser })
       setUser(result.ok ? result.data.user : null);
       if (!result.ok) return;
       setUnread(result.data.unreadNotices);
-      if (result.data.user.role === "client") void keepSubscribed(browser);
+      if (result.data.user.role === "client") device.current = keepSubscribed(browser);
     });
   }, [browser]);
 
@@ -31,7 +33,11 @@ export function AuthStatus({ browser = browserPush }: { browser?: PushBrowser })
     if (result.ok) {
       // El celular puede quedar en otras manos: los avisos de sus citas no siguen llegando acá. Los
       // de Caro sí, porque los apaga ella con su botón.
-      if (user?.role === "client") void forgetDevice(browser);
+      if (user?.role === "client") {
+        void device.current?.then((owner) =>
+          owner === "taken" ? undefined : forgetDevice(browser),
+        );
+      }
       setLogoutError(undefined);
       setUser(null);
     } else {

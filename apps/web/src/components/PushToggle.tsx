@@ -31,7 +31,8 @@ interface Props {
   // Para quién es: Caro (RF18) o una clienta (RF24). Cambian los textos, y a una clienta no se le
   // muestra lo que no puede resolver: tiene la lista de novedades.
   audience?: keyof typeof COPY;
-  // Solo para ofrecerlos: aparece si se pueden activar acá, y sigue a la vista después de tocarlo.
+  // Solo para ofrecerlos: aparece si se pueden activar acá (o al instalar la app en un iPhone), y
+  // sigue a la vista después de tocarlo.
   offer?: boolean;
   browser?: PushBrowser;
 }
@@ -82,6 +83,8 @@ export function PushToggle({ audience = "admin", offer = false, browser = browse
       // Se guarda otra vez por si el servidor la había borrado (vencida o de otra cuenta). Si
       // no se pudo, el servidor no tiene a dónde enviar: no se muestra como activa.
       const saved = await api.savePushSubscription(current);
+      // Es el dispositivo de Caro y entró una clienta: sus avisos no se tocan, salvo que lo pida.
+      if (!saved.ok && saved.error === "device_taken") return show({ kind: "off", publicKey });
       show(
         saved.ok
           ? { kind: "on", publicKey, endpoint: current.endpoint }
@@ -150,7 +153,8 @@ export function PushToggle({ audience = "admin", offer = false, browser = browse
     }
   }
 
-  if (offer && !touched && state.kind !== "off") return null;
+  const installable = state.kind === "message" && state.text === IOS_INSTALL;
+  if (offer && !touched && state.kind !== "off" && !installable) return null;
   if (audience === "client" && state.kind === "message" && !state.useful) return null;
 
   return (

@@ -21,15 +21,16 @@ const PUSH_SERVICES = [
 ];
 
 // La dirección llega de afuera y la API le hace un pedido: solo vale la de un servicio de push
-// conocido. Se mira el host ya interpretado, no el texto: "https://otro.example#.push.apple.com"
-// termina igual, pero va a otro lado.
+// conocido. No alcanza con mirar el host que entiende `URL`: `web-push` la vuelve a leer con
+// `url.parse`, que corta en otros caracteres, y "https://127.0.0.1;.push.apple.com/" iba a
+// 127.0.0.1. Por eso el host solo puede tener letras, números, puntos y guiones, y la dirección
+// tiene que empezar exactamente con él: sin puerto, usuario ni nada que se lea de dos maneras.
 function isPushService(endpoint: string): boolean {
   if (!URL.canParse(endpoint)) return false;
-  const { protocol, hostname, port, username } = new URL(endpoint);
+  const { hostname } = new URL(endpoint);
   return (
-    protocol === "https:" &&
-    port === "" &&
-    username === "" &&
+    /^[a-z0-9.-]+$/.test(hostname) &&
+    endpoint.startsWith(`https://${hostname}/`) &&
     PUSH_SERVICES.some((service) => hostname.endsWith(`.${service}`))
   );
 }
