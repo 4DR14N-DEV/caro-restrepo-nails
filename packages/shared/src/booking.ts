@@ -84,6 +84,8 @@ export interface BookedAppointment {
   services: string[];
   durationMinutes: number;
   totalPriceCop: number;
+  // Enlace para agregarla a Google Calendar.
+  googleCalendarUrl: string;
 }
 
 export interface BookingResult {
@@ -107,6 +109,8 @@ export interface MyAppointment {
   // Si la clienta todavía puede cancelarla o reprogramarla (reglas de `settings`).
   canCancel: boolean;
   canReschedule: boolean;
+  // Enlace para agregarla a Google Calendar; null si ya pasó o se canceló.
+  googleCalendarUrl: string | null;
 }
 
 // Una cita recién cancelada o reprogramada, con el teléfono de Caro para avisarle.

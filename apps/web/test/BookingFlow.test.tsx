@@ -18,6 +18,7 @@ const booked = {
     services: ["Semipermanente manos", "Retiro"],
     durationMinutes: 90,
     totalPriceCop: 55000,
+    googleCalendarUrl: "https://calendar.google.com/calendar/render?action=TEMPLATE&a1",
   },
   caroWhatsapp: "+573007445676",
 };
@@ -107,6 +108,12 @@ describe("BookingFlow", () => {
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ver mis citas" }).getAttribute("href")).toBe(
       "/mis-citas",
+    );
+    expect(
+      screen.getByRole("link", { name: "Agregar a Google Calendar" }).getAttribute("href"),
+    ).toBe(booked.appointment.googleCalendarUrl);
+    expect(screen.getByRole("link", { name: "Otro calendario" }).getAttribute("href")).toBe(
+      "/api/appointments/a1/calendar.ics",
     );
     const whatsapp = screen.getByRole("link", { name: "Avisar a Caro por WhatsApp" });
     expect(whatsapp.getAttribute("href")).toBe(

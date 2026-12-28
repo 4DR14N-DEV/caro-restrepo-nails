@@ -1,6 +1,7 @@
 import { cancelTooLateMessage, type MyAppointment } from "@caro/shared";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { api, formErrorMessage } from "../lib/api";
+import { AddToCalendar } from "./AddToCalendar";
 import type { Change } from "./ChangeDone";
 import { RescheduleFlow } from "./RescheduleFlow";
 
@@ -14,7 +15,8 @@ interface Props {
 
 const button = "h-12 flex-1 rounded-xl border border-line px-4 text-base font-medium text-ink";
 
-// Cancelar (RF08) y reprogramar (RF09) una cita próxima, solo cuando las reglas lo permiten.
+// Cancelar (RF08) y reprogramar (RF09) una cita próxima, solo cuando las reglas lo permiten, y
+// agregarla al calendario.
 export function AppointmentActions({ appointment, onDone, onProblem }: Props) {
   const [mode, setMode] = useState<"idle" | "confirm" | "reschedule">("idle");
   const [submitting, setSubmitting] = useState(false);
@@ -40,12 +42,28 @@ export function AppointmentActions({ appointment, onDone, onProblem }: Props) {
     );
   }
 
+  // La tarjeta sigue siendo la misma después del cambio: el formulario se cierra acá.
+  const moved = useCallback(
+    (change: Change) => {
+      setMode("idle");
+      onDone(change);
+    },
+    [onDone],
+  );
+  const notMoved = useCallback(
+    (message: string) => {
+      setMode("idle");
+      onProblem(message);
+    },
+    [onProblem],
+  );
+
   if (mode === "reschedule") {
     return (
       <RescheduleFlow
         appointment={appointment}
-        onDone={onDone}
-        onProblem={onProblem}
+        onDone={moved}
+        onProblem={notMoved}
         onBack={() => setMode("idle")}
       />
     );
@@ -93,6 +111,7 @@ export function AppointmentActions({ appointment, onDone, onProblem }: Props) {
       {!(canReschedule && canCancel) && (
         <p className="text-sm text-muted">Para cambios, escríbele a Caro.</p>
       )}
+      <AddToCalendar appointment={appointment} compact />
     </div>
   );
 }

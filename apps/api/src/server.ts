@@ -11,6 +11,10 @@ if (!url) {
 
 const { db } = createDatabase(url);
 
-createApp({ db, push: pushServiceFromEnv(process.env) }).listen(port, () => {
+createApp({
+  db,
+  push: pushServiceFromEnv(process.env),
+  address: process.env.SPA_ADDRESS || null,
+}).listen(port, () => {
   console.log(`API escuchando en http://localhost:${port}`);
 });

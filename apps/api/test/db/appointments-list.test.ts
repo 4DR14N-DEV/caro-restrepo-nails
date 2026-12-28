@@ -85,6 +85,7 @@ describe("GET /api/appointments", () => {
         state: "upcoming",
         canCancel: true,
         canReschedule: true,
+        googleCalendarUrl: expect.stringContaining("dates=20261123T140000Z%2F20261123T153000Z"),
       },
       expect.objectContaining({ id: tuesday, date: "2026-11-24", time: "10:00" }),
     ]);

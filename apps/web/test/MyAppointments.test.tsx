@@ -11,6 +11,7 @@ const base = {
   totalPriceCop: 15000,
   canCancel: false,
   canReschedule: false,
+  googleCalendarUrl: null,
 };
 const monday = {
   ...base,
@@ -23,6 +24,7 @@ const monday = {
   state: "upcoming",
   canCancel: true,
   canReschedule: true,
+  googleCalendarUrl: "https://calendar.google.com/calendar/render?monday",
 };
 const list = {
   upcoming: [monday],
@@ -112,6 +114,21 @@ describe("MyAppointments", () => {
     expect(within(history).getAllByRole("listitem")[0]?.textContent).toContain("Pasada");
     // El historial nunca ofrece cambios.
     expect(within(history).queryByRole("button")).toBeNull();
+  });
+
+  it("las próximas se pueden agregar al calendario; las del historial no", async () => {
+    mockApi(signedIn());
+    render(<MyAppointments />);
+
+    const next = within(await screen.findByRole("region", { name: "Próximas" }));
+    expect(next.getByRole("link", { name: "Agregar a Google Calendar" }).getAttribute("href")).toBe(
+      monday.googleCalendarUrl,
+    );
+    expect(next.getByRole("link", { name: "Otro calendario" }).getAttribute("href")).toBe(
+      "/api/appointments/a1/calendar.ics",
+    );
+    const history = within(screen.getByRole("region", { name: "Historial" }));
+    expect(history.queryByRole("link")).toBeNull();
   });
 
   it("sin citas lo dice e invita a reservar", async () => {
@@ -211,7 +228,13 @@ describe("MyAppointments: qué se puede cambiar", () => {
       ],
       "POST /api/appointments/a1/cancel": () =>
         json(200, {
-          appointment: { ...monday, state: "cancelled", canCancel: false, canReschedule: false },
+          appointment: {
+            ...monday,
+            state: "cancelled",
+            canCancel: false,
+            canReschedule: false,
+            googleCalendarUrl: null,
+          },
           caroWhatsapp: "+573007445676",
         }),
     });
@@ -222,6 +245,9 @@ describe("MyAppointments: qué se puede cambiar", () => {
 
     const done = await screen.findByRole("status");
     expect(done.textContent).toContain("Tu cita quedó cancelada.");
+    // El evento del calendario no se borra solo.
+    expect(done.textContent).toContain("Si la agregaste a tu calendario, bórrala de ahí.");
+    expect(within(done).queryByRole("link", { name: "Agregar a Google Calendar" })).toBeNull();
     expect(
       within(done).getByRole("link", { name: "Avisar a Caro por WhatsApp" }).getAttribute("href"),
     ).toBe(
@@ -251,7 +277,12 @@ describe("MyAppointments: qué se puede cambiar", () => {
   });
 
   it("reprogramar: día → hora → confirmar, y ofrece avisar a Caro", async () => {
-    const moved = { ...monday, date: "2026-11-24", time: "15:00" };
+    const moved = {
+      ...monday,
+      date: "2026-11-24",
+      time: "15:00",
+      googleCalendarUrl: "https://calendar.google.com/calendar/render?tuesday",
+    };
     const fetchMock = mockApi({
       ...signedIn(),
       "GET /api/booking/days": () => json(200, { days: ["2026-11-23", "2026-11-24"] }),
@@ -276,6 +307,13 @@ describe("MyAppointments: qué se puede cambiar", () => {
     expect(done.textContent).toContain(
       "Tu cita quedó para el martes 24 de noviembre a las 3:00 p. m.",
     );
+    // El evento viejo no se mueve solo: se avisa y se ofrece el nuevo.
+    expect(done.textContent).toContain(
+      "Si ya la tenías en tu calendario, borra la anterior: no se mueve sola.",
+    );
+    expect(
+      within(done).getByRole("link", { name: "Agregar a Google Calendar" }).getAttribute("href"),
+    ).toBe(moved.googleCalendarUrl);
     expect(
       within(done).getByRole("link", { name: "Avisar a Caro por WhatsApp" }).getAttribute("href"),
     ).toBe(
@@ -284,6 +322,48 @@ describe("MyAppointments: qué se puede cambiar", () => {
           "Hola Caro, soy Ana María. Moví mi cita de Retiro y Semipermanente manos del lunes 23 de noviembre a las 9:00 a. m. al martes 24 de noviembre a las 3:00 p. m.",
         ),
     );
+  });
+
+  it("después de reprogramar se cierra el formulario y vuelven los botones", async () => {
+    const moved = { ...monday, date: "2026-11-24", time: "15:00" };
+    mockApi({
+      "GET /api/auth/me": () => json(200, { user: ana }),
+      "GET /api/appointments": [
+        () => json(200, list),
+        () => json(200, { ...list, upcoming: [moved] }),
+      ],
+      "GET /api/booking/days": () => json(200, { days: ["2026-11-24"] }),
+      "GET /api/appointments/a1/times": () => json(200, { times: ["15:00"] }),
+      "PATCH /api/appointments/a1": () => json(200, { appointment: moved, caroWhatsapp: null }),
+    });
+    render(<MyAppointments />);
+
+    await userEvent.click(within(await card()).getByRole("button", { name: "Reprogramar" }));
+    await userEvent.click(await screen.findByRole("button", { name: "mar 24 nov" }));
+    await userEvent.click(await screen.findByRole("button", { name: "3:00 p. m." }));
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar cambio" }));
+
+    const done = await screen.findByRole("status");
+    expect(done.textContent).not.toContain("..");
+    expect(within(await card()).getByRole("button", { name: "Reprogramar" })).toBeTruthy();
+    expect(screen.queryByText("Elige el día nuevo")).toBeNull();
+  });
+
+  it("si ya no se puede reprogramar, lo avisa y cierra el formulario", async () => {
+    const message = "Ya no se puede reprogramar esta cita. Escríbele a Caro por WhatsApp.";
+    mockApi({
+      ...signedIn(),
+      "GET /api/booking/days": () => json(200, { days: ["2026-11-24"] }),
+      "GET /api/appointments/a1/times": () =>
+        json(409, { error: "reschedule_too_late", fields: { form: message } }),
+    });
+    render(<MyAppointments />);
+
+    await userEvent.click(within(await card()).getByRole("button", { name: "Reprogramar" }));
+    await userEvent.click(await screen.findByRole("button", { name: "mar 24 nov" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(message);
+    expect(screen.queryByText("Elige el día nuevo")).toBeNull();
   });
 
   it("si la hora nueva ya no está, lo avisa y recarga las horas", async () => {

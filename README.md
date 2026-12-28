@@ -175,6 +175,10 @@ si la cuenta no es de Caro.
 | `VAPID_PUBLIC_KEY`  | De `pnpm --filter @caro/api push:keys`                                                    |
 | `VAPID_PRIVATE_KEY` | De `pnpm --filter @caro/api push:keys` (marcala como secreta)                             |
 | `VAPID_SUBJECT`     | `mailto:` seguido de un correo de contacto, sin espacios                                  |
+| `SPA_ADDRESS`       | Dirección del spa, para el evento de calendario de cada cita                              |
+
+`SPA_ADDRESS` va solo en Netlify: el repositorio es público y la dirección la ve únicamente quien
+tiene una cita. Sin ella, el evento se crea igual, sin lugar.
 
 Sin las tres VAPID no se envían avisos. Si se cambian las claves, Caro vuelve a activar los
 avisos en cada dispositivo. Las migraciones y los comandos (`db:migrate`, `db:seed`,

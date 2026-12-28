@@ -21,5 +21,10 @@ const clientIp = (req: { get(name: string): string | undefined }) =>
   req.get("x-nf-client-connection-ip") || undefined;
 
 export const handler = serverless(
-  createApp({ db, clientIp, push: pushServiceFromEnv(process.env) }),
+  createApp({
+    db,
+    clientIp,
+    push: pushServiceFromEnv(process.env),
+    address: process.env.SPA_ADDRESS || null,
+  }),
 );
