@@ -16,6 +16,8 @@ interface Props {
   preload?: string[];
   // true: una franja de seda detrás del encabezado.
   silk?: boolean;
+  // false en el panel de Caro, que tiene su menú.
+  header?: boolean;
   // false si la página trae su propio pie (la portada) o no lleva.
   footer?: boolean;
   // true si en el computador la página va a dos columnas: el encabezado acompaña su ancho.
@@ -29,6 +31,7 @@ const {
   description,
   brand = true,
   silk = false,
+  header = true,
   footer = true,
   preload = [],
   wide = false,
@@ -78,7 +81,7 @@ const {
   </head>
   <body class="min-h-dvh bg-canvas font-sans leading-normal text-ink antialiased">
     {silk && <div class="silk silk-band" aria-hidden="true" />}
-    <SiteHeader brand={brand} wide={wide} />
+    {header && <SiteHeader brand={brand} wide={wide} />}
     <slot />
     {footer && <SiteFooter bottomBar={bottomBar} />}
     <script>

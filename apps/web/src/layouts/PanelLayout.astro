@@ -1,0 +1,24 @@
+---
+import PanelNav, { type PanelSection } from "../components/PanelNav.astro";
+import BaseLayout from "./BaseLayout.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  active: PanelSection;
+  preload?: string[];
+}
+
+const { title, description, active, preload = [] } = Astro.props;
+---
+
+<!-- Las páginas del panel de Caro: el menú y, al lado o encima, la página. -->
+<BaseLayout title={title} description={description} preload={preload} header={false} footer={false}>
+  <slot name="head" slot="head" />
+  <div class="md:grid md:grid-cols-[5.75rem_minmax(0,1fr)] lg:grid-cols-[13.5rem_minmax(0,1fr)]">
+    <PanelNav active={active} />
+    <main class="min-w-0 pb-30 md:pb-10">
+      <slot />
+    </main>
+  </div>
+</BaseLayout>

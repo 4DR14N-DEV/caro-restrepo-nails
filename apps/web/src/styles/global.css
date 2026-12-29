@@ -450,6 +450,15 @@
   }
 }
 
+/* Un descanso o una franja bloqueada, en la agenda. */
+.stripes {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--surface-alt) 0 8px,
+    color-mix(in srgb, var(--surface-alt) 45%, var(--canvas)) 8px 16px
+  );
+}
+
 /* La uña grande de la próxima cita, recostada en el borde de la tarjeta. */
 .nail-large {
   position: absolute;
@@ -489,9 +498,11 @@ html:has(.sheet[open]) {
 }
 
 /* El colibrí quieto, para lo que no es la portada: el dibujo con las alas sueltas pesa el triple. */
-.bird-image {
-  display: block;
-  background: var(--bird) center / contain no-repeat;
+@layer components {
+  .bird-image {
+    display: block;
+    background: var(--bird) center / contain no-repeat;
+  }
 }
 
 /* Con una sesión en este dispositivo (lib/session.ts), lo de quien no tiene cuenta no llega a

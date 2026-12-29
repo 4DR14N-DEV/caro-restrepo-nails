@@ -50,28 +50,28 @@ export function AppointmentTimes({ options, current, selected, onSelect }: Props
     { label: "Hora actual", title: "Hora actual", times: keepsOwn ? [current] : [] },
     {
       label: "Horas de la mañana",
-      title: "Mañana",
+      title: "En la mañana",
       times: times.filter((time) => time < "12:00" && visible(time)),
     },
     {
       label: "Horas de la tarde",
-      title: "Tarde",
+      title: "En la tarde",
       times: times.filter((time) => time >= "12:00" && visible(time)),
     },
   ].filter((group) => group.times.length > 0);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       {closesAt === null ? (
-        <p className="text-sm text-muted">Ese día no atiendes. Elige otro.</p>
+        <p className="text-muted">Ese día no atiendes. Elige otro.</p>
       ) : (
         times.length + late.length === 0 && (
-          <p className="text-sm text-muted">No quedan horas libres ese día. Prueba con otro.</p>
+          <p className="text-muted">No quedan horas libres ese día. Prueba con otro.</p>
         )
       )}
       {groups.map((group) => (
         <div key={group.label} className="flex flex-col gap-2">
-          <p className="text-sm text-muted">{group.title}</p>
+          <p>{group.title}</p>
           <ChoiceGrid
             label={group.label}
             options={group.times.map(toOption)}
@@ -82,10 +82,9 @@ export function AppointmentTimes({ options, current, selected, onSelect }: Props
       ))}
       {closesAt !== null && lateVisible.length > 0 && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted">
-            Terminan después del cierre: ese día cierras {atTime(closesAt)}
-          </p>
+          <p>Terminan después del cierre: ese día cierras {atTime(closesAt)}</p>
           <ChoiceGrid
+            dashed
             label="Horas que terminan después del cierre"
             options={lateVisible.map(({ time }) => toOption(time))}
             selected={selected?.time}
@@ -94,18 +93,12 @@ export function AppointmentTimes({ options, current, selected, onSelect }: Props
         </div>
       )}
       {hidden && (
-        <button
-          type="button"
-          onClick={() => setShowAll(true)}
-          className="h-11 self-start rounded-xl px-2 text-sm font-medium text-accent underline"
-        >
+        <button type="button" onClick={() => setShowAll(true)} className="btn-text self-start">
           Más horas
         </button>
       )}
       {selected?.until && closesAt !== null && (
-        <p className="rounded-xl bg-surface-alt p-3 text-sm">
-          {needsExtensionMessage(selected.until, closesAt)}
-        </p>
+        <p className="text-muted">{needsExtensionMessage(selected.until, closesAt)}</p>
       )}
     </div>
   );

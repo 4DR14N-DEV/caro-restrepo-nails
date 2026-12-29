@@ -1,6 +1,7 @@
 import {
   describeException,
   EARLIEST_OPENING,
+  formatDay,
   formatTime,
   LATEST_CLOSING,
   pastDayMessage,
@@ -9,6 +10,7 @@ import {
 } from "@caro/shared";
 import { useState, type SubmitEvent } from "react";
 import { api, formErrorMessage, type ApiResult } from "../lib/api";
+import { Sheet } from "./Sheet";
 
 type Kind = ExceptionRequest["kind"];
 
@@ -40,18 +42,17 @@ function problemOf(result: Extract<ApiResult<unknown>, { ok: false }>): string {
   return result.fields?.form ?? Object.values(result.fields ?? {})[0] ?? formErrorMessage(result);
 }
 
-const select = "h-11 rounded-xl border border-line px-3 text-base text-ink bg-surface";
-
 interface Props {
   date: string;
   today: string;
   exceptions: AgendaException[];
   // Después de agregar o quitar algo: la agenda se vuelve a cargar.
   onChanged: () => void;
+  onClose: () => void;
 }
 
 // El horario de un día (RF13, RF14): lo cargado y el formulario para agregar más.
-export function DaySchedule({ date, today, exceptions, onChanged }: Props) {
+export function DaySchedule({ date, today, exceptions, onChanged, onClose }: Props) {
   const [kind, setKind] = useState<Kind>("break");
   const [from, setFrom] = useState("13:00");
   const [to, setTo] = useState("14:00");
@@ -99,30 +100,36 @@ export function DaySchedule({ date, today, exceptions, onChanged }: Props) {
     onChanged();
   }
 
+  const label = "flex flex-col gap-1.5";
   return (
-    <section
-      aria-labelledby="horario-del-dia"
-      className="flex flex-col gap-3 rounded-xl border border-line p-4"
+    <Sheet
+      title="Horario del día"
+      onClose={onClose}
+      footer={
+        !past && (
+          <button type="submit" form="horario-del-dia" disabled={busy} className="btn w-full">
+            {busy ? "Guardando…" : "Guardar"}
+          </button>
+        )
+      }
     >
-      <h3 id="horario-del-dia" className="font-medium">
-        Horario del día
-      </h3>
+      <p className="mb-4 text-muted first-letter:uppercase">{formatDay(date)}</p>
       {exceptions.length === 0 ? (
-        <p className="text-sm text-muted">Sin bloqueos ni cambios de horario.</p>
+        <p>Sin bloqueos ni cambios de horario.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="border-b border-line">
           {exceptions.map((exception) => (
-            <li key={exception.id} className="flex items-center justify-between gap-3 text-sm">
+            <li key={exception.id} className="list-row min-h-14 justify-between">
               <span>
                 {describeException(exception)}
-                {exception.reason && ` · ${exception.reason}`}
+                {exception.reason && `, ${exception.reason}`}
               </span>
               {!past && (
                 <button
                   type="button"
                   disabled={removing === exception.id}
                   onClick={() => void remove(exception.id)}
-                  className="h-11 rounded-xl border border-line px-4 text-sm text-ink"
+                  className="btn-text"
                 >
                   Quitar
                 </button>
@@ -132,25 +139,26 @@ export function DaySchedule({ date, today, exceptions, onChanged }: Props) {
         </ul>
       )}
       {problem && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="mt-4 text-danger">
           {problem}
         </p>
       )}
 
       {past ? (
-        <p className="text-sm text-muted">{pastDayMessage}</p>
+        <p className="mt-4 text-muted">{pastDayMessage}</p>
       ) : (
         <form
+          id="horario-del-dia"
           onSubmit={(event) => void save(event)}
-          className="flex flex-col gap-3 border-t border-line-soft pt-3"
+          className="mt-6 flex flex-col gap-4"
         >
-          <p className="text-sm font-medium">Agregar</p>
-          <label className="flex flex-col gap-1 text-sm">
+          <h3 className="text-2xl">Agregar</h3>
+          <label className={label}>
             Qué
             <select
               value={kind}
               onChange={(event) => chooseKind(event.target.value as Kind)}
-              className={select}
+              className="field"
             >
               {KINDS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -159,52 +167,51 @@ export function DaySchedule({ date, today, exceptions, onChanged }: Props) {
               ))}
             </select>
           </label>
-          {asksFrom && (
-            <label className="flex flex-col gap-1 text-sm">
-              Desde
-              <select
-                value={from}
-                onChange={(event) => setFrom(event.target.value)}
-                className={select}
-              >
-                {(kind === "extra_open" ? FROM_OPENING : ALL_DAY).map((hour) => (
-                  <option key={hour} value={hour}>
-                    {formatTime(hour)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {asksUntil && (
-            <label className="flex flex-col gap-1 text-sm">
-              Hasta
-              <select value={to} onChange={(event) => setTo(event.target.value)} className={select}>
-                {(kind === "late_close" ? UNTIL_CLOSING : ALL_DAY).map((hour) => (
-                  <option key={hour} value={hour}>
-                    {formatTime(hour)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label className="flex flex-col gap-1 text-sm">
+          <div className="grid auto-cols-fr grid-flow-col gap-3 empty:hidden">
+            {asksFrom && (
+              <label className={label}>
+                Desde
+                <select
+                  value={from}
+                  onChange={(event) => setFrom(event.target.value)}
+                  className="field"
+                >
+                  {(kind === "extra_open" ? FROM_OPENING : ALL_DAY).map((hour) => (
+                    <option key={hour} value={hour}>
+                      {formatTime(hour)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {asksUntil && (
+              <label className={label}>
+                Hasta
+                <select
+                  value={to}
+                  onChange={(event) => setTo(event.target.value)}
+                  className="field"
+                >
+                  {(kind === "late_close" ? UNTIL_CLOSING : ALL_DAY).map((hour) => (
+                    <option key={hour} value={hour}>
+                      {formatTime(hour)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          <label className={label}>
             Motivo (opcional)
             <input
               value={reason}
               maxLength={100}
               onChange={(event) => setReason(event.target.value)}
-              className="h-11 rounded-xl border border-line px-3 text-base text-ink bg-surface"
+              className="field"
             />
           </label>
-          <button
-            type="submit"
-            disabled={busy}
-            className="h-11 rounded-xl bg-primary hover:bg-primary-hover px-4 text-sm font-medium text-on-primary disabled:opacity-60"
-          >
-            {busy ? "Guardando…" : "Guardar"}
-          </button>
         </form>
       )}
-    </section>
+    </Sheet>
   );
 }

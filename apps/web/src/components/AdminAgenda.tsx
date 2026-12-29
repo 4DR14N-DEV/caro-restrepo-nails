@@ -4,24 +4,40 @@ import {
   adminCancelMessage,
   adminMovedMessage,
   bogotaDate,
-  describeException,
+  dateParts,
   formatDay,
+  formatDuration,
   formatMonth,
   formatTime,
   isCalendarDate,
   monthGrid,
+  mondayOf,
   shiftMonth,
   weekDays,
   whatsappLink,
   type AgendaAppointment,
   type AgendaException,
   type MarkedStatus,
+  type ScheduleSettings,
 } from "@caro/shared";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, formErrorMessage } from "../lib/api";
-import { AgendaCard } from "./AgendaCard";
-import { AppointmentForm } from "./AppointmentForm";
+import { planDay, toTime, type DayPlan } from "../lib/day-plan";
+import { useMediaQuery } from "../lib/use-media-query";
+import { AppointmentForm, type FormClient } from "./AppointmentForm";
+import { AppointmentSheet } from "./AppointmentSheet";
+import { BirdScreen } from "./BirdScreen";
+import { DayProgress } from "./DayProgress";
 import { DaySchedule } from "./DaySchedule";
+import { DayTimeline } from "./DayTimeline";
+import { Icon } from "./Icon";
+import { Loading } from "./Loading";
+import { LoadProblem } from "./LoadProblem";
+import { MonthView } from "./MonthView";
+import { NextClient } from "./NextClient";
+import { PanelGate } from "./PanelGate";
+import { WeekGlance, WeekGrid } from "./WeekView";
+import { WeekStrip } from "./WeekStrip";
 
 type View = "day" | "week" | "month";
 
@@ -29,10 +45,13 @@ type Load =
   | { state: "loading" }
   | { state: "signed-out" }
   | { state: "forbidden" }
-  | { state: "error"; message: string }
-  | { state: "ready"; appointments: AgendaAppointment[]; exceptions: AgendaException[] };
-
-const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/admin/agenda")}`;
+  | { state: "error"; error: string }
+  | {
+      state: "ready";
+      appointments: AgendaAppointment[];
+      exceptions: AgendaException[];
+      settings: ScheduleSettings;
+    };
 
 const VIEWS: { value: View; label: string }[] = [
   { value: "day", label: "Día" },
@@ -40,46 +59,53 @@ const VIEWS: { value: View; label: string }[] = [
   { value: "month", label: "Mes" },
 ];
 
-const STEP_LABELS: Record<View, [string, string]> = {
-  day: ["Día anterior", "Día siguiente"],
-  week: ["Semana anterior", "Semana siguiente"],
-  month: ["Mes anterior", "Mes siguiente"],
-};
-
-// Las fechas que pide cada vista: el día, la semana de lunes a sábado o el mes en semanas completas.
+// Las fechas que pide cada vista: la semana entera, también para el día (así se cambia de día sin
+// esperar), o el mes en semanas completas.
 function rangeOf(view: View, anchor: string): { from: string; to: string } {
-  if (view === "day") return { from: anchor, to: anchor };
-  if (view === "week") {
-    const days = weekDays(anchor);
-    return { from: days[0] ?? anchor, to: days.at(-1) ?? anchor };
+  if (view === "month") {
+    const { first, last } = monthGrid(anchor);
+    return { from: first, to: last };
   }
-  const { first, last } = monthGrid(anchor);
-  return { from: first, to: last };
+  const monday = mondayOf(anchor);
+  return { from: monday, to: addDays(monday, 6) };
 }
 
-function step(view: View, anchor: string, direction: 1 | -1): string {
-  if (view === "day") return addDays(anchor, direction);
-  if (view === "week") return addDays(anchor, 7 * direction);
-  return shiftMonth(anchor, direction);
-}
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-const button = "h-11 rounded-xl border border-line px-3 text-sm font-medium text-ink";
+// "28 dic a 2 ene" y, con lugar, "28 de diciembre a 2 de enero". Si no cambia el mes, va una vez.
+function weekTitle(anchor: string, wide: boolean): string {
+  const days = weekDays(anchor);
+  const [first, last] = [dateParts(days[0] ?? anchor), dateParts(days.at(-1) ?? anchor)];
+  const name = ({ day, month }: typeof first) =>
+    wide ? `${day} de ${month}` : `${day} ${month.slice(0, 3)}`;
+  return `${first.month === last.month ? first.day : name(first)} a ${name(last)}`;
+}
 
 interface Props {
-  // Hoy en Bogotá. Se puede fijar para los tests.
-  today?: string;
+  // Se puede fijar para los tests.
+  clock?: () => Date;
 }
 
 // Día que pide la dirección (?dia=2026-11-30): así abren la agenda los avisos push (RF18).
-// Al compilar la página no hay dirección: se usa hoy.
 function requestedDay(): string | undefined {
-  if (typeof window === "undefined") return undefined;
   const day = new URLSearchParams(window.location.search).get("dia");
   return day && isCalendarDate(day) ? day : undefined;
 }
 
-// Agenda de Caro (RF10): día, semana y mes, con marcar estado (RF12) y recordatorios (RF19).
-export function AdminAgenda({ today = bogotaDate(new Date()) }: Props) {
+// Lo que se está haciendo, en una hoja: agendar (quizás en un hueco o para una clienta), editar una
+// cita, mirarla, o cambiar el horario de un día.
+type Doing =
+  | { what: "new"; date: string; time?: string; client?: FormClient }
+  | { what: "edit" | "open"; appointment: AgendaAppointment }
+  | { what: "schedule"; date: string };
+
+const realClock = () => new Date();
+
+// Agenda de Caro (RF10): el día como una línea de tiempo, la semana y el mes, con agendar (RF11),
+// marcar estado (RF12), el horario de cada día (RF13, RF14) y recordatorios (RF19).
+export function AdminAgenda({ clock = realClock }: Props) {
+  const [now, setNow] = useState(clock);
+  const today = bogotaDate(now);
   const [view, setView] = useState<View>("day");
   const [anchor, setAnchor] = useState(() => requestedDay() ?? today);
   const [withCancelled, setWithCancelled] = useState(false);
@@ -88,43 +114,76 @@ export function AdminAgenda({ today = bogotaDate(new Date()) }: Props) {
   const [reload, setReload] = useState(0);
   const [notice, setNotice] = useState<string>();
   const [cancelled, setCancelled] = useState<AgendaAppointment>();
-  // La cita que se está creando ("new") o editando.
-  const [formFor, setFormFor] = useState<"new" | AgendaAppointment>();
+  const [doing, setDoing] = useState<Doing>();
   // Lo último que Caro guardó desde el formulario, con el mensaje para avisarle a la clienta.
   const [saved, setSaved] = useState<{ appointment: AgendaAppointment; message: string }>();
+  const wide = useMediaQuery("(min-width: 48rem)");
+  const roomy = useMediaQuery("(min-width: 64rem)");
+
+  // La hora de ahora corre sola: la raya del día, los huecos y cuánto falta para la próxima.
+  useEffect(() => {
+    const timer = setInterval(() => setNow(clock()), 30_000);
+    return () => clearInterval(timer);
+  }, [clock]);
 
   const { from, to } = rangeOf(view, anchor);
 
   useEffect(() => {
     let current = true;
-    void api.agenda(from, to, withCancelled).then((result) => {
-      if (!current) return;
-      if (result.ok) {
-        return setLoad({
-          state: "ready",
-          appointments: result.data.appointments,
-          exceptions: result.data.exceptions ?? [],
-        });
-      }
-      if (result.status === 401) return setLoad({ state: "signed-out" });
-      if (result.status === 403) return setLoad({ state: "forbidden" });
-      setLoad({ state: "error", message: formErrorMessage(result) });
-    });
+    void Promise.all([api.agenda(from, to, withCancelled), api.schedule()]).then(
+      ([agenda, schedule]) => {
+        if (!current) return;
+        const failed = !agenda.ok ? agenda : !schedule.ok ? schedule : undefined;
+        if (failed?.status === 401) return setLoad({ state: "signed-out" });
+        if (failed?.status === 403) return setLoad({ state: "forbidden" });
+        if (failed) return setLoad({ state: "error", error: failed.error });
+        if (agenda.ok && schedule.ok) {
+          const { appointments, exceptions } = agenda.data;
+          setLoad({ state: "ready", appointments, exceptions, settings: schedule.data });
+        }
+      },
+    );
     return () => {
       current = false;
     };
   }, [from, to, withCancelled, reload]);
 
-  // Ir a otra fecha o vista limpia los avisos. Solo muestra "Cargando…" si cambian las fechas:
-  // si son las mismas (por ejemplo, "Hoy" estando en hoy), no se vuelve a pedir nada y la
-  // agenda quedaría cargando para siempre.
+  // "Nueva cita", el botón del menú: acá abre la hoja sin recargar. Desde otra página del panel se
+  // llega con ?nueva=1 y, desde la ficha de una clienta, con ?clienta=id.
+  useEffect(() => {
+    const day = anchor < today ? today : anchor;
+    const open = (event: MouseEvent) => {
+      if (!(event.target as Element).closest?.("[data-new-appointment]")) return;
+      event.preventDefault();
+      setDoing({ what: "new", date: day });
+    };
+    document.addEventListener("click", open);
+    return () => document.removeEventListener("click", open);
+  }, [anchor, today]);
+
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const id = query.get("clienta");
+    if (!id && !query.has("nueva")) return;
+    // Se usa una sola vez: al recargar no se vuelve a abrir.
+    window.history.replaceState(null, "", window.location.pathname);
+    const date = bogotaDate(clock());
+    if (!id) return setDoing({ what: "new", date });
+    void api.adminClients().then((result) => {
+      const client = result.ok ? result.data.clients.find((row) => row.id === id) : undefined;
+      setDoing({ what: "new", date, ...(client ? { client } : {}) });
+    });
+  }, [clock]);
+
+  // Ir a otra fecha o vista limpia los avisos. Solo muestra "Cargando…" si cambian las fechas que
+  // se piden: si son las mismas, no se vuelve a pedir nada y la agenda quedaría cargando siempre.
   function go(nextView: View, nextAnchor: string) {
     const next = rangeOf(nextView, nextAnchor);
     if (next.from !== from || next.to !== to) setLoad({ state: "loading" });
     setNotice(undefined);
     setCancelled(undefined);
     setSaved(undefined);
-    setFormFor(undefined);
+    setDoing(undefined);
     setView(nextView);
     setAnchor(nextAnchor);
   }
@@ -135,6 +194,11 @@ export function AdminAgenda({ today = bogotaDate(new Date()) }: Props) {
       if (result.ok) {
         const updated = result.data.appointment;
         setNotice(undefined);
+        setSaved(undefined);
+        // Marcada, la hoja sigue abierta con el estado nuevo; cancelada, se cierra.
+        setDoing(
+          updated.status === "cancelled" ? undefined : { what: "open", appointment: updated },
+        );
         setCancelled(updated.status === "cancelled" ? updated : undefined);
         setLoad((previous) =>
           previous.state === "ready"
@@ -151,356 +215,414 @@ export function AdminAgenda({ today = bogotaDate(new Date()) }: Props) {
       }
       if (result.status === 401) return setLoad({ state: "signed-out" });
       setCancelled(undefined);
+      setDoing(undefined);
       setNotice(result.fields?.form ?? formErrorMessage(result));
       setReload((count) => count + 1);
     },
     [withCancelled],
   );
 
-  if (load.state === "signed-out") {
-    return (
-      <div className="flex flex-col items-start gap-3">
-        <p>Ingresa con la cuenta de Caro para ver la agenda.</p>
-        <a
-          href={LOGIN_URL}
-          className="flex h-12 items-center justify-center rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary"
-        >
-          Ingresar
-        </a>
-      </div>
-    );
-  }
-  if (load.state === "forbidden") return <p>Esta página es solo para Caro.</p>;
+  if (load.state === "signed-out") return <PanelGate next="/admin/agenda" />;
+  if (load.state === "forbidden") return <PanelGate />;
 
-  const [previousLabel, nextLabel] = STEP_LABELS[view];
+  const step = (direction: 1 | -1) =>
+    go(view, view === "month" ? shiftMonth(anchor, direction) : addDays(anchor, 7 * direction));
+  const title =
+    view === "day"
+      ? anchor === today
+        ? `Hoy, ${dateParts(anchor).weekday} ${dateParts(anchor).day}`
+        : capital(formatDay(anchor))
+      : view === "week"
+        ? weekTitle(anchor, roomy)
+        : capital(formatMonth(anchor));
+  const arrow = "flex size-11 items-center justify-center rounded-full hover:bg-surface-alt";
+  const unit = view === "month" ? "Mes" : "Semana";
+
+  // Las citas y el horario de cada día, listos para dibujar.
+  const planOf = (date: string): DayPlan | undefined =>
+    load.state === "ready" ? planDay(date, load, now) : undefined;
+  const todayPlan = from <= today && today <= to ? planOf(today) : undefined;
+  const openOne = (appointment: AgendaAppointment) => setDoing({ what: "open", appointment });
+  const fill = (date: string, time?: string) =>
+    setDoing({ what: "new", date, ...(time ? { time } : {}) });
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* En tablet, la vista y la navegación comparten una fila. */}
-      <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-        <div className="flex gap-2 md:w-80">
+    <div className="mx-auto max-w-md px-4 pt-4 md:max-w-none md:px-5.5 md:pt-6">
+      <header className="mb-4.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+        <div className="flex min-h-11 flex-1 items-center gap-1">
+          <h1 className="flex-1 text-4xl text-balance md:flex-none">{title}</h1>
+          {anchor !== today && (
+            <button type="button" onClick={() => go(view, today)} className="btn-text mx-1.5">
+              Hoy
+            </button>
+          )}
+          {view === "day" ? (
+            <a
+              href="/mi-cuenta"
+              aria-label="Mi cuenta"
+              className="flex size-11 items-center justify-center rounded-full bg-surface-alt font-semibold md:hidden"
+            >
+              C
+            </a>
+          ) : (
+            <span className="-mr-2.5 flex md:mr-0">
+              <button
+                type="button"
+                aria-label={`${unit} anterior`}
+                onClick={() => step(-1)}
+                className={arrow}
+              >
+                <Icon name="previous" />
+              </button>
+              <button
+                type="button"
+                aria-label={`${unit} siguiente`}
+                onClick={() => step(1)}
+                className={arrow}
+              >
+                <Icon name="next" />
+              </button>
+            </span>
+          )}
+        </div>
+        <div
+          role="group"
+          aria-label="Vista"
+          className="flex w-full rounded-lg bg-surface-alt p-1 md:w-auto"
+        >
           {VIEWS.map((option) => (
             <button
               key={option.value}
               type="button"
               aria-pressed={view === option.value}
               onClick={() => go(option.value, anchor)}
-              className={`${button} flex-1 ${view === option.value ? "border-primary bg-primary text-on-primary" : ""}`}
+              className={`min-h-11 flex-1 rounded-sm px-4 ${
+                view === option.value ? "bg-surface font-semibold" : "hover:bg-surface/50"
+              }`}
             >
               {option.label}
             </button>
           ))}
         </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <button type="button" onClick={() => go(view, step(view, anchor, -1))} className={button}>
-            {previousLabel}
-          </button>
-          <button type="button" onClick={() => go(view, today)} className={button}>
-            Hoy
-          </button>
-          <button type="button" onClick={() => go(view, step(view, anchor, 1))} className={button}>
-            {nextLabel}
-          </button>
-        </div>
-      </div>
-
-      <label className="flex items-center gap-3">
-        <input
-          type="checkbox"
-          checked={withCancelled}
-          onChange={(event) => {
-            setLoad({ state: "loading" });
-            setWithCancelled(event.target.checked);
-          }}
-          className="size-6 shrink-0"
-        />
-        Mostrar canceladas
-      </label>
+      </header>
 
       {saved && (
-        <div role="status" className="flex flex-col gap-3 rounded-xl border border-line p-4">
-          <p className="font-medium">Cita guardada.</p>
-          {saved.appointment.client.phone && (
-            <a
-              href={whatsappLink(saved.appointment.client.phone, saved.message)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-12 items-center justify-center rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary"
-            >
-              Avisar a {saved.appointment.client.name} por WhatsApp
-            </a>
-          )}
-        </div>
+        <Done
+          text="Cita guardada."
+          appointment={saved.appointment}
+          message={saved.message}
+          onClose={() => setSaved(undefined)}
+        />
       )}
       {cancelled && (
-        <div role="status" className="flex flex-col gap-3 rounded-xl border border-line p-4">
-          <p className="font-medium">Cita cancelada.</p>
-          {cancelled.client.phone && (
-            <a
-              href={whatsappLink(
-                cancelled.client.phone,
-                adminCancelMessage({ clientName: cancelled.client.name, ...cancelled }),
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-12 items-center justify-center rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary"
-            >
-              Avisar a {cancelled.client.name} por WhatsApp
-            </a>
-          )}
-        </div>
+        <Done
+          text="Cita cancelada."
+          appointment={cancelled}
+          message={adminCancelMessage({ clientName: cancelled.client.name, ...cancelled })}
+          onClose={() => setCancelled(undefined)}
+        />
       )}
       {notice && (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="mb-4 text-danger">
           {notice}
         </p>
       )}
 
-      {load.state === "loading" && <p className="text-muted">Cargando la agenda…</p>}
-      {load.state === "error" && (
-        <div className="flex flex-col items-start gap-3">
-          <p role="alert" className="text-danger">
-            {load.message}
-          </p>
-          <button type="button" onClick={() => setReload((count) => count + 1)} className={button}>
-            Reintentar
-          </button>
+      {view === "day" && (
+        <div className="mb-4 md:max-w-md">
+          <WeekStrip
+            selected={anchor}
+            onSelect={(date) => go("day", date)}
+            about={(date) => {
+              const plan = planOf(date);
+              return { closed: Boolean(plan?.closed), load: plan?.load ?? 0 };
+            }}
+          />
         </div>
+      )}
+      {load.state === "loading" && <Loading label="Cargando la agenda" />}
+      {load.state === "error" && (
+        <LoadProblem
+          what="la agenda"
+          comfort="Tus citas siguen guardadas."
+          error={load.error}
+          onRetry={() => {
+            setLoad({ state: "loading" });
+            setReload((count) => count + 1);
+          }}
+        />
       )}
       {load.state === "ready" && view === "day" && (
         <DayView
-          date={anchor}
-          today={today}
-          appointments={load.appointments}
-          exceptions={load.exceptions}
-          onMark={mark}
-          onScheduleChanged={() => setReload((count) => count + 1)}
-          form={
-            formFor && (
-              <AppointmentForm
-                date={anchor}
-                today={today}
-                appointment={formFor === "new" ? undefined : formFor}
-                onCancel={() => setFormFor(undefined)}
-                onSaved={(appointment) => {
-                  const before = formFor === "new" ? undefined : formFor;
-                  // Mover la misma cita de la misma clienta avisa el cambio; crear,
-                  // reasignar o cambiar solo los servicios avisa la cita agendada.
-                  const moved =
-                    before &&
-                    before.client.id === appointment.client.id &&
-                    (before.date !== appointment.date || before.time !== appointment.time);
-                  const input = { clientName: appointment.client.name, ...appointment };
-                  setSaved({
-                    appointment,
-                    message: moved ? adminMovedMessage(input) : adminBookedMessage(input),
-                  });
-                  setCancelled(undefined);
-                  setNotice(undefined);
-                  setFormFor(undefined);
-                  setReload((count) => count + 1);
-                }}
-              />
-            )
-          }
-          onNew={anchor >= today ? () => setFormFor("new") : undefined}
-          onEdit={(appointment) => setFormFor(appointment)}
+          plan={planDay(anchor, load, now)}
+          cancelled={load.appointments.filter(
+            ({ date, status }) => date === anchor && status === "cancelled",
+          )}
+          withCancelled={withCancelled}
+          onToggleCancelled={() => setWithCancelled(!withCancelled)}
+          now={now}
+          onOpen={openOne}
+          onFill={(time) => fill(anchor, time)}
+          onSchedule={() => setDoing({ what: "schedule", date: anchor })}
         />
       )}
-      {load.state === "ready" && view === "week" && (
-        <WeekView
-          anchor={anchor}
-          appointments={load.appointments}
-          exceptions={load.exceptions}
-          onOpen={(date) => go("day", date)}
-        />
-      )}
+      {load.state === "ready" &&
+        view === "week" &&
+        (wide ? (
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_15.5rem]">
+            <WeekGrid
+              plans={weekDays(anchor).map((date) => planDay(date, load, now))}
+              now={now}
+              onOpen={openOne}
+              onOpenDay={(date) => go("day", date)}
+            />
+            {todayPlan && <TodayAside plan={todayPlan} now={now} onOpen={openOne} onFill={fill} />}
+          </div>
+        ) : (
+          <WeekGlance
+            plans={weekDays(anchor).map((date) => planDay(date, load, now))}
+            now={now}
+            selected={anchor}
+            onSelect={setAnchor}
+            onOpen={openOne}
+            onFill={fill}
+          />
+        ))}
       {load.state === "ready" && view === "month" && (
         <MonthView
           anchor={anchor}
-          appointments={load.appointments}
-          exceptions={load.exceptions}
-          onOpen={(date) => go("day", date)}
+          planOf={(date) => planDay(date, load, now)}
+          now={now}
+          selected={anchor}
+          onSelect={setAnchor}
+          onOpenDay={(date) => go("day", date)}
+          onNew={anchor >= today ? fill : undefined}
+        />
+      )}
+
+      {doing?.what === "open" && (
+        <AppointmentSheet
+          appointment={doing.appointment}
+          onMark={(status) => mark(doing.appointment, status)}
+          onEdit={() => setDoing({ what: "edit", appointment: doing.appointment })}
+          onClose={() => setDoing(undefined)}
+        />
+      )}
+      {doing?.what === "schedule" && load.state === "ready" && (
+        <DaySchedule
+          date={doing.date}
+          today={today}
+          exceptions={load.exceptions.filter((exception) => exception.date === doing.date)}
+          onChanged={() => setReload((count) => count + 1)}
+          onClose={() => setDoing(undefined)}
+        />
+      )}
+      {(doing?.what === "new" || doing?.what === "edit") && load.state === "ready" && (
+        <AppointmentForm
+          key={doing.what}
+          today={today}
+          settings={load.settings}
+          date={doing.what === "new" ? doing.date : doing.appointment.date}
+          time={doing.what === "new" ? doing.time : undefined}
+          client={doing.what === "new" ? doing.client : undefined}
+          appointment={doing.what === "edit" ? doing.appointment : undefined}
+          onClose={() => setDoing(undefined)}
+          onSaved={(appointment) => {
+            const before = doing.what === "edit" ? doing.appointment : undefined;
+            // Mover la misma cita de la misma clienta avisa el cambio; crear, reasignar o cambiar
+            // solo los servicios avisa la cita agendada.
+            const moved =
+              before &&
+              before.client.id === appointment.client.id &&
+              (before.date !== appointment.date || before.time !== appointment.time);
+            const input = { clientName: appointment.client.name, ...appointment };
+            // Se muestra el día donde quedó.
+            if (view === "day" && appointment.date !== anchor) go("day", appointment.date);
+            setSaved({
+              appointment,
+              message: moved ? adminMovedMessage(input) : adminBookedMessage(input),
+            });
+            setCancelled(undefined);
+            setNotice(undefined);
+            setDoing(undefined);
+            setReload((count) => count + 1);
+          }}
         />
       )}
     </div>
   );
 }
 
-function DayView({
-  date,
-  today,
-  appointments,
-  exceptions,
-  onMark,
-  onScheduleChanged,
-  form,
-  onNew,
-  onEdit,
+// Lo que se acaba de guardar o cancelar, con el mensaje listo para avisarle a la clienta.
+function Done({
+  text,
+  appointment,
+  message,
+  onClose,
 }: {
-  date: string;
-  today: string;
-  appointments: AgendaAppointment[];
-  exceptions: AgendaException[];
-  onMark: (appointment: AgendaAppointment, status: MarkedStatus) => Promise<void>;
-  onScheduleChanged: () => void;
-  // El formulario de una cita nueva o en edición, si está abierto.
-  form: ReactNode;
-  // Sin función, el día ya pasó y no se ofrece crear citas.
-  onNew: (() => void) | undefined;
-  onEdit: (appointment: AgendaAppointment) => void;
+  text: string;
+  appointment: AgendaAppointment;
+  message: string;
+  onClose: () => void;
 }) {
+  const { client } = appointment;
   return (
-    <div className="flex flex-col gap-3">
-      <h2 className="text-2xl">{formatDay(date)}</h2>
-      {form ??
-        (onNew && (
-          <button
-            type="button"
-            onClick={onNew}
-            className="h-12 rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary"
-          >
-            Nueva cita
-          </button>
-        ))}
-      {appointments.length === 0 ? (
-        <p className="text-muted">No hay citas este día.</p>
-      ) : (
-        <ul className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
-          {appointments.map((appointment) => (
-            <AgendaCard
-              key={appointment.id}
-              appointment={appointment}
-              onMark={(status) => onMark(appointment, status)}
-              onEdit={() => onEdit(appointment)}
-            />
-          ))}
-        </ul>
+    <div
+      role="status"
+      className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg bg-surface-alt py-3 pr-2 pl-5"
+    >
+      <p className="flex-1 text-lg">{text}</p>
+      <button
+        type="button"
+        aria-label="Cerrar aviso"
+        onClick={onClose}
+        className="flex size-11 items-center justify-center rounded-full hover:bg-surface"
+      >
+        <Icon name="close" />
+      </button>
+      {client.phone && (
+        <a
+          href={whatsappLink(client.phone, message)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn mr-3 mb-2 min-h-12.5 basis-full text-base md:basis-auto"
+        >
+          Avisar a {client.name} por WhatsApp
+        </a>
       )}
-      <DaySchedule
-        date={date}
-        today={today}
-        exceptions={exceptions.filter((exception) => exception.date === date)}
-        onChanged={onScheduleChanged}
-      />
     </div>
   );
 }
 
-// En el celular no entran columnas: la semana es una lista de días. En tablet, una grilla.
-function WeekView({
-  anchor,
-  appointments,
-  exceptions,
+// Un día: la próxima clienta (si es hoy), cuántas van, la línea de tiempo y, al final, el horario de
+// ese día y las canceladas.
+function DayView({
+  plan,
+  cancelled,
+  withCancelled,
+  onToggleCancelled,
+  now,
   onOpen,
+  onFill,
+  onSchedule,
 }: {
-  anchor: string;
-  appointments: AgendaAppointment[];
-  exceptions: AgendaException[];
-  onOpen: (date: string) => void;
+  plan: DayPlan;
+  cancelled: readonly AgendaAppointment[];
+  withCancelled: boolean;
+  onToggleCancelled: () => void;
+  now: Date;
+  onOpen: (appointment: AgendaAppointment) => void;
+  onFill: (time: string) => void;
+  onSchedule: () => void;
 }) {
-  const days = weekDays(anchor);
+  const today = bogotaDate(now);
+  const nothing = plan.appointments.length === 0;
   return (
-    <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start lg:grid-cols-3">
-      <h2 className="text-2xl md:col-span-full">Semana del {formatDay(days[0] ?? anchor)}</h2>
-      {days.map((date) => {
-        const ofDay = appointments.filter((appointment) => appointment.date === date);
-        return (
-          <section
-            key={date}
-            aria-labelledby={`dia-${date}`}
-            className="flex flex-col gap-2 rounded-xl border border-line p-4"
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-10">
+      <div className="flex flex-col gap-4.5 lg:order-2">
+        {plan.date === today && (
+          <NextClient appointments={plan.appointments} now={now} onOpen={onOpen} />
+        )}
+        <DayProgress plan={plan} now={now} />
+      </div>
+      <div>
+        {plan.closed && nothing ? (
+          <BirdScreen compact title={plan.closed === "Bloqueado" ? "Día bloqueado" : plan.closed}>
+            Ese día no atiendes.
+          </BirdScreen>
+        ) : plan.date < today && nothing ? (
+          <BirdScreen compact title="Sin citas">
+            Ese día no tuviste ninguna.
+          </BirdScreen>
+        ) : (
+          <DayTimeline
+            plan={plan}
+            now={now}
+            onOpen={onOpen}
+            onFill={onFill}
+            onSchedule={onSchedule}
+          />
+        )}
+        <div className="mt-5 flex flex-col gap-2 border-t border-line pt-4">
+          <button type="button" onClick={onSchedule} className="btn-line">
+            Cambiar el horario de este día
+          </button>
+          <button
+            type="button"
+            aria-pressed={withCancelled}
+            onClick={onToggleCancelled}
+            className="btn-text self-center text-muted"
           >
-            <div className="flex items-center justify-between gap-3">
-              <h3 id={`dia-${date}`} className="font-medium">
-                {formatDay(date)}
-              </h3>
-              <button type="button" onClick={() => onOpen(date)} className={button}>
-                Ver día
-              </button>
-            </div>
-            {exceptions
-              .filter((exception) => exception.date === date)
-              .map((exception) => (
-                <p key={exception.id} className="text-sm text-muted">
-                  {describeException(exception)}
-                  {exception.reason && ` · ${exception.reason}`}
-                </p>
-              ))}
-            {ofDay.length === 0 ? (
-              <p className="text-sm text-muted">Sin citas</p>
+            {withCancelled ? "Ocultar canceladas" : "Ver canceladas"}
+          </button>
+          {withCancelled &&
+            (cancelled.length === 0 ? (
+              <p className="text-center text-muted">No hay canceladas ese día.</p>
             ) : (
-              <ul className="flex flex-col gap-1 text-sm">
-                {ofDay.map((appointment) => (
+              <ul aria-label="Canceladas" className="border-b border-line">
+                {cancelled.map((appointment) => (
                   <li key={appointment.id}>
-                    {formatTime(appointment.time)} · {appointment.client.name} ·{" "}
-                    {appointment.services.join(", ")}
+                    <button
+                      type="button"
+                      onClick={() => onOpen(appointment)}
+                      className="list-row min-h-14 text-muted"
+                    >
+                      <span className="flex-1">{appointment.client.name}</span>
+                      {formatTime(appointment.time)}
+                    </button>
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
-        );
-      })}
+            ))}
+        </div>
+      </div>
     </div>
   );
 }
 
-const WEEKDAY_INITIALS = ["L", "M", "M", "J", "V", "S", "D"];
-
-// El mes: cuántas citas agendadas tiene cada día y cuáles están bloqueados enteros; tocar
-// un día lo abre.
-function MonthView({
-  anchor,
-  appointments,
-  exceptions,
+// Junto a la semana, en pantallas grandes: la próxima clienta y los huecos de hoy.
+function TodayAside({
+  plan,
+  now,
   onOpen,
+  onFill,
 }: {
-  anchor: string;
-  appointments: AgendaAppointment[];
-  exceptions: AgendaException[];
-  onOpen: (date: string) => void;
+  plan: DayPlan;
+  now: Date;
+  onOpen: (appointment: AgendaAppointment) => void;
+  onFill: (date: string, time: string) => void;
 }) {
-  const month = anchor.slice(0, 7);
-  const scheduled = (date: string) =>
-    appointments.filter(
-      (appointment) => appointment.date === date && appointment.status === "scheduled",
-    ).length;
-
   return (
-    <div className="flex flex-col gap-3">
-      <h2 className="text-2xl">{formatMonth(anchor)}</h2>
-      <div className="grid grid-cols-7 gap-1 text-center text-sm md:gap-2 md:text-base">
-        {WEEKDAY_INITIALS.map((initial, index) => (
-          <span key={index} aria-hidden="true" className="text-muted">
-            {initial}
-          </span>
-        ))}
-        {monthGrid(anchor)
-          .weeks.flat()
-          .map((date) => {
-            const count = scheduled(date);
-            const blocked = exceptions.some(
-              (exception) => exception.date === date && exception.allDay,
-            );
-            return (
-              <button
-                key={date}
-                type="button"
-                aria-label={`${formatDay(date)}: ${count} ${count === 1 ? "cita" : "citas"}${blocked ? ", bloqueado" : ""}`}
-                onClick={() => onOpen(date)}
-                className={`flex h-14 flex-col items-center justify-center rounded-lg border md:h-24 ${
-                  date.startsWith(month) ? "border-line" : "border-transparent text-muted/60"
-                }`}
-              >
-                <span>{Number(date.slice(8))}</span>
-                {count > 0 && <span className="text-xs font-medium md:text-sm">{count}</span>}
-                {blocked && <span className="text-[10px] text-muted md:text-xs">Bloqueado</span>}
-              </button>
-            );
-          })}
+    <aside
+      aria-label="Hoy"
+      className="grid content-start items-start gap-5.5 md:max-xl:grid-cols-2 md:max-xl:pl-2"
+    >
+      <div className="flex flex-col gap-4">
+        <NextClient appointments={plan.appointments} now={now} onOpen={onOpen} />
+        <DayProgress plan={plan} now={now} />
       </div>
-    </div>
+      {plan.gaps.length > 0 && (
+        <section aria-labelledby="huecos">
+          <h2 id="huecos" className="mb-3 text-[1.75rem]">
+            Huecos de hoy
+          </h2>
+          <ul className="border-b border-line">
+            {plan.gaps.map((gap) => (
+              <li key={gap.from}>
+                <button
+                  type="button"
+                  onClick={() => onFill(plan.date, toTime(gap.from))}
+                  className="list-row min-h-13.5 text-accent"
+                >
+                  <span className="w-23 shrink-0 font-medium">{formatTime(toTime(gap.from))}</span>
+                  <span className="flex-1">{formatDuration(gap.minutes)}</span>
+                  <Icon name="plus" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </aside>
   );
 }

@@ -1,33 +1,45 @@
 ---
 import { AdminAgenda } from "../../components/AdminAgenda";
-import BaseLayout from "../../layouts/BaseLayout.astro";
+import { Loading } from "../../components/Loading";
+import PanelLayout from "../../layouts/PanelLayout.astro";
 ---
 
-<BaseLayout
+<PanelLayout
+  active="agenda"
+  preload={["/api/admin/schedule"]}
   title="Agenda · Panel de Caro"
   description="Panel de Caro Restrepo Nails para ver la agenda y marcar las citas."
-  wide
 >
   <!--
-    Pide ya la agenda del día que se va a mostrar (el de ?dia= o hoy en Bogotá), con la misma
-    dirección que arma AdminAgenda, para que llegue mientras baja el JavaScript.
+    Pide ya la agenda de la semana que se va a mostrar (la de ?dia= o la de hoy en Bogotá), con la
+    misma dirección que arma AdminAgenda, para que llegue mientras baja el JavaScript.
   -->
   <script is:inline slot="head">
     (function () {
-      var day = new URLSearchParams(location.search).get("dia");
-      if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-        day = new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10);
+      var asked = new URLSearchParams(location.search).get("dia");
+      var day = new Date(Date.now() - 5 * 3600 * 1000);
+      if (asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && !isNaN(Date.parse(asked))) {
+        day = new Date(asked + "T00:00:00Z");
       }
+      function at(offset) {
+        var date = new Date(day);
+        date.setUTCDate(date.getUTCDate() + offset);
+        return date.toISOString().slice(0, 10);
+      }
+      var monday = 1 - (day.getUTCDay() || 7);
       var link = document.createElement("link");
       link.rel = "preload";
       link.as = "fetch";
       link.crossOrigin = "anonymous";
-      link.href = "/api/admin/agenda?" + new URLSearchParams({ from: day, to: day });
+      link.href =
+        "/api/admin/agenda?" + new URLSearchParams({ from: at(monday), to: at(monday + 6) });
       document.head.appendChild(link);
     })();
   </script>
-  <main class="mx-auto flex max-w-md flex-col gap-6 px-4 py-10 md:max-w-5xl md:px-8">
-    <h1 class="text-3xl">Agenda</h1>
-    <AdminAgenda client:load />
-  </main>
-</BaseLayout>
+  <!-- Solo en el navegador: al compilar no se sabe qué día es hoy. -->
+  <AdminAgenda client:only="react">
+    <div slot="fallback" class="mx-auto max-w-md px-4 pt-6">
+      <Loading label="Cargando la agenda" />
+    </div>
+  </AdminAgenda>
+</PanelLayout>

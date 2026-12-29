@@ -16,7 +16,7 @@ export function ServicePicker({ services, selected, onToggle }: Props) {
         const checked = selected.has(service.id);
         return (
           <li key={service.id}>
-            <label className="list-row min-h-22 cursor-pointer gap-5 py-2.5 outline-accent has-focus-visible:outline-2">
+            <label className="list-row relative min-h-22 cursor-pointer gap-5 py-2.5 outline-accent has-focus-visible:outline-2">
               <input
                 type="checkbox"
                 checked={checked}
