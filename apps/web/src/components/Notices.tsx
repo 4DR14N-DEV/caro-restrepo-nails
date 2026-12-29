@@ -2,6 +2,7 @@ import { formatDayShort, type ClientNotice } from "@caro/shared";
 import { useEffect } from "react";
 import { api } from "../lib/api";
 import { keepTimes } from "../lib/text";
+import { Icon } from "./Icon";
 
 function NoticeList({ notices }: { notices: readonly ClientNotice[] }) {
   return (
@@ -45,7 +46,10 @@ export function Notices({ notices }: { notices: readonly ClientNotice[] }) {
       )}
       {seen.length > 0 && (
         <details>
-          <summary className="btn-text cursor-pointer text-muted">Novedades anteriores</summary>
+          <summary className="btn-text cursor-pointer pl-2.5">
+            <Icon name="next" size={17} weight={2.2} />
+            Novedades anteriores
+          </summary>
           <div className="pt-2">
             <NoticeList notices={seen} />
           </div>

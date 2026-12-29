@@ -27,7 +27,7 @@ export function AddToCalendar({ appointment, onCard = false }: Props) {
       ];
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-2.5">
       {[first, second].map(({ label, ...props }, index) => (
         <a
           key={label}
@@ -37,7 +37,9 @@ export function AddToCalendar({ appointment, onCard = false }: Props) {
               ? onCard
                 ? "btn on-card min-h-12.5 text-base"
                 : "btn-line"
-              : `btn-text self-center text-[0.9375rem] ${onCard ? "text-on-card-muted" : "text-muted"}`
+              : onCard
+                ? "btn-line on-card-line"
+                : "btn-text self-center"
           }
         >
           {label}

@@ -22,9 +22,7 @@ export function AppointmentRow({ appointment, aside, detailed = false }: Props) 
   return (
     <li className="list-row gap-3.5 py-4">
       <p className="w-15.5 shrink-0 text-center leading-tight">
-        <span className="block font-display text-4xl leading-none font-medium lining-nums">
-          {day}
-        </span>{" "}
+        <span className="block display text-4xl leading-none">{day}</span>{" "}
         <span className="text-[0.9375rem] text-muted">{month}</span>
       </p>
       <div className="flex-1 leading-snug">

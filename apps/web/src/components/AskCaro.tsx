@@ -7,7 +7,7 @@ export function AskCaro() {
       href={askCaro("Hola Caro, quiero cambiar mi cita.")}
       target="_blank"
       rel="noopener noreferrer"
-      className="underline underline-offset-3"
+      className="link"
     >
       escríbele a Caro
     </a>

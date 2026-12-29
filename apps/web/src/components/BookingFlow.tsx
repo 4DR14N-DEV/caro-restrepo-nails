@@ -15,6 +15,7 @@ import { loadBirdArt } from "../lib/bird-art";
 import { BirdScreen } from "./BirdScreen";
 import { BookingConfirmation } from "./BookingConfirmation";
 import { DayPicker } from "./DayPicker";
+import { Icon } from "./Icon";
 import { Loading } from "./Loading";
 import { LoadProblem } from "./LoadProblem";
 import { ServicePicker } from "./ServicePicker";
@@ -234,7 +235,8 @@ export function BookingFlow() {
       <div className="flex min-h-12 items-center justify-between">
         <p className="text-muted">{`Paso ${number} de ${STEPS.length}`}</p>
         {current !== "services" && (
-          <button type="button" onClick={() => window.history.back()} className="btn-text">
+          <button type="button" onClick={() => window.history.back()} className="btn-text pl-2">
+            <Icon name="previous" size={18} weight={2.2} />
             Atrás
           </button>
         )}
@@ -284,7 +286,7 @@ export function BookingFlow() {
                 {notice.checkMine && (
                   <>
                     {" "}
-                    <a href="/mis-citas" className="underline underline-offset-3">
+                    <a href="/mis-citas" className="link">
                       Ir a Mis citas
                     </a>
                   </>
