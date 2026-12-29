@@ -58,7 +58,7 @@ Supuestos:
 - T17 · S23, S20 · encabezado y menú del panel, estados de la cita, cita en curso y flechas · inline · hecha (8b9a764, 380932e)
 - T18 · S10 · accesibilidad, clics y tamaños en claro y oscuro; guía y documentos · inline · hecha (317d9cd)
 - T19 · S24 · portada sin la frase; dedo nuevo en todos lados; nombre legible en la cita en curso y huecos que no tapan · inline · hecha (caf12ca, f769d83; RED: 3 tests → GREEN)
-- T20 · S25 · limpieza de código sin uso y repetido · inline · hecha (28f3eb5)
+- T20 · S25 · limpieza de código sin uso y repetido · inline · hecha (28f3eb5, 3855854)
 
 Ruta: todo inline (una sola conducta visual que comparte estilos; sin unidades independientes que valga la pena repartir). Riesgo previsto: ninguno de la lista, salvo que T6 cambie un contrato (solo agrega un campo).
 
@@ -89,3 +89,4 @@ Ruta: todo inline (una sola conducta visual que comparte estilos; sin unidades i
 - L23 (2026-12-29, usuario): Caro ya aprobó el texto de la política. Sus fotos quedan para la próxima actualización del sitio. Cómo dividir los PR se decide al retomar: es lo único pendiente.
 - L24 (2026-12-29, usuario): un solo PR para todo el rediseño (`exception-ok`): partido, cada merge publicaría el sitio a medias, y las rondas se pisan entre sí. Antes, la limpieza de S25.
 - L25 (2026-12-29): limpieza. Se buscaron archivos, dependencias, exports, props, íconos, clases, variables, imágenes, campos de la API y bloques repetidos (0,6 % del código). Salieron la ayuda de `NumberStepper`, cuatro tipos de `auth.ts`, dos colores y siete `export`; se unificaron el enlace a ingresar (`loginUrl`), las iniciales de los días, `capital` y el paso de hora a minutos. Nada cambia a la vista y la API no se tocó. Verificación: web 302, shared 77, api 50 y base 345 tests en verde; formato, lint, tipos y build limpios.
+- L26 (2026-12-29): revisión nativa de la limpieza (28f3eb5 y 43827eb), con el consentimiento del usuario: aprobada, sin fallas; una sugerencia, dos comentarios sueltos, ya quitados (3855854). La rama entera supera lo que el revisor puede leer de una vez (`lens_context_budget_exceeded`): el resto del rediseño, de riesgo medio, no pasó por él.
