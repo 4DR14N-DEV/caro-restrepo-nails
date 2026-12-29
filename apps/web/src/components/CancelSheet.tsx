@@ -1,10 +1,9 @@
 import { cancelTooLateMessage, formatWhen, joinNames, type MyAppointment } from "@caro/shared";
 import { useState } from "react";
 import { api, formErrorMessage } from "../lib/api";
+import { loginUrl } from "../lib/next";
 import type { Change } from "./ChangeDone";
 import { Sheet } from "./Sheet";
-
-const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/mis-citas")}`;
 
 interface Props {
   appointment: MyAppointment;
@@ -27,7 +26,7 @@ export function CancelSheet({ appointment, onDone, onProblem, onBack }: Props) {
         caroWhatsapp: result.data.caroWhatsapp,
       });
     }
-    if (result.status === 401) return window.location.replace(LOGIN_URL);
+    if (result.status === 401) return window.location.replace(loginUrl("/mis-citas"));
     onProblem(
       result.error === "cancel_too_late"
         ? (result.fields?.form ?? cancelTooLateMessage)

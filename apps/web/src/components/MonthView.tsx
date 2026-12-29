@@ -1,5 +1,6 @@
 import { formatDay, formatMonth, monthGrid } from "@caro/shared";
 import { daySummary, type DayPlan } from "../lib/day-plan";
+import { WEEKDAY_INITIALS } from "../lib/text";
 
 interface Props {
   // Cualquier fecha del mes.
@@ -12,8 +13,6 @@ interface Props {
   // Agendar ese día; sin función, ya pasó o no se atiende.
   onNew: ((date: string) => void) | undefined;
 }
-
-const WEEKDAY_INITIALS = ["L", "M", "M", "J", "V", "S", "D"];
 
 // El mes: el color llena cada día según lo ocupado que está. Al tocar uno, su resumen y cómo seguir.
 export function MonthView({ anchor, planOf, now, selected, onSelect, onOpenDay, onNew }: Props) {

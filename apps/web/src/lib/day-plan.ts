@@ -19,7 +19,7 @@ export const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Numbe
 export const toTime = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
-export const endOf = (appointment: AgendaAppointment) =>
+const endOf = (appointment: AgendaAppointment) =>
   toMinutes(appointment.time) + appointment.durationMinutes;
 
 // Cómo va una cita ahora: por venir, en curso, y después completada, a la que faltó, cancelada o
@@ -49,14 +49,14 @@ const SHORTEST_GAP = 30;
 // Lo menos que ocupa una cita en el dibujo, para que se lea.
 const SHORTEST_VISIT = 45;
 
-export interface Block {
+interface Block {
   id: string;
   from: number;
   to: number;
   label: string;
 }
 
-export interface Gap {
+interface Gap {
   from: number;
   minutes: number;
 }
@@ -178,8 +178,7 @@ export const dayTotal = ({ appointments }: DayPlan) =>
     .filter(({ status }) => status !== "no_show")
     .reduce((total, { totalPriceCop }) => total + totalPriceCop, 0);
 
-export const freeMinutes = ({ gaps }: DayPlan) =>
-  gaps.reduce((total, { minutes }) => total + minutes, 0);
+const freeMinutes = ({ gaps }: DayPlan) => gaps.reduce((total, { minutes }) => total + minutes, 0);
 
 // "4 citas, $215.000" y "Quedan 3 h 10 min libres".
 export function daySummary(plan: DayPlan, now: Date): [string, string] {

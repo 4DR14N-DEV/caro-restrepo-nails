@@ -17,6 +17,7 @@ import {
   type DayPlan,
 } from "../lib/day-plan";
 import { bogotaTime, firstName } from "../lib/home";
+import { capital } from "../lib/text";
 import { Icon } from "./Icon";
 import { VISIT_TONES, VisitMark } from "./VisitMark";
 
@@ -30,7 +31,6 @@ interface Props {
   onFill: (date: string, time: string) => void;
 }
 
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const shortDay = (date: string) => capital(dateParts(date).weekday.slice(0, 3));
 
 // El horario que abarca toda la semana, en horas enteras.

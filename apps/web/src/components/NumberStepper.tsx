@@ -3,8 +3,6 @@ import { Icon } from "./Icon";
 
 interface Props {
   label: string;
-  // Lo que se lee al lado del campo, si no alcanza con la etiqueta.
-  hint?: string | undefined;
   error?: string | undefined;
   // Un campo vacío o mal escrito es NaN: lo rechaza la validación, nunca se toma como 0.
   value: number;
@@ -33,7 +31,6 @@ const button =
 // Un número que se cambia con − y +, o tocándolo para escribirlo.
 export function NumberStepper({
   label,
-  hint,
   error,
   value,
   onChange,
@@ -46,7 +43,6 @@ export function NumberStepper({
   const id = useId();
   // Lo que se está escribiendo; sin nada, se ve el valor con su formato.
   const [typing, setTyping] = useState<string>();
-  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
 
   // De un número fuera de paso se va al múltiplo que sigue: de 50 minutos, con +, a 60.
   function move(direction: 1 | -1) {
@@ -80,7 +76,7 @@ export function NumberStepper({
           autoComplete="off"
           value={typing ?? (Number.isFinite(value) ? format(value) : "")}
           aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy || undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
           onFocus={(event) => {
             setTyping(Number.isFinite(value) ? String(value) : "");
             const input = event.currentTarget;
@@ -103,11 +99,6 @@ export function NumberStepper({
           <Icon name="plus" />
         </button>
       </div>
-      {hint && (
-        <p id={`${id}-hint`} className="text-[0.9375rem] text-muted">
-          {hint}
-        </p>
-      )}
       {error && (
         <p id={`${id}-error`} role="alert" className="text-[0.9375rem] text-danger">
           {error}

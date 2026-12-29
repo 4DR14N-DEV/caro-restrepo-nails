@@ -191,9 +191,7 @@
   --color-unknown-line: var(--unknown-line);
   --color-champagne: var(--champagne);
   --color-danger: var(--danger);
-  --color-danger-hover: var(--danger-hover);
   --color-danger-soft: var(--danger-soft);
-  --color-on-danger: var(--on-danger);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
 

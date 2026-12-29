@@ -23,6 +23,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { api, formErrorMessage } from "../lib/api";
 import { planDay, toTime, type DayPlan } from "../lib/day-plan";
+import { capital } from "../lib/text";
 import { useMediaQuery } from "../lib/use-media-query";
 import { AppointmentForm, type FormClient } from "./AppointmentForm";
 import { AppointmentSheet } from "./AppointmentSheet";
@@ -71,8 +72,6 @@ function rangeOf(view: View, anchor: string): { from: string; to: string } {
   const monday = mondayOf(anchor);
   return { from: monday, to: addDays(monday, 6) };
 }
-
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // "28 dic a 2 ene" y, con lugar, "28 de diciembre a 2 de enero". Si no cambia el mes, va una vez.
 function weekTitle(anchor: string, wide: boolean): string {

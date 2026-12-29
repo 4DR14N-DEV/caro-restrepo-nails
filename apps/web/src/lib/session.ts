@@ -4,7 +4,7 @@ import { forgetDevice, keepSubscribed, type PushBrowser } from "./push";
 
 // Marca de que en este dispositivo hay una sesión abierta: la portada la mira antes de pintar, para
 // no mostrar por un instante lo de quien no tiene cuenta. Es solo una pista: quién es lo dice la API.
-export const SESSION_KEY = "session";
+const SESSION_KEY = "session";
 
 // Al cargar la portada. Va sin imports ni constantes de afuera: se copia tal cual en un script en
 // línea.

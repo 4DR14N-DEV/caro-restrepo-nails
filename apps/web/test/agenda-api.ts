@@ -36,7 +36,7 @@ export const exception = (values: Record<string, unknown> = {}) => ({
 });
 
 // De lunes a sábado, de 9 a 7.
-export const settings = {
+const settings = {
   hours: [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, opensAt: "09:00", closesAt: "19:00" })),
   rules: {
     bufferMinutes: 10,

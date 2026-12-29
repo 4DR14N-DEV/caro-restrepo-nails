@@ -1,6 +1,7 @@
 import { changePasswordSchema, deleteAccountSchema, formatPhone, phoneSchema } from "@caro/shared";
 import { useState, type SubmitEvent } from "react";
 import { api, formErrorMessage } from "../lib/api";
+import { loginUrl } from "../lib/next";
 import { browserPush, keepSubscribed } from "../lib/push";
 import { rememberSession } from "../lib/session";
 import { Icon } from "./Icon";
@@ -8,7 +9,6 @@ import { Sheet } from "./Sheet";
 import { TextField } from "./TextField";
 
 // Sin sesión se ingresa primero y después se vuelve aquí.
-const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/mi-cuenta")}`;
 
 const mismatchMessage = "Las contraseñas no coinciden.";
 
@@ -42,7 +42,7 @@ function ChangePasswordForm({ onDone, onCancel }: { onDone: () => void; onCancel
     const result = await api.changePassword(parsed.data);
     setBusy(false);
     if (result.ok) return onDone();
-    if (result.status === 401) return window.location.replace(LOGIN_URL);
+    if (result.status === 401) return window.location.replace(loginUrl("/mi-cuenta"));
     if (result.fields?.currentPassword || result.fields?.newPassword) {
       return setErrors({
         currentPassword: result.fields.currentPassword,
@@ -125,7 +125,7 @@ function DeleteAccountSheet({ phone, onCancel }: { phone: string; onCancel: () =
       rememberSession(false);
       return window.location.replace("/?cuenta=borrada");
     }
-    if (result.status === 401) return window.location.replace(LOGIN_URL);
+    if (result.status === 401) return window.location.replace(loginUrl("/mi-cuenta"));
     if (result.fields?.currentPassword) return setError(result.fields.currentPassword);
     setProblem(formErrorMessage(result));
   }

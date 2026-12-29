@@ -1,5 +1,8 @@
 const SAME_ORIGIN = "https://caro.invalid";
 
+// A ingresar, para después volver a `next`.
+export const loginUrl = (next: string) => `/ingreso?next=${encodeURIComponent(next)}`;
+
 // Página a la que volver después de ingresar o crear la cuenta (?next=/reservar).
 // Solo se aceptan rutas internas: nunca "//otro-sitio.com", "/\otro-sitio.com" ni una URL
 // completa, para que el enlace no sirva para mandar a la clienta a otra página. Los

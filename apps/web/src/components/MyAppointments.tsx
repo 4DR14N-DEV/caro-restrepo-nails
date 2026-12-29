@@ -6,6 +6,7 @@ import type {
 } from "@caro/shared";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { loginUrl } from "../lib/next";
 import { AddToCalendar } from "./AddToCalendar";
 import { AppointmentRow } from "./AppointmentRow";
 import { AskCaro } from "./AskCaro";
@@ -21,7 +22,6 @@ import { RescheduleFlow } from "./RescheduleFlow";
 import { Sheet } from "./Sheet";
 
 // Sin sesión se ingresa primero y después se vuelve aquí.
-const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/mis-citas")}`;
 
 type Load =
   | { state: "loading" }
@@ -63,7 +63,7 @@ export function MyAppointments() {
       withNews ? api.notices() : undefined,
     ]);
     if ((!me.ok && me.status === 401) || (!result.ok && result.status === 401)) {
-      return window.location.replace(LOGIN_URL);
+      return window.location.replace(loginUrl("/mis-citas"));
     }
     if (!me.ok) return setLoad({ state: "error", error: me.error });
     // Caro no tiene citas propias: lo que necesita de esta página es su cuenta.

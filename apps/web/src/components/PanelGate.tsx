@@ -1,3 +1,4 @@
+import { loginUrl } from "../lib/next";
 import { BirdScreen } from "./BirdScreen";
 
 // Quien llega al panel sin ser Caro: sin sesión, a ingresar (y vuelve a `next`); con la de una
@@ -21,7 +22,7 @@ export function PanelGate({ next }: { next?: string }) {
     <BirdScreen
       title="Tu panel"
       actions={
-        <a href={`/ingreso?next=${encodeURIComponent(next)}`} className="btn w-full">
+        <a href={loginUrl(next)} className="btn w-full">
           Ingresar
         </a>
       }

@@ -1,7 +1,7 @@
 import { addDays, dateParts, formatDay, weekDays } from "@caro/shared";
 import { Icon } from "./Icon";
 
-export interface StripDay {
+interface StripDay {
   // No se atiende: se ve más tenue.
   closed: boolean;
   // Cuánto está ocupado, de 0 a 100.

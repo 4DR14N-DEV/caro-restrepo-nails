@@ -6,12 +6,11 @@ import {
 } from "@caro/shared";
 import { useEffect, useState } from "react";
 import { api, formErrorMessage } from "../lib/api";
+import { loginUrl } from "../lib/next";
 import type { Change } from "./ChangeDone";
 import { DayPicker } from "./DayPicker";
 import { Sheet } from "./Sheet";
 import { TimePicker } from "./TimePicker";
-
-const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/mis-citas")}`;
 
 interface Props {
   appointment: MyAppointment;
@@ -86,7 +85,7 @@ export function RescheduleFlow({ appointment, onDone, onProblem, onBack }: Props
         caroWhatsapp: result.data.caroWhatsapp,
       });
     }
-    if (result.status === 401) return window.location.replace(LOGIN_URL);
+    if (result.status === 401) return window.location.replace(loginUrl("/mis-citas"));
     if (result.error === "reschedule_too_late") {
       return onProblem(result.fields?.form ?? rescheduleTooLateMessage);
     }

@@ -1,14 +1,13 @@
 import { formatPhone, type PublicUser } from "@caro/shared";
 import { useCallback, useEffect, useState } from "react";
 import { api, logoutErrorMessage } from "../lib/api";
+import { loginUrl } from "../lib/next";
 import { browserPush, type PushBrowser } from "../lib/push";
 import { signOut } from "../lib/session";
 import { LoadProblem } from "./LoadProblem";
 import { Loading } from "./Loading";
 import { MyAccount } from "./MyAccount";
 import { PushToggle } from "./PushToggle";
-
-const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/mi-cuenta")}`;
 
 type Load =
   { state: "loading" } | { state: "error"; error: string } | { state: "ready"; user: PublicUser };
@@ -36,7 +35,7 @@ export function AccountPage({
       }
       return setLoad({ state: "ready", user });
     }
-    if (me.status === 401) return window.location.replace(LOGIN_URL);
+    if (me.status === 401) return window.location.replace(loginUrl("/mi-cuenta"));
     setLoad({ state: "error", error: me.error });
   }, [panel]);
 

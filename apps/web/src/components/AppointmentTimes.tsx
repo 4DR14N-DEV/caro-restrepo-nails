@@ -1,5 +1,6 @@
 import { atTime, formatTime, needsExtensionMessage, type AdminTimes } from "@caro/shared";
 import { useState } from "react";
+import { toMinutes } from "../lib/day-plan";
 import { ChoiceGrid } from "./ChoiceGrid";
 
 // La hora elegida; `until`, si para eso hay que cerrar más tarde ese día.
@@ -16,15 +17,13 @@ interface Props {
   onSelect: (choice: TimeChoice) => void;
 }
 
-const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
-
 // Las que se muestran de entrada: en punto, y media, y la primera de cada rato libre (la hora justo
 // después de otra cita o de un descanso), que evita huecos en la agenda. Las demás, en «Más horas».
 function mainTimes(times: string[]): Set<string> {
-  const starts = new Set(times.map(minutesOf));
+  const starts = new Set(times.map(toMinutes));
   return new Set(
     times.filter((time) => {
-      const minutes = minutesOf(time);
+      const minutes = toMinutes(time);
       return minutes % 30 === 0 || minutes % 15 !== 0 || !starts.has(minutes - 15);
     }),
   );

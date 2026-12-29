@@ -12,6 +12,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, formErrorMessage } from "../lib/api";
 import { loadBirdArt } from "../lib/bird-art";
+import { loginUrl } from "../lib/next";
 import { BirdScreen } from "./BirdScreen";
 import { BookingConfirmation } from "./BookingConfirmation";
 import { DayPicker } from "./DayPicker";
@@ -25,7 +26,7 @@ const UNCONFIRMED_MESSAGE =
   "No pudimos confirmar si tu cita quedó guardada. Revisa Mis citas antes de volver a intentarlo.";
 
 // Sin sesión se ingresa primero y después se vuelve aquí, con lo que ya se había elegido.
-const loginUrl = () => `/ingreso?next=${encodeURIComponent(`/reservar${window.location.search}`)}`;
+const toLogin = () => loginUrl(`/reservar${window.location.search}`);
 
 // Los servicios que ya vienen elegidos desde el catálogo: ?servicios=id1,id2.
 const fromCatalog = () =>
@@ -89,7 +90,7 @@ export function BookingFlow() {
     setLoad({ state: "loading" });
     const me = await api.me();
     if (!me.ok && me.status === 401) {
-      window.location.replace(loginUrl());
+      window.location.replace(toLogin());
       return;
     }
     if (!me.ok) return setLoad({ state: "error", error: me.error });
@@ -198,7 +199,7 @@ export function BookingFlow() {
       window.scrollTo(0, 0);
       return setBooked(result.data);
     }
-    if (result.status === 401) return window.location.replace(loginUrl());
+    if (result.status === 401) return window.location.replace(toLogin());
 
     setTime(undefined);
     if (result.error === "slot_taken") {

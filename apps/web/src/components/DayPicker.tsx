@@ -1,4 +1,5 @@
 import { formatDay, formatMonth, monthGrid } from "@caro/shared";
+import { WEEKDAY_INITIALS } from "../lib/text";
 
 interface Props {
   // Días en los que se puede agendar, en orden ("2026-11-23").
@@ -6,8 +7,6 @@ interface Props {
   selected: string | undefined;
   onSelect: (day: string) => void;
 }
-
-const WEEKDAY_INITIALS = ["L", "M", "M", "J", "V", "S", "D"];
 
 // Las semanas de un mes que tienen algún día libre, desde la primera hasta la última.
 function openWeeks(days: readonly string[]): string[][] {
