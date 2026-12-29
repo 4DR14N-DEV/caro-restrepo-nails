@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-import { bogotaDate } from "@caro/shared";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +6,9 @@ import { Home } from "../src/components/Home";
 import { device, fakeBrowser } from "./fake-push-browser";
 
 const ana = { id: "u1", name: "Ana María", phone: "+573001234567", role: "client" };
+
+// Un miércoles a las 9 de la mañana en Bogotá.
+const clock = () => new Date("2026-12-30T09:00:00-05:00");
 
 // Responde según la ruta: la sesión actual, el resultado de salir y las citas (`day`: las de Caro
 // hoy; `mine`: las próximas de la clienta).
@@ -48,7 +50,7 @@ afterEach(() => {
 describe("Home", () => {
   it("sin sesión muestra los enlaces para crear cuenta e ingresar", async () => {
     mockApi({ me: json(401, { error: "unauthorized" }) });
-    render(<Home />);
+    render(<Home clock={clock} />);
 
     expect(await screen.findByRole("link", { name: "Crear cuenta" })).toHaveProperty(
       "href",
@@ -60,7 +62,7 @@ describe("Home", () => {
   it("después de borrar la cuenta avisa que se borró", async () => {
     window.history.replaceState(null, "", "/?cuenta=borrada");
     mockApi({ me: json(401, { error: "unauthorized" }) });
-    render(<Home />);
+    render(<Home clock={clock} />);
 
     expect((await screen.findByRole("status")).textContent).toBe("Tu cuenta fue borrada.");
     expect(screen.getByRole("link", { name: "Crear cuenta" })).toBeTruthy();
@@ -69,16 +71,16 @@ describe("Home", () => {
 
   it("sin ese aviso en la dirección no dice nada de borrar", async () => {
     mockApi({ me: json(401, { error: "unauthorized" }) });
-    render(<Home />);
+    render(<Home clock={clock} />);
     await screen.findByRole("link", { name: "Crear cuenta" });
     expect(screen.queryByText("Tu cuenta fue borrada.")).toBeNull();
   });
 
   it("con sesión saluda y, al salir bien, vuelve a mostrar los enlaces", async () => {
     const fetchMock = mockApi({ me: json(200, { user: ana }) });
-    render(<Home />);
+    render(<Home clock={clock} />);
 
-    expect(await screen.findByRole("heading", { name: "Hola, Ana" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Buenos días, Ana" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Salir" }));
 
     expect(await screen.findByRole("link", { name: "Ingresar" })).toBeTruthy();
@@ -91,9 +93,9 @@ describe("Home", () => {
 
   it("sin sesión ofrece reservar y ver los servicios", async () => {
     mockApi({ me: json(401, { error: "unauthorized" }) });
-    render(<Home />);
+    render(<Home clock={clock} />);
     await screen.findByRole("link", { name: "Crear cuenta" });
-    expect(screen.getByRole("heading", { name: "Un rato para ti" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Un espacio para ti" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Reservar cita" }).getAttribute("href")).toBe(
       "/reservar",
     );
@@ -104,7 +106,7 @@ describe("Home", () => {
 
   it("a Caro la saluda, le resume el día y la lleva a su panel", async () => {
     const today = {
-      date: bogotaDate(new Date()),
+      date: "2026-12-30",
       time: "23:59",
       status: "scheduled",
       client: { id: "c1", name: "Daniela Cardona", phone: null },
@@ -113,9 +115,9 @@ describe("Home", () => {
       me: json(200, { user: { ...ana, name: "Caro Restrepo", role: "admin" } }),
       day: [today],
     });
-    render(<Home />);
+    render(<Home clock={clock} />);
 
-    expect(await screen.findByRole("heading", { name: /^Buen[oa]s .+, Caro$/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Buenos días, Caro" })).toBeTruthy();
     expect(
       await screen.findByText("Hoy tienes 1 cita. Es Daniela, a las 11:59 p. m."),
     ).toBeTruthy();
@@ -124,7 +126,7 @@ describe("Home", () => {
       Clientas: "/admin/clientas",
       Servicios: "/admin/servicios",
       Horario: "/admin/horario",
-      "Mi cuenta": "/mi-cuenta",
+      "Mi cuenta": "/admin/cuenta",
     };
     for (const [name, href] of Object.entries(links)) {
       expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(href);
@@ -133,7 +135,7 @@ describe("Home", () => {
 
   it("a Caro no le ofrece reservar, ver precios ni tener citas: ella no se agenda a sí misma", async () => {
     mockApi({ me: json(200, { user: { ...ana, role: "admin" } }) });
-    render(<Home />);
+    render(<Home clock={clock} />);
     await screen.findByRole("link", { name: "Ver mi agenda" });
     expect(screen.queryByRole("link", { name: "Reservar cita" })).toBeNull();
     expect(screen.queryByRole("link", { name: /precios/ })).toBeNull();
@@ -148,17 +150,16 @@ describe("Home", () => {
           : json(500, { error: "internal_error" }),
       ),
     );
-    render(<Home />);
+    render(<Home clock={clock} />);
     expect(await screen.findByText("Tu agenda te espera.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ver mi agenda" })).toBeTruthy();
   });
 
-  it("a una clienta le dice su próxima cita y le ofrece reservar, precios y su cuenta", async () => {
+  it("a una clienta le adelanta su próxima cita, que lleva a Mis citas, y le ofrece reservar, precios y su cuenta", async () => {
     mockApi({ me: json(200, { user: ana }), mine: [{ date: "2027-01-02", time: "10:00" }] });
-    render(<Home />);
-    expect(
-      await screen.findByText("Tu próxima cita es el sábado 2 de enero a las 10:00 a. m."),
-    ).toBeTruthy();
+    render(<Home clock={clock} />);
+    const next = await screen.findByRole("link", { name: "Tu próxima cita es en 3 días" });
+    expect(next.getAttribute("href")).toBe("/mis-citas");
     expect(screen.getByRole("link", { name: "Reservar cita" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Servicios y precios" }).getAttribute("href")).toBe(
       "/servicios",
@@ -168,7 +169,7 @@ describe("Home", () => {
 
   it("recuerda que hay sesión para la próxima visita y lo olvida al salir", async () => {
     mockApi({ me: json(200, { user: ana }) });
-    render(<Home />);
+    render(<Home clock={clock} />);
     const out = await screen.findByRole("button", { name: "Salir" });
     expect(localStorage.getItem("session")).toBe("1");
     expect(document.documentElement.dataset.session).toBe("");
@@ -181,9 +182,9 @@ describe("Home", () => {
 
   it("a una clienta no le muestra el enlace al panel", async () => {
     mockApi({ me: json(200, { user: ana }) });
-    render(<Home />);
+    render(<Home clock={clock} />);
 
-    await screen.findByRole("heading", { name: "Hola, Ana" });
+    await screen.findByRole("heading", { name: "Buenos días, Ana" });
     for (const name of ["Ver mi agenda", "Clientas", "Servicios", "Horario"]) {
       expect(screen.queryByRole("link", { name })).toBeNull();
     }
@@ -191,7 +192,7 @@ describe("Home", () => {
 
   it("con sesión muestra el enlace a Mis citas", async () => {
     mockApi({ me: json(200, { user: ana }) });
-    render(<Home />);
+    render(<Home clock={clock} />);
 
     expect((await screen.findByRole("link", { name: "Mis citas" })).getAttribute("href")).toBe(
       "/mis-citas",
@@ -200,14 +201,14 @@ describe("Home", () => {
 
   it("si la salida falla, avisa y mantiene la sesión a la vista", async () => {
     mockApi({ me: json(200, { user: ana }), logout: json(500, { error: "internal_error" }) });
-    render(<Home />);
+    render(<Home clock={clock} />);
 
     await userEvent.click(await screen.findByRole("button", { name: "Salir" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(
       "No pudimos cerrar tu sesión. Inténtalo de nuevo.",
     );
-    expect(screen.getByRole("heading", { name: "Hola, Ana" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Buenos días, Ana" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Ingresar" })).toBeNull();
   });
 });
@@ -234,23 +235,25 @@ describe("Home: novedades y avisos de una clienta", () => {
 
   it("«Mis citas» dice cuántas novedades hay sin ver", async () => {
     mockRoutes({ user: ana, unreadNotices: 2 });
-    render(<Home />);
+    render(<Home clock={clock} />);
     expect(await screen.findByRole("link", { name: /^Mis citas ?, ?2 novedades$/ })).toBeTruthy();
 
     cleanup();
     mockRoutes({ user: ana, unreadNotices: 1 });
-    render(<Home />);
+    render(<Home clock={clock} />);
     expect(await screen.findByRole("link", { name: /^Mis citas ?, ?1 novedad$/ })).toBeTruthy();
 
     cleanup();
     mockRoutes({ user: ana, unreadNotices: 0 });
-    render(<Home />);
+    render(<Home clock={clock} />);
     expect(await screen.findByRole("link", { name: "Mis citas" })).toBeTruthy();
   });
 
   it("si este dispositivo ya tenía los avisos, lo vuelve a anotar a su nombre", async () => {
     const fetchMock = mockRoutes({ user: ana, unreadNotices: 0 });
-    render(<Home browser={fakeBrowser({ permission: "granted", subscribed: true })} />);
+    render(
+      <Home clock={clock} browser={fakeBrowser({ permission: "granted", subscribed: true })} />,
+    );
     await vi.waitFor(() => expect(saved(fetchMock)).toHaveLength(1));
     expect(JSON.parse(String(saved(fetchMock)[0]?.[1]?.body))).toEqual(device);
   });
@@ -258,7 +261,7 @@ describe("Home: novedades y avisos de una clienta", () => {
   it("si nunca los activó, no pide permiso ni pregunta nada", async () => {
     const fetchMock = mockRoutes({ user: ana, unreadNotices: 0 });
     const browser = fakeBrowser();
-    render(<Home browser={browser} />);
+    render(<Home clock={clock} browser={browser} />);
     await screen.findByRole("link", { name: "Mis citas" });
     expect(browser.subscribe).not.toHaveBeenCalled();
     expect(browser.subscription).not.toHaveBeenCalled();
@@ -270,7 +273,7 @@ describe("Home: novedades y avisos de una clienta", () => {
       json(409, { error: "device_taken" }),
     );
     const caros = fakeBrowser({ permission: "granted", subscribed: true });
-    render(<Home browser={caros} />);
+    render(<Home clock={clock} browser={caros} />);
     await vi.waitFor(() => expect(saved(fetchMock)).toHaveLength(1));
 
     await userEvent.click(screen.getByRole("button", { name: "Salir" }));
@@ -283,7 +286,7 @@ describe("Home: novedades y avisos de una clienta", () => {
     let answers = [json(500, { error: "internal_error" }), json(500, { error: "internal_error" })];
     mockRoutes({ user: ana, unreadNotices: 0 }, () => answers.shift() ?? json(500, {}));
     const unknown = fakeBrowser({ permission: "granted", subscribed: true });
-    render(<Home browser={unknown} />);
+    render(<Home clock={clock} browser={unknown} />);
     await userEvent.click(await screen.findByRole("button", { name: "Salir" }));
     await screen.findByRole("link", { name: "Ingresar" });
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -292,7 +295,7 @@ describe("Home: novedades y avisos de una clienta", () => {
     cleanup();
     answers = [json(500, { error: "internal_error" }), new Response(null, { status: 204 })];
     const hers = fakeBrowser({ permission: "granted", subscribed: true });
-    render(<Home browser={hers} />);
+    render(<Home clock={clock} browser={hers} />);
     await userEvent.click(await screen.findByRole("button", { name: "Salir" }));
     await vi.waitFor(() => expect(hers.unsubscribe).toHaveBeenCalled());
   });
@@ -300,14 +303,14 @@ describe("Home: novedades y avisos de una clienta", () => {
   it("al salir, este dispositivo deja de recibir los avisos de la clienta; los de Caro siguen", async () => {
     mockRoutes({ user: ana, unreadNotices: 0 });
     const hers = fakeBrowser({ permission: "granted", subscribed: true });
-    render(<Home browser={hers} />);
+    render(<Home clock={clock} browser={hers} />);
     await userEvent.click(await screen.findByRole("button", { name: "Salir" }));
     await vi.waitFor(() => expect(hers.unsubscribe).toHaveBeenCalled());
 
     cleanup();
     mockRoutes({ user: { ...ana, role: "admin" }, unreadNotices: 0 });
     const caros = fakeBrowser({ permission: "granted", subscribed: true });
-    render(<Home browser={caros} />);
+    render(<Home clock={clock} browser={caros} />);
     await userEvent.click(await screen.findByRole("button", { name: "Salir" }));
     await screen.findByRole("link", { name: "Ingresar" });
     expect(caros.unsubscribe).not.toHaveBeenCalled();

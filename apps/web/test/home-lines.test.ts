@@ -25,11 +25,17 @@ const appointment = (
   ...over,
 });
 
-describe("saludo de Caro", () => {
+describe("saludo según la hora", () => {
   it("cambia con la hora de Bogotá, no con la del equipo", () => {
-    expect(greeting(at("08:00"))).toBe("Buenos días");
-    expect(greeting(at("12:00"))).toBe("Buenas tardes");
-    expect(greeting(at("19:00"))).toBe("Buenas noches");
+    const at = (time: string) => greeting(new Date(`2026-12-30T${time}:00-05:00`), "Caro Restrepo");
+    expect(at("04:00")).toBe("Hola, madrugadora");
+    expect(at("05:59")).toBe("Hola, madrugadora");
+    expect(at("06:00")).toBe("Buenos días, Caro");
+    expect(at("12:00")).toBe("Buenas tardes, Caro");
+    expect(at("18:30")).toBe("Buenas noches, Caro");
+    expect(at("21:59")).toBe("Buenas noches, Caro");
+    expect(at("22:00")).toBe("¿Trasnochando hoy, Caro?");
+    expect(at("03:59")).toBe("¿Trasnochando hoy, Caro?");
   });
 });
 
@@ -68,14 +74,13 @@ describe("resumen de hoy", () => {
 });
 
 describe("la próxima cita de una clienta", () => {
-  it("dice cuándo es o, sin cita, invita a elegir", () => {
+  it("dice cuánto falta, sin repetir lo que está en Mis citas", () => {
     const next = { date: "2027-01-02", time: "10:00" } as MyAppointment;
-    expect(nextAppointmentLine(next)).toBe(
-      "Tu próxima cita es el sábado 2 de enero a las 10:00 a. m.",
-    );
-    expect(nextAppointmentLine(undefined)).toBe(
-      "Elige qué te quieres hacer y mira los días que hay.",
-    );
+    const line = (instant: string) => nextAppointmentLine(next, new Date(`${instant}:00-05:00`));
+    expect(line("2026-12-30T12:00")).toBe("Tu próxima cita es en 3 días");
+    expect(line("2027-01-01T09:00")).toBe("Tu cita es mañana");
+    expect(line("2027-01-02T07:50")).toBe("Tu cita es hoy, en 2 h 10 min");
+    expect(line("2027-01-02T10:00")).toBe("Tu cita es ahora");
   });
 });
 

@@ -1,10 +1,11 @@
 import {
+  addDays,
   atTime,
   bogotaDate,
-  formatWhen,
   type AgendaAppointment,
   type MyAppointment,
 } from "@caro/shared";
+import { countdown } from "./countdown";
 
 // Lo que dice la portada según quién entra.
 
@@ -14,17 +15,24 @@ export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
 export const bogotaTime = (now: Date) =>
   new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString().slice(11, 16);
 
-export function greeting(now: Date): string {
+// El saludo de la portada, para Caro y para las clientas, según la hora de Bogotá.
+export function greeting(now: Date, name: string): string {
   const time = bogotaTime(now);
-  if (time < "12:00") return "Buenos días";
-  return time < "18:30" ? "Buenas tardes" : "Buenas noches";
+  const who = firstName(name);
+  if (time >= "22:00" || time < "04:00") return `¿Trasnochando hoy, ${who}?`;
+  if (time < "06:00") return "Hola, madrugadora";
+  if (time < "12:00") return `Buenos días, ${who}`;
+  return time < "18:30" ? `Buenas tardes, ${who}` : `Buenas noches, ${who}`;
 }
 
-// La hora termina en "a. m." o "p. m.": ese punto cierra la oración.
-export function nextAppointmentLine(next: MyAppointment | undefined): string {
-  return next
-    ? `Tu próxima cita es el ${formatWhen(next.date, next.time)}`
-    : "Elige qué te quieres hacer y mira los días que hay.";
+// Cuánto falta para la próxima cita, en una frase corta que lleva a "Mis citas": "Tu próxima cita es
+// en 3 días", "Tu cita es hoy, en 2 h 10 min".
+export function nextAppointmentLine({ date, time }: MyAppointment, now: Date): string {
+  const left = countdown(date, time, now).join(" ");
+  if (left === "Ahora") return "Tu cita es ahora";
+  if (date === bogotaDate(now)) return `Tu cita es hoy, en ${left}`;
+  if (date === addDays(bogotaDate(now), 1)) return "Tu cita es mañana";
+  return `Tu próxima cita es en ${left}`;
 }
 
 // El día de Caro: cuántas citas tiene y cuál sigue. Las canceladas no cuentan.
