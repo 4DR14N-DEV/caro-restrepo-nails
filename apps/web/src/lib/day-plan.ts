@@ -46,6 +46,8 @@ export function visitProgress(appointment: AgendaAppointment, now: Date): number
 
 // Un hueco más corto no se ofrece: no entra ningún servicio.
 const SHORTEST_GAP = 30;
+// Lo menos que ocupa una cita en el dibujo, para que se lea.
+const SHORTEST_VISIT = 45;
 
 export interface Block {
   id: string;
@@ -133,6 +135,13 @@ export function planDay(date: string, data: DayData, now: Date): DayPlan {
           from: toMinutes(item.time),
           to: endOf(item) + settings.rules.bufferMinutes,
         })),
+      // Las que ya se marcaron liberan lo que les quede, pero no se tapan.
+      ...appointments
+        .filter((item) => item.status !== "scheduled")
+        .map((item) => ({
+          from: toMinutes(item.time),
+          to: Math.min(endOf(item), toMinutes(item.time) + SHORTEST_VISIT),
+        })),
       ...blocks,
     ].sort((a, b) => a.from - b.from);
     for (const { from, to } of [...busy, { from: closes, to: closes }]) {
@@ -151,6 +160,14 @@ export function planDay(date: string, data: DayData, now: Date): DayPlan {
     closes = Math.max(closes, endOf(item));
   }
   return { date, closed, opens, closes, appointments, blocks, gaps, load };
+}
+
+// Cuánto se dibuja de una cita: entera, o hasta el hueco que dejó si se marcó antes de terminar.
+export function drawnMinutes({ gaps }: DayPlan, appointment: AgendaAppointment): number {
+  const from = toMinutes(appointment.time);
+  const end = endOf(appointment);
+  const gap = gaps.find((item) => item.from > from && item.from < end);
+  return (gap?.from ?? end) - from;
 }
 
 const count = (total: number) => `${total} ${total === 1 ? "cita" : "citas"}`;

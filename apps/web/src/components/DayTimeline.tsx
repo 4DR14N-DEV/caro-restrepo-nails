@@ -6,6 +6,7 @@ import {
   type AgendaAppointment,
 } from "@caro/shared";
 import {
+  drawnMinutes,
   hourMark,
   toMinutes,
   toTime,
@@ -60,13 +61,28 @@ export function DayTimeline({ plan, now, onOpen, onFill, onSchedule }: Props) {
         </div>
       ))}
 
+      {/* Detrás de las citas: la que está en curso ya lo marca con su esmalte. */}
+      {showNow && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 flex h-0 items-center"
+          style={{ top: top(current) }}
+        >
+          <span className="rounded-full bg-primary px-1.25 py-0.5 text-[0.8125rem] font-semibold text-on-primary">
+            {hourMark(current - (current % 60)).split(" ")[0]}:
+            {String(current % 60).padStart(2, "0")}
+          </span>
+          <span className="h-0.5 flex-1 bg-primary" />
+        </div>
+      )}
+
       <ol>
         {[
           ...plan.appointments.map((appointment) => {
-            const { durationMinutes } = appointment;
+            const minutes = drawnMinutes(plan, appointment);
             const from = toMinutes(appointment.time);
             const state = visitState(appointment, now);
-            const long = durationMinutes >= 45;
+            const long = minutes >= 45;
             const words = (
               <span
                 className={`flex h-full gap-3 px-3.5 ${long ? "items-start py-2.5" : "items-center"}`}
@@ -88,12 +104,12 @@ export function DayTimeline({ plan, now, onOpen, onFill, onSchedule }: Props) {
                   type="button"
                   onClick={() => onOpen(appointment)}
                   className={`pick absolute right-0 left-13.5 overflow-hidden rounded-lg border text-left leading-snug ${VISIT_TONES[state]}`}
-                  style={{ top: top(from) + 2, height: height(durationMinutes) }}
+                  style={{ top: top(from) + 2, height: height(minutes) }}
                 >
                   {words}
                   {state === "now" && (
                     <PolishCoat progress={visitProgress(appointment, now)}>
-                      <span className="block" style={{ height: height(durationMinutes) - 2 }}>
+                      <span className="block" style={{ height: height(minutes) - 2 }}>
                         {words}
                       </span>
                     </PolishCoat>
@@ -145,20 +161,6 @@ export function DayTimeline({ plan, now, onOpen, onFill, onSchedule }: Props) {
             <li key={key}>{item}</li>
           ))}
       </ol>
-
-      {showNow && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 flex h-0 items-center"
-          style={{ top: top(current) }}
-        >
-          <span className="rounded-full bg-primary px-1.25 py-0.5 text-[0.8125rem] font-semibold text-on-primary">
-            {hourMark(current - (current % 60)).split(" ")[0]}:
-            {String(current % 60).padStart(2, "0")}
-          </span>
-          <span className="h-0.5 flex-1 bg-primary" />
-        </div>
-      )}
     </section>
   );
 }

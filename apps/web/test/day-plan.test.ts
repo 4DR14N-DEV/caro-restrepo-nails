@@ -2,6 +2,7 @@ import type { AgendaAppointment, AgendaException, ScheduleSettings } from "@caro
 import { describe, expect, it } from "vitest";
 import {
   daySummary,
+  drawnMinutes,
   hourMark,
   planDay,
   shortService,
@@ -96,6 +97,25 @@ describe("huecos del día", () => {
   it("una cita cancelada libera la hora", () => {
     const cancelled = visit("10:00", 60, { date: "2026-12-31", status: "cancelled" });
     expect(gaps(plan("2026-12-31", [cancelled]))).toEqual([["09:00", 600]]);
+  });
+
+  it("si no vino, el resto de su hora queda libre: la cita se acorta y el hueco sigue después", () => {
+    const missed = visit("11:00", 90, { status: "no_show" });
+    const day = plan(WEDNESDAY, [missed]);
+    expect(gaps(day)).toEqual([["12:10", 410]]);
+    expect(drawnMinutes(day, missed)).toBe(70);
+  });
+
+  it("recién empezada y marcada, conserva lugar para leerse", () => {
+    const missed = visit("12:00", 90, { status: "no_show" });
+    const day = plan(WEDNESDAY, [missed]);
+    expect(gaps(day)).toEqual([["12:45", 375]]);
+    expect(drawnMinutes(day, missed)).toBe(45);
+  });
+
+  it("una agendada se dibuja entera", () => {
+    const next = visit("15:00", 90);
+    expect(drawnMinutes(plan(WEDNESDAY, [next]), next)).toBe(90);
   });
 });
 

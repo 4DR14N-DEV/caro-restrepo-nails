@@ -639,6 +639,15 @@
     position: absolute;
     inset: 0 0 auto;
     border-radius: inherit;
+    color: var(--on-primary);
+  }
+
+  /* El esmalte y las letras claras se recortan juntos con la misma ola: así lo que dice la cita se
+     lee siempre, también justo en el borde. */
+  .polish-paint {
+    position: absolute;
+    inset: 0 0 -0.75rem;
+    border-radius: inherit;
     background:
       linear-gradient(
         100deg,
@@ -649,21 +658,16 @@
         transparent
       ),
       var(--polish);
-    color: var(--on-primary);
-  }
-
-  .polish-words {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-  }
-
-  .polish-edge {
-    position: absolute;
-    inset: calc(100% - 1px) 0 auto;
-    width: 100%;
-    height: 0.75rem;
-    fill: var(--polish);
+    mask-image:
+      linear-gradient(#000, #000),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 14' preserveAspectRatio='none'%3E%3Cpath d='M0 0H240V5C228 13 216 13 204 6S180 1 168 7 144 14 132 6 108 0 96 6 72 13 60 6 36 0 24 6 6 12 0 5Z'/%3E%3C/svg%3E");
+    mask-position:
+      0 0,
+      0 100%;
+    mask-size:
+      100% calc(100% - 0.75rem),
+      15rem 0.8125rem;
+    mask-repeat: no-repeat, repeat-x;
   }
 
   .polish-brush {
@@ -817,8 +821,9 @@ html[data-session] .session-unknown {
     animation: brush 5.2s ease-in-out infinite alternate;
   }
 
-  .polish-edge {
-    animation: drip 3.4s ease-in-out infinite alternate;
+  /* La ola corre despacio, a unos 12 cuadros por segundo: no hace falta más y cuida la batería. */
+  .polish-paint {
+    animation: drip 16s steps(192) infinite;
   }
 
   .bird-image {
