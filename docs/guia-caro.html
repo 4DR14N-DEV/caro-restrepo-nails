@@ -49,7 +49,7 @@
         padding: 3mm 6mm;
         border: 1px solid #d9c4ba;
         border-radius: 999px;
-        color: #9a4a62;
+        color: #7a1830;
         font-weight: 500;
       }
       h2 {
@@ -82,7 +82,7 @@
         list-style: disc;
       }
       li::marker {
-        color: #9a4a62;
+        color: #7a1830;
       }
       li {
         margin: 0.8mm 0;
@@ -91,7 +91,7 @@
         display: inline-block;
         padding: 0 2mm;
         border-radius: 3px;
-        background: #f2ccd7;
+        background: #f1dedd;
         font-weight: 500;
         white-space: nowrap;
       }
@@ -104,7 +104,7 @@
         break-inside: avoid;
       }
       .tip strong {
-        color: #9a4a62;
+        color: #7a1830;
       }
       h3 + ol,
       h3 + ul,
@@ -151,12 +151,14 @@
         <li>Abre la página y toca <span class="btn">Ingresar</span>.</li>
         <li>Escribe tu celular y tu contraseña.</li>
         <li>
-          En el inicio verás tus botones: <span class="btn">Ver agenda</span>,
-          <span class="btn">Administrar servicios</span>,
-          <span class="btn">Horario y reglas</span> y <span class="btn">Clientas</span>.
+          El inicio te dice cuántas citas tienes hoy y cuál sigue, con tus botones:
+          <span class="btn">Ver mi agenda</span>, <span class="btn">Clientas</span>,
+          <span class="btn">Servicios</span> y <span class="btn">Horario</span>.
         </li>
         <li>
-          Para cambiar tu contraseña, toca <span class="btn">Mi cuenta</span>, al final del inicio.
+          Dentro del panel, el menú está siempre a la mano (abajo en el celular), con
+          <span class="btn">+</span> en el medio para agendar. Tu contraseña y tus avisos están en
+          <span class="btn">Mi cuenta</span>.
         </li>
       </ol>
       <h3>Instala la página en tu celular</h3>
@@ -174,8 +176,7 @@
       <h3>Activa los avisos</h3>
       <ol>
         <li>
-          En el inicio, en "Avisos de citas", toca
-          <span class="btn">Activar avisos en este dispositivo</span>.
+          Entra a <span class="btn">Mi cuenta</span> y prende el interruptor de "Avisos de citas".
         </li>
         <li>Cuando el celular pregunte, toca <em>Permitir</em>.</li>
         <li>
@@ -191,22 +192,32 @@
 
     <section>
       <h2>2. Tu agenda</h2>
-      <p>Toca <span class="btn">Ver agenda</span>.</p>
+      <p>Toca <span class="btn">Ver mi agenda</span>.</p>
       <ul>
         <li>
           Arriba eliges cómo verla: <span class="btn">Día</span>, <span class="btn">Semana</span> o
-          <span class="btn">Mes</span>.
+          <span class="btn">Mes</span>. <span class="btn">Hoy</span> te devuelve al día de hoy.
         </li>
         <li>
-          Con <span class="btn">Día anterior</span> y <span class="btn">Día siguiente</span> te
-          mueves; <span class="btn">Hoy</span> te devuelve al día de hoy.
+          <strong>Día:</strong> arriba, la clienta que sigue y cuánto falta, con WhatsApp y la
+          llamada. Debajo, tu día dibujado hora por hora. Lo que está libre sale con borde de rayas:
+          tócalo para agendar ahí.
         </li>
         <li>
-          Cada cita muestra la hora, la clienta, su celular (tócalo para llamarla), los servicios,
-          la duración y el total.
+          <strong>Semana:</strong> los seis días de un vistazo. En el celular, toca un día para ver
+          sus citas y sus huecos; con las flechas cambias de semana.
         </li>
         <li>
-          Las citas canceladas no aparecen; marca <em>Mostrar canceladas</em> si quieres verlas.
+          <strong>Mes:</strong> cuanto más color tiene un día, más lleno está. Tócalo para ver el
+          resumen y abrirlo.
+        </li>
+        <li>
+          Toca una cita para ver todo: el celular, los servicios, la duración, el total y lo que
+          puedes hacer con ella.
+        </li>
+        <li>
+          Las canceladas no aparecen; toca <span class="btn">Ver canceladas</span>, al final del
+          día, si quieres verlas.
         </li>
       </ul>
     </section>
@@ -215,15 +226,14 @@
       <h2>3. Crear, mover y cancelar citas</h2>
       <h3>Crear una cita para una clienta</h3>
       <ol>
+        <li>Toca un hueco libre de tu día, o el <span class="btn">+</span> del menú.</li>
+        <li>Elige la clienta: salen las últimas que vinieron, o escribe su nombre o su celular.</li>
         <li>
-          En la vista de un día (de hoy en adelante), toca <span class="btn">Nueva cita</span>.
+          Marca los servicios (la uña se pinta), toca <span class="btn">Seguir</span> y elige el
+          día. Debajo aparecen tus <strong>horas libres</strong>: toca una. Con
+          <span class="btn">Más horas</span> ves también las de cada cuarto de hora.
         </li>
-        <li>En "Buscar clienta" escribe su nombre o su celular y tócala en la lista.</li>
-        <li>
-          Marca los servicios y elige el día. Debajo aparecen tus <strong>horas libres</strong>:
-          toca una. Con <span class="btn">Más horas</span> ves también las de cada cuarto de hora.
-        </li>
-        <li>Toca <span class="btn">Guardar</span>.</li>
+        <li>Toca <span class="btn">Agendar</span>.</li>
         <li>
           Si quieres, toca <span class="btn">Avisar a … por WhatsApp</span>: el mensaje ya va
           escrito.
@@ -236,11 +246,11 @@
       <div class="tip">
         <strong>¿El servicio termina después de tu cierre?</strong> Esas horas salen aparte. Al
         tocar una, el sistema te dice a qué hora terminarías y el botón cambia a
-        <span class="btn">Extender este día…</span>: guarda la cita y cierra más tarde solo ese día.
+        <span class="btn">Extender hasta…</span>: guarda la cita y cierra más tarde solo ese día.
       </div>
       <h3>Mover o cambiar una cita</h3>
       <ol>
-        <li>En la cita, toca <span class="btn">Editar</span>.</li>
+        <li>Toca la cita en tu agenda y después <span class="btn">Editar</span>.</li>
         <li>
           Cambia la clienta, los servicios, el día o la hora y toca
           <span class="btn">Guardar</span>.
@@ -250,20 +260,20 @@
       <h3>Cancelar una cita</h3>
       <ol>
         <li>
-          En la cita, toca <span class="btn">Cancelar</span> y confirma con
+          Toca la cita, después <span class="btn">Cancelar</span>, y confirma con
           <span class="btn">Sí, cancelar</span>.
         </li>
         <li>La hora queda libre y puedes avisarle a la clienta por WhatsApp.</li>
       </ol>
       <h3>Marcar cómo salió la cita</h3>
       <p>
-        Cuando la cita ya empezó, márcala como <span class="btn">Completada</span> o
-        <span class="btn">No asistió</span>. Así llevas el registro de cada clienta.
+        Cuando la cita ya empezó, tócala y márcala como <span class="btn">Completada</span> o
+        <span class="btn">No asistió</span>. Las que ya pasaron y no marcaste dicen "Por marcar".
       </p>
       <h3>Recordarle la cita a una clienta</h3>
       <p>
-        Toca <span class="btn">Recordar por WhatsApp</span> en la cita: se abre WhatsApp con el
-        recordatorio escrito, solo tienes que enviarlo.
+        Toca la cita y después <span class="btn">Recordar por WhatsApp</span>: se abre WhatsApp con
+        el recordatorio escrito, solo tienes que enviarlo.
       </p>
       <h3>Lo que la clienta recibe sola</h3>
       <p>
@@ -275,7 +285,10 @@
 
     <section>
       <h2>4. Bloquear días, descansos y cambiar el horario de un día</h2>
-      <p>En la vista de un <strong>día</strong>, baja hasta "Horario del día":</p>
+      <p>
+        En la vista de un <strong>día</strong>, baja y toca
+        <span class="btn">Cambiar el horario de este día</span>:
+      </p>
       <ol>
         <li>En "Qué", elige una opción (ver tabla).</li>
         <li>Si aplica, elige <em>Desde</em> y <em>Hasta</em>, y escribe un motivo (opcional).</li>
@@ -321,20 +334,23 @@
 
     <section>
       <h2>5. Tu horario y tus reglas</h2>
-      <p>Toca <span class="btn">Horario y reglas</span>.</p>
+      <p>Toca <span class="btn">Horario</span>.</p>
       <ul>
         <li>
-          Para cada día de lunes a sábado: marca si abre y elige desde qué hora y hasta qué hora.
+          <strong>Tu semana:</strong> los días con el mismo horario van juntos ("Lunes a viernes").
+          Toca <span class="btn">Cambiar</span>, deja marcados los días que quieras, elige a qué
+          hora abres y cierras con − y +, y toca <span class="btn">Listo</span>. Ahí mismo puedes
+          decir que esos días no atiendes.
         </li>
         <li>
-          <strong>Margen entre citas:</strong> los minutos que quedan libres después de cada cita.
+          <strong>Tus reglas:</strong> se leen como frases. Toca el valor resaltado para cambiarlo:
+          los minutos entre cita y cita, con cuántos días de anticipación reservan, hasta cuántos
+          meses, y hasta cuándo pueden cancelar o mover su cita.
         </li>
         <li>
-          <strong>Reglas para las clientas:</strong> con cuántos días de anticipación pueden
-          reservar, hasta cuántos meses, hasta cuántas horas antes pueden cancelar y hasta cuántos
-          días antes pueden reprogramar.
+          Nada cambia hasta que toques <span class="btn">Guardar</span> en el aviso "Tienes cambios
+          sin guardar". Con <span class="btn">Descartar</span> todo vuelve a como estaba.
         </li>
-        <li>Toca <span class="btn">Guardar</span>.</li>
       </ul>
       <div class="tip">
         <strong>Tranquila:</strong> los cambios valen para las reservas nuevas. Las citas ya
@@ -345,16 +361,17 @@
 
     <section>
       <h2>6. Tus servicios</h2>
-      <p>Toca <span class="btn">Administrar servicios</span>.</p>
+      <p>Toca <span class="btn">Servicios</span>.</p>
       <ul>
         <li>
           <span class="btn">Agregar servicio</span>: escribe el nombre, el precio en pesos y la
           duración en minutos, y toca <span class="btn">Guardar</span>.
         </li>
-        <li><span class="btn">Editar</span>: cambia el precio, el nombre o la duración.</li>
+        <li>Toca un servicio para cambiar su nombre, su precio o su duración.</li>
         <li>
-          <span class="btn">Desactivar</span>: el servicio deja de verse en el catálogo, pero no se
-          borra. Puedes volver a activarlo cuando quieras.
+          El interruptor de cada servicio lo muestra o lo oculta para tus clientas. Oculto no se
+          borra: vuelves a prenderlo cuando quieras. Con
+          <span class="btn">Ver como clienta</span> miras cómo queda.
         </li>
       </ul>
       <div class="tip">
@@ -366,19 +383,20 @@
     <section>
       <h2>7. Tus clientas</h2>
       <p>
-        Toca <span class="btn">Clientas</span>. Ves a todas las clientas con cuenta, cuándo se
-        registraron y cuántas citas próximas tienen. Arriba puedes buscar por nombre o celular.
+        Toca <span class="btn">Clientas</span>. Ves a todas las clientas con cuenta y su próxima
+        cita. Arriba puedes buscar por nombre o celular, o ver solo las que tienen cita. Toca una
+        para escribirle, llamarla, agendarle o ver sus próximas citas.
       </p>
       <h3>Si una clienta olvidó su contraseña</h3>
       <ol>
-        <li>Búscala y toca <span class="btn">Restablecer contraseña</span>.</li>
-        <li>Confirma con <span class="btn">Generar contraseña</span>.</li>
+        <li>Tócala en la lista y toca <span class="btn">Generar contraseña nueva</span>.</li>
+        <li>Confirma con <span class="btn">Sí, generar</span>.</li>
         <li>
           Aparece una contraseña nueva <strong>una sola vez</strong>. Toca
           <span class="btn">Enviar por WhatsApp</span> y se la mandas con el mensaje ya escrito.
         </li>
       </ol>
-      <p>Su contraseña anterior deja de servir. Después, ella puede cambiarla desde "Mis citas".</p>
+      <p>Su contraseña anterior deja de servir. Después, ella puede cambiarla desde "Mi cuenta".</p>
     </section>
 
     <section>
@@ -386,7 +404,7 @@
       <table>
         <tr>
           <th>Acción</th>
-          <th>Regla (puedes cambiarla en Horario y reglas)</th>
+          <th>Regla (puedes cambiarla en Horario)</th>
         </tr>
         <tr>
           <td>Crear su cuenta</td>
@@ -407,7 +425,7 @@
         <tr>
           <td>Borrar su cuenta</td>
           <td>
-            Desde "Mis citas". Se borran su nombre y su celular, y se cancelan sus citas próximas.
+            Desde "Mi cuenta". Se borran su nombre y su celular, y se cancelan sus citas próximas.
           </td>
         </tr>
       </table>
@@ -421,12 +439,12 @@
       <h2>9. Si algo no funciona</h2>
       <ul>
         <li>
-          <strong>No me llegan los avisos:</strong> en el inicio, revisa que diga "Los avisos están
-          activos en este dispositivo". Si no, actívalos de nuevo y permite las notificaciones.
+          <strong>No me llegan los avisos:</strong> en "Mi cuenta", revisa que el interruptor de
+          "Avisos de citas" esté prendido. Si no, préndelo y permite las notificaciones.
         </li>
         <li>
           <strong>Dice "No pudimos cargar…":</strong> revisa tu internet y toca
-          <span class="btn">Reintentar</span>.
+          <span class="btn">Intentar de nuevo</span>.
         </li>
         <li>
           <strong>Me pide ingresar otra vez:</strong> tu sesión venció; ingresa con tu celular y tu
