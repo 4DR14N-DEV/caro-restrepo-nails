@@ -1,23 +1,16 @@
 ---
 import { AdminSchedule } from "../../components/AdminSchedule";
-import BaseLayout from "../../layouts/BaseLayout.astro";
+import PanelLayout from "../../layouts/PanelLayout.astro";
 ---
 
-<BaseLayout
+<PanelLayout
+  active="horario"
+  preload={["/api/admin/schedule"]}
   title="Horario y reglas · Panel de Caro"
   description="Panel de Caro Restrepo Nails para configurar el horario base y las reglas de reserva."
-  wide
 >
-  <main class="mx-auto flex max-w-md flex-col gap-6 px-4 py-10 md:max-w-5xl md:px-8">
-    <h1 class="text-3xl">Horario y reglas</h1>
-    <p class="text-muted">
-      Los cambios valen para las reservas nuevas. Las citas ya agendadas no se mueven, y los
-      bloqueos y descansos de cada día se mantienen.
-    </p>
-    <p class="text-muted">
-      Las aperturas más temprano ya cargadas tampoco cambian: si mueves la apertura de un día,
-      revísalas en la agenda.
-    </p>
+  <div class="mx-auto max-w-md px-5 pt-5.5 lg:mx-0 lg:max-w-6xl lg:px-12 lg:pt-7.5">
+    <h1 class="mb-6.5 text-[2.75rem]">Horario</h1>
     <AdminSchedule client:load />
-  </main>
-</BaseLayout>
+  </div>
+</PanelLayout>

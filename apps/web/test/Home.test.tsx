@@ -235,12 +235,12 @@ describe("Home: novedades y avisos de una clienta", () => {
   it("«Mis citas» dice cuántas novedades hay sin ver", async () => {
     mockRoutes({ user: ana, unreadNotices: 2 });
     render(<Home />);
-    expect(await screen.findByRole("link", { name: "Mis citas, 2 novedades" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /^Mis citas ?, ?2 novedades$/ })).toBeTruthy();
 
     cleanup();
     mockRoutes({ user: ana, unreadNotices: 1 });
     render(<Home />);
-    expect(await screen.findByRole("link", { name: "Mis citas, 1 novedad" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /^Mis citas ?, ?1 novedad$/ })).toBeTruthy();
 
     cleanup();
     mockRoutes({ user: ana, unreadNotices: 0 });

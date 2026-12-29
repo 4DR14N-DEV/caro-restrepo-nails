@@ -49,10 +49,9 @@ export function WeekStrip({ selected, onSelect, about, min }: Props) {
             key={date}
             type="button"
             aria-pressed={active}
-            aria-label={`${formatDay(date)}${closed ? ", no atiendes" : ""}`}
             disabled={min !== undefined && date < min}
             onClick={() => onSelect(date)}
-            className={`flex h-15.5 flex-col items-center justify-center gap-px rounded-lg disabled:opacity-40 ${
+            className={`relative flex h-15.5 flex-col items-center justify-center gap-px rounded-lg disabled:opacity-40 ${
               active
                 ? "bg-primary text-on-primary"
                 : closed
@@ -60,8 +59,16 @@ export function WeekStrip({ selected, onSelect, about, min }: Props) {
                   : "bg-surface hover:bg-surface-alt"
             }`}
           >
-            <span className="text-[0.8125rem] uppercase">{weekday[0]}</span>
-            <span className="text-xl leading-tight font-semibold">{day}</span>
+            <span className="sr-only">
+              {formatDay(date)}
+              {closed && ", no atiendes"}
+            </span>
+            <span aria-hidden="true" className="text-[0.8125rem] uppercase">
+              {weekday[0]}
+            </span>
+            <span aria-hidden="true" className="text-xl leading-tight font-semibold">
+              {day}
+            </span>
             {load !== undefined && (
               <span
                 aria-hidden="true"

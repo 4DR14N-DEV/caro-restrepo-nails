@@ -29,9 +29,9 @@ export function TextField({ label, hint, error, type, className, ...input }: Tex
         {secret && (
           <button
             type="button"
-            aria-label={`${shown ? "Ocultar" : "Ver"} ${label.toLowerCase()}`}
+            aria-label={`${shown ? "Ocultar" : "Ver"}: ${label}`}
             onClick={() => setShown(!shown)}
-            className="btn-text absolute top-1 right-4"
+            className="btn-text absolute top-1 right-1.5 justify-center px-2.5"
           >
             {shown ? "Ocultar" : "Ver"}
           </button>

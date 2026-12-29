@@ -97,16 +97,10 @@ function Client({ user, unread }: { user: PublicUser; unread: number }) {
           Reservar cita
         </a>
         <nav aria-label="Tu cuenta" className="mt-4 border-b border-edge">
-          <a
-            href="/mis-citas"
-            aria-label={
-              unread > 0
-                ? `Mis citas, ${unread} ${unread === 1 ? "novedad" : "novedades"}`
-                : undefined
-            }
-            className={row}
-          >
-            <span className="flex-1">Mis citas</span>
+          <a href="/mis-citas" className={row}>
+            <span className="flex-1">
+              Mis citas<span className="sr-only">{unread > 0 && ", "}</span>
+            </span>
             {unread > 0 && (
               <span className="rounded-full bg-primary px-2.5 py-0.5 text-sm text-on-primary">
                 {unread} {unread === 1 ? "novedad" : "novedades"}

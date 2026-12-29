@@ -51,8 +51,8 @@ const introScript = `(function (html) {
       </div>
       <Home client:load />
     </main>
-    <section class="visitor-only mx-auto max-w-md px-7 pt-10 pb-16 lg:max-w-7xl lg:px-24 lg:pt-16">
-      <h2 class="mb-5 text-[2.375rem]">Cómo se reserva</h2>
+    <section aria-labelledby="como" class="visitor-only mx-auto max-w-md px-7 pt-10 pb-16 lg:max-w-7xl lg:px-24 lg:pt-16">
+      <h2 id="como" class="mb-5 text-[2.375rem]">Cómo se reserva</h2>
       <ol class="border-b border-line lg:grid lg:grid-cols-3 lg:gap-12 lg:border-0">
         {
           steps.map(([title, detail], index) => (

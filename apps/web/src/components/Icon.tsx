@@ -1,6 +1,7 @@
 // Íconos de línea, todos con el mismo trazo.
 const PATHS = {
   plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
   close: "M6 6l12 12M18 6L6 18",
   next: "M9 5l7 7-7 7",
   previous: "M15 5l-7 7 7 7",

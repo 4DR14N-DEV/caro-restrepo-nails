@@ -9,6 +9,8 @@ export default defineConfig({
   // dominio, se cambia acá.
   site: "https://caro-restrepo-nails.netlify.app",
   integrations: [react()],
+  // La barra de Astro en desarrollo cae encima del menú y de los botones de abajo.
+  devToolbar: { enabled: false },
   vite: {
     plugins: [tailwindcss()],
     // En desarrollo, /api va a la API local (pnpm --filter @caro/api dev), igual que en

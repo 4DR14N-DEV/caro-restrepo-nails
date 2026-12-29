@@ -32,9 +32,9 @@ describe("LoginForm: la contraseña", () => {
     render(<LoginForm />);
     const password = screen.getByLabelText<HTMLInputElement>("Contraseña");
     expect(password.type).toBe("password");
-    await userEvent.click(screen.getByRole("button", { name: "Ver contraseña" }));
+    await userEvent.click(screen.getByRole("button", { name: "Ver: Contraseña" }));
     expect(password.type).toBe("text");
-    await userEvent.click(screen.getByRole("button", { name: "Ocultar contraseña" }));
+    await userEvent.click(screen.getByRole("button", { name: "Ocultar: Contraseña" }));
     expect(password.type).toBe("password");
   });
 });

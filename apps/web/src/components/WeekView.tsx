@@ -73,11 +73,12 @@ export function WeekGlance({ plans, now, selected, onSelect, onOpen, onFill }: P
                 key={day.date}
                 type="button"
                 aria-pressed={active}
-                aria-label={`${formatDay(day.date)}: ${first}. ${second}`}
                 onClick={() => onSelect(day.date)}
-                className="flex flex-col text-center"
+                className="relative flex flex-col text-center"
               >
+                <span className="sr-only">{`${formatDay(day.date)}: ${first}. ${second}`}</span>
                 <span
+                  aria-hidden="true"
                   className={`block h-14 rounded-t-md pt-1.25 leading-[1.15] ${
                     active ? "bg-primary text-on-primary" : day.closed ? "text-muted" : ""
                   }`}
@@ -86,6 +87,7 @@ export function WeekGlance({ plans, now, selected, onSelect, onOpen, onFill }: P
                   <strong className="text-xl font-semibold">{dateParts(day.date).day}</strong>
                 </span>
                 <span
+                  aria-hidden="true"
                   className={`relative block flex-1 overflow-hidden rounded-b-md ${
                     active ? "bg-soft" : day.closed ? "" : "bg-surface"
                   }`}
@@ -263,16 +265,22 @@ export function WeekGrid({
             <button
               key={plan.date}
               type="button"
-              aria-label={`Abrir ${formatDay(plan.date)}: ${first}. ${second}`}
               onClick={() => onOpenDay(plan.date)}
-              className={`flex min-h-11 items-baseline justify-center gap-1.5 rounded-md pt-2 ${
+              className={`relative flex min-h-11 items-baseline justify-center gap-1.5 rounded-md pt-2 ${
                 plan.date === today
                   ? "bg-primary text-on-primary hover:bg-primary-hover"
                   : `hover:bg-surface-alt ${plan.closed ? "text-muted" : ""}`
               }`}
             >
-              <span className="text-sm">{shortDay(plan.date)}</span>
-              <strong className="text-lg font-semibold">{dateParts(plan.date).day}</strong>
+              <span className="sr-only">
+                {`Abrir ${formatDay(plan.date)}: ${first}. ${second}`}
+              </span>
+              <span aria-hidden="true" className="text-sm">
+                {shortDay(plan.date)}
+              </span>
+              <strong aria-hidden="true" className="text-lg font-semibold">
+                {dateParts(plan.date).day}
+              </strong>
             </button>
           );
         })}

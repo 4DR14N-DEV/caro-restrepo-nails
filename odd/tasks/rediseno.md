@@ -28,9 +28,9 @@ Supuestos:
 - T3 · S6 · menú del panel y el día como línea de tiempo · inline · hecha
 - T4 · S6 · semana y mes · inline · hecha
 - T5 · S6 · Nueva cita y editar en una hoja · inline · hecha
-- T6 · S7 · clientas y ficha, con la próxima cita desde la API · inline · pendiente
-- T7 · S8 · administrar servicios · inline · pendiente
-- T8 · S8 · horario y reglas · inline · pendiente
+- T6 · S7 · clientas y ficha, con la próxima cita desde la API · inline · hecha
+- T7 · S8 · administrar servicios · inline · hecha
+- T8 · S8 · horario y reglas · inline · hecha
 - T9 · S9 · catálogo, reservar y confirmación · inline · hecha
 - T10 · S9 · Mis citas con contador · inline · hecha
 - T11 · S10 · accesibilidad, tamaños, guía y documentos · inline · pendiente
