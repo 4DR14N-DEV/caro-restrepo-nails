@@ -1,7 +1,7 @@
 # Rediseño visual (entregas 24 a 27)
 
 Objetivo: programar el rediseño completo aprobado en el lienzo de bocetos (62 tableros, https://claude.ai/artifact/Ht6fqKre1kEkhmav2JVNug, versión 1798503447-a52a) y revisarlo en localhost.
-Rama: `feat/rediseno` (desde `feat/entrega-22-visual` bfd0d74, ya mergeada; esta, sin subir) · Estrategia de entrega: ask-on-risk · Runner de tests: Vitest (pnpm).
+Rama: `feat/rediseno` (desde `feat/entrega-22-visual` bfd0d74, ya mergeada; esta, sin subir) · Estrategia de entrega: exception-ok (un solo PR) · Runner de tests: Vitest (pnpm).
 
 ## Specs
 
@@ -30,6 +30,7 @@ Rama: `feat/rediseno` (desde `feat/entrega-22-visual` bfd0d74, ya mergeada; esta
 - S22 — Reserva: "Confirmar reserva" con la animación de la portada; la cita confirmada, "un toque mas llamativo".
 - S23 — Panel en el celular: "el logo de Caro restrepo nails" y "al extremo opuesto el icono para cambiar de tema"; en el menú de abajo, "mi cuenta con su respectivo logo".
 - S24 — Tercera revisión (usuario, 2026-12-29): "En la portada dejemos unicamente 'Un espacio para ti' sin la frase de abajo." Uñas: "la uña no me gustó, dejemos la anterior, en todos los sitios donde corresponda. o te voy a dejar fotos de algunas manos con las uñas hechas [...] para ver si se puede perfeccionar ese dedo (se ve muy chueco, muy muñeco)", "lo que veas mas viable y lo que permitan tus capacidades".
+- S25 — Antes de subir (usuario, 2026-12-29): "dale con un solo PR. Pero me gustaría que revisaras código basura primero y código que ya no se use; limpieza como tal antes de subir".
 
 Supuestos:
 
@@ -57,6 +58,7 @@ Supuestos:
 - T17 · S23, S20 · encabezado y menú del panel, estados de la cita, cita en curso y flechas · inline · hecha (8b9a764, 380932e)
 - T18 · S10 · accesibilidad, clics y tamaños en claro y oscuro; guía y documentos · inline · hecha (317d9cd)
 - T19 · S24 · portada sin la frase; dedo nuevo en todos lados; nombre legible en la cita en curso y huecos que no tapan · inline · hecha (caf12ca, f769d83; RED: 3 tests → GREEN)
+- T20 · S25 · limpieza de código sin uso y repetido · inline · hecha (28f3eb5)
 
 Ruta: todo inline (una sola conducta visual que comparte estilos; sin unidades independientes que valga la pena repartir). Riesgo previsto: ninguno de la lista, salvo que T6 cambie un contrato (solo agrega un campo).
 
@@ -85,3 +87,5 @@ Ruta: todo inline (una sola conducta visual que comparte estilos; sin unidades i
 - L21 (2026-12-29): verificación: web 301 tests en verde; tipos, lint, formato y build limpios (API y shared sin cambios). axe, clics reales y ancho: 0 fallas en 179 pantallas (390 y 820 en claro, 340 y 1280 en oscuro).
 - L22 (2026-12-29, usuario): "asi esta perfecto". Aprobado el rediseño completo, con las uñas nuevas. Sigue: revisar el texto de la política con Caro, decidir cómo dividir los PR y subir. La entrega 22 ya está mergeada en GitHub (PR #23): falta solo `feat/rediseno`, 18 commits y unas 9.300 líneas nuevas sobre `origin/main`.
 - L23 (2026-12-29, usuario): Caro ya aprobó el texto de la política. Sus fotos quedan para la próxima actualización del sitio. Cómo dividir los PR se decide al retomar: es lo único pendiente.
+- L24 (2026-12-29, usuario): un solo PR para todo el rediseño (`exception-ok`): partido, cada merge publicaría el sitio a medias, y las rondas se pisan entre sí. Antes, la limpieza de S25.
+- L25 (2026-12-29): limpieza. Se buscaron archivos, dependencias, exports, props, íconos, clases, variables, imágenes, campos de la API y bloques repetidos (0,6 % del código). Salieron la ayuda de `NumberStepper`, cuatro tipos de `auth.ts`, dos colores y siete `export`; se unificaron el enlace a ingresar (`loginUrl`), las iniciales de los días, `capital` y el paso de hora a minutos. Nada cambia a la vista y la API no se tocó. Verificación: web 302, shared 77, api 50 y base 345 tests en verde; formato, lint, tipos y build limpios.
