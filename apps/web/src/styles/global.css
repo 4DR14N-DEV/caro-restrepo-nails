@@ -57,7 +57,6 @@
   --shine: rgb(255 255 255 / 0.5);
   --glint: rgb(200 150 70 / 0.22);
   --lift: rgb(90 20 40 / 0.35);
-  --nail-large: url("/img/nail-large-light.webp");
   --bird: url("/img/bird-light.webp");
   --square-painted: url("/img/nail-square-painted-light.webp");
   --almond-painted: url("/img/nail-almond-painted-light.webp");
@@ -109,7 +108,6 @@
     --shine: rgb(255 255 255 / 0.4);
     --glint: rgb(255 214 150 / 0.2);
     --lift: rgb(255 90 140 / 0.3);
-    --nail-large: url("/img/nail-large-dark.webp");
     --bird: url("/img/bird-dark.webp");
     --square-painted: url("/img/nail-square-painted-dark.webp");
     --almond-painted: url("/img/nail-almond-painted-dark.webp");
@@ -160,7 +158,6 @@
   --shine: rgb(255 255 255 / 0.4);
   --glint: rgb(255 214 150 / 0.2);
   --lift: rgb(255 90 140 / 0.3);
-  --nail-large: url("/img/nail-large-dark.webp");
   --bird: url("/img/bird-dark.webp");
   --square-painted: url("/img/nail-square-painted-dark.webp");
   --almond-painted: url("/img/nail-almond-painted-dark.webp");
@@ -549,15 +546,15 @@
     position: relative;
     display: block;
     flex: none;
-    width: 2.25rem;
-    aspect-ratio: 144 / 336;
+    width: 2.5rem;
+    aspect-ratio: 1 / 2;
     background: var(--bare) center / 100% 100% no-repeat;
 
     &::after {
       position: absolute;
       inset: 0;
       background: var(--painted) center / 100% 100% no-repeat;
-      clip-path: inset(75% 0 0 0);
+      clip-path: inset(var(--cuticle) 0 0 0);
       opacity: 0;
       content: "";
     }
@@ -568,16 +565,19 @@
     }
 
     &[data-shape="square"] {
+      --cuticle: 49%;
       --bare: url("/img/nail-square-bare.webp");
       --painted: var(--square-painted);
     }
 
     &[data-shape="almond"] {
+      --cuticle: 66%;
       --bare: url("/img/nail-almond-bare.webp");
       --painted: var(--almond-painted);
     }
 
     &[data-shape="ballerina"] {
+      --cuticle: 66%;
       --bare: url("/img/nail-ballerina-bare.webp");
       --painted: var(--ballerina-painted);
     }
@@ -676,13 +676,13 @@
     filter: drop-shadow(0 4px 5px var(--card-shadow));
   }
 
-  /* La uña grande de la próxima cita, recostada en el borde de la tarjeta. */
+  /* La uña grande de la próxima cita: el dedo entra por el borde de la tarjeta. */
   .nail-large {
     position: absolute;
-    aspect-ratio: 520 / 1120;
-    background: var(--nail-large) center / contain no-repeat;
-    filter: drop-shadow(-10px 14px 16px var(--card-shadow));
-    rotate: 16deg;
+    aspect-ratio: 520 / 1164;
+    background: url("/img/nail-large.webp") center / contain no-repeat;
+    filter: drop-shadow(-8px 12px 16px var(--card-shadow));
+    rotate: -24deg;
     pointer-events: none;
   }
 
@@ -894,8 +894,9 @@ html[data-session] .session-unknown {
 
 @keyframes drip {
   to {
-    transform: scaleY(1.45);
-    transform-origin: top;
+    mask-position:
+      0 0,
+      15rem 100%;
   }
 }
 

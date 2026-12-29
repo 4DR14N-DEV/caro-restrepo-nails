@@ -47,7 +47,7 @@ export function NextClient({ appointments, now, onOpen }: Props) {
     >
       <span
         aria-hidden="true"
-        className="nail-large top-1 -right-9 w-26 @min-[16rem]:-right-3 @min-[16rem]:w-28 @min-[20rem]:-right-1 @min-[20rem]:w-31"
+        className="nail-large top-0.5 -right-12 w-26 @min-[16rem]:-right-7 @min-[16rem]:w-28 @min-[20rem]:-right-6 @min-[20rem]:w-31"
       />
       <div className="relative">
         <p className="font-medium">{when(next, now)}</p>

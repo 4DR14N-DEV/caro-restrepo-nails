@@ -58,9 +58,6 @@ function Visitor({ deleted = false }: { deleted?: boolean }) {
         <h1 className="text-[clamp(2.5rem,11.6vw,3.25rem)] text-balance lg:text-[4.5rem] lg:leading-[1.05]">
           Un espacio <span className="whitespace-nowrap">para ti</span>
         </h1>
-        <p className="mx-auto mt-4 max-w-76 text-[1.125rem] text-balance text-muted lg:mx-0 lg:max-w-100 lg:text-xl">
-          Trae tu idea y vete mirándote las manos todo el día.
-        </p>
       </div>
       <div className={actions}>
         <a href="/reservar" className="btn">

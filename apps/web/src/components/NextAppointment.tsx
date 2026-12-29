@@ -38,7 +38,7 @@ export function NextAppointment({ appointment, onReschedule, onCancel }: Props) 
     >
       <span
         aria-hidden="true"
-        className="nail-large -top-2 -right-1 w-38 max-[22rem]:-right-7 max-[22rem]:w-32"
+        className="nail-large -top-1 -right-8 w-38 max-[22rem]:-right-10 max-[22rem]:w-32"
       />
       <div className="relative">
         <h2 className="font-sans text-base leading-normal font-normal tracking-normal">
@@ -46,7 +46,7 @@ export function NextAppointment({ appointment, onReschedule, onCancel }: Props) 
         </h2>
         <p className="mb-4.5 display leading-[0.95] whitespace-nowrap">
           <span
-            className={`block ${days ? (first.length > 6 ? "text-[3.75rem]" : "text-[5.25rem]") : "mt-1 text-6xl"}`}
+            className={`block ${days ? (first.length > 6 ? "text-[3.75rem]" : "text-[4.5rem]") : "mt-1 text-6xl"}`}
           >
             {first}
           </span>

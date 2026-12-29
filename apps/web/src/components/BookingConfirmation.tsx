@@ -33,12 +33,12 @@ export function BookingConfirmation({ result, clientName }: Props) {
       <p className="mt-2 text-lg text-muted">Tu cita quedó confirmada.</p>
 
       <div className="invitation card-fill">
-        <span aria-hidden="true" className="nail-large -top-1 -right-3 w-31" />
+        <span aria-hidden="true" className="nail-large -top-0.5 -right-7 w-33" />
         <div className="invitation-body">
           <p className="display text-xl first-letter:uppercase">{weekday}</p>
-          <p className="display flex items-end gap-3 leading-none">
-            <span className="text-[6.5rem] leading-[0.86]">{day}</span>
-            <span className="pb-1.5 text-3xl">{month}</span>
+          <p className="display leading-none">
+            <span className="block text-[6.5rem] leading-[0.86]">{day}</span>
+            <span className="mt-2.5 block text-[2rem]">{month}</span>
           </p>
           <p className="display mt-4 text-[1.75rem] leading-tight">
             {formatTime(appointment.time)}
