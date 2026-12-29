@@ -18,7 +18,7 @@ interface Props {
 }
 
 const arrow =
-  "flex h-15.5 items-center justify-center rounded-md text-muted hover:bg-surface-alt hover:text-ink disabled:opacity-30";
+  "pick flex h-15.5 items-center justify-center rounded-lg bg-soft/70 text-accent disabled:opacity-30";
 
 // Los días de la semana para elegir uno, con flechas a la semana anterior y a la siguiente. La
 // rayita dice qué tan lleno está.
@@ -38,7 +38,7 @@ export function WeekStrip({ selected, onSelect, about, min }: Props) {
         onClick={() => onSelect(min && earlier < min ? min : earlier)}
         className={arrow}
       >
-        <Icon name="previous" size={18} />
+        <Icon name="previous" size={18} weight={2.2} />
       </button>
       {days.map((date) => {
         const { weekday, day } = dateParts(date);
@@ -51,12 +51,8 @@ export function WeekStrip({ selected, onSelect, about, min }: Props) {
             aria-pressed={active}
             disabled={min !== undefined && date < min}
             onClick={() => onSelect(date)}
-            className={`relative flex h-15.5 flex-col items-center justify-center gap-px rounded-lg disabled:opacity-40 ${
-              active
-                ? "bg-primary text-on-primary"
-                : closed
-                  ? "text-muted hover:bg-surface-alt"
-                  : "bg-surface hover:bg-surface-alt"
+            className={`pick relative flex h-15.5 flex-col items-center justify-center gap-px rounded-lg disabled:opacity-40 ${
+              active ? "bg-primary text-on-primary" : closed ? "text-muted" : "bg-surface"
             }`}
           >
             <span className="sr-only">
@@ -85,7 +81,7 @@ export function WeekStrip({ selected, onSelect, about, min }: Props) {
         onClick={() => onSelect(addDays(selected, 7))}
         className={arrow}
       >
-        <Icon name="next" size={18} />
+        <Icon name="next" size={18} weight={2.2} />
       </button>
     </div>
   );

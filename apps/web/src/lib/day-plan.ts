@@ -22,6 +22,28 @@ export const toTime = (minutes: number) =>
 export const endOf = (appointment: AgendaAppointment) =>
   toMinutes(appointment.time) + appointment.durationMinutes;
 
+// Cómo va una cita ahora: por venir, en curso, y después completada, a la que faltó, cancelada o
+// todavía sin marcar.
+export type VisitState = "next" | "now" | "done" | "missed" | "cancelled" | "unmarked";
+
+export function visitState(appointment: AgendaAppointment, now: Date): VisitState {
+  const { status, date } = appointment;
+  if (status === "completed") return "done";
+  if (status === "no_show") return "missed";
+  if (status === "cancelled") return "cancelled";
+  const today = bogotaDate(now);
+  const time = toMinutes(bogotaTime(now));
+  if (date < today || (date === today && endOf(appointment) <= time)) return "unmarked";
+  return date === today && toMinutes(appointment.time) <= time ? "now" : "next";
+}
+
+// Cuánto va de una cita en curso, de 0 a 1, con segundos: se pinta mientras se atiende.
+export function visitProgress(appointment: AgendaAppointment, now: Date): number {
+  const start = Date.parse(`${appointment.date}T${appointment.time}:00-05:00`);
+  const passed = (now.getTime() - start) / (appointment.durationMinutes * 60_000);
+  return Math.min(1, Math.max(0, passed));
+}
+
 // Un hueco más corto no se ofrece: no entra ningún servicio.
 const SHORTEST_GAP = 30;
 

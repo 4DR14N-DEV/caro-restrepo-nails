@@ -11,6 +11,7 @@ import { Initial } from "./Initial";
 import { Loading } from "./Loading";
 import { LoadProblem } from "./LoadProblem";
 import { PanelGate } from "./PanelGate";
+import { Segments } from "./Segments";
 
 type Load =
   | { state: "loading" }
@@ -32,9 +33,9 @@ function nextText({ next }: ClientRow, today: string): string {
 }
 
 const FILTERS = [
-  { label: "Todas", withAppointment: false },
-  { label: "Con cita", withAppointment: true },
-];
+  { value: "all", label: "Todas" },
+  { value: "next", label: "Con cita" },
+] as const;
 
 // Panel de Caro: las clientas con cuenta, con su próxima cita, y la ficha de cada una (RF17). En el
 // celular la ficha toma toda la pantalla; en el computador va al lado de la lista.
@@ -87,7 +88,7 @@ export function AdminClients() {
     void fetchClients(true);
   }, [fetchClients]);
 
-  const page = "mx-auto max-w-md px-5 pt-5.5";
+  const page = "mx-auto max-w-md px-5 pt-3 md:pt-5.5";
   if (load.state !== "ready") {
     return (
       <div className={page}>
@@ -119,13 +120,9 @@ export function AdminClients() {
 
   if (file && !wide) {
     return (
-      <div className={`${page} step-in pt-2.5`}>
-        <button
-          type="button"
-          onClick={() => window.history.back()}
-          className="mb-3.5 -ml-1.5 flex min-h-12 items-center gap-1.5"
-        >
-          <Icon name="previous" />
+      <div className={`${page} step-in`}>
+        <button type="button" onClick={() => window.history.back()} className="btn-text mb-4 pl-2">
+          <Icon name="previous" size={18} weight={2.2} />
           Clientas
         </button>
         {file}
@@ -168,19 +165,13 @@ export function AdminClients() {
                 />
               </span>
             </label>
-            <div role="group" aria-label="Filtrar" className="mt-3 mb-1.5 flex gap-5.5">
-              {FILTERS.map(({ label, withAppointment }) => (
-                <button
-                  key={label}
-                  type="button"
-                  aria-pressed={onlyNext === withAppointment}
-                  onClick={() => setOnlyNext(withAppointment)}
-                  className="min-h-11.5 border-b-2 border-transparent text-muted aria-pressed:border-primary aria-pressed:text-ink"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Segments
+              label="Filtrar"
+              options={FILTERS}
+              selected={onlyNext ? "next" : "all"}
+              onSelect={(value) => setOnlyNext(value === "next")}
+              className="mt-3 mb-4"
+            />
             {shown.length === 0 ? (
               <p className="border-t border-line py-5 text-muted">
                 {query.trim()
@@ -195,7 +186,7 @@ export function AdminClients() {
                       type="button"
                       aria-current={wide && client.id === current?.id ? "true" : undefined}
                       onClick={() => open(client)}
-                      className="list-row min-h-19 hover:bg-surface-alt aria-[current]:bg-surface-alt lg:px-3.5"
+                      className="list-row tap-row min-h-19 aria-[current]:bg-soft lg:px-3.5"
                     >
                       <Initial name={client.name} />
                       <span className="flex-1 leading-snug">
@@ -203,7 +194,9 @@ export function AdminClients() {
                         <br />
                         <span className="text-muted">{nextText(client, today)}</span>
                       </span>
-                      <Icon name="next" size={18} />
+                      <span className="go">
+                        <Icon name="next" size={17} weight={2} />
+                      </span>
                     </button>
                   </li>
                 ))}

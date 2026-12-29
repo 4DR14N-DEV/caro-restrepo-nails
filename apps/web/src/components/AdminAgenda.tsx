@@ -36,6 +36,8 @@ import { LoadProblem } from "./LoadProblem";
 import { MonthView } from "./MonthView";
 import { NextClient } from "./NextClient";
 import { PanelGate } from "./PanelGate";
+import { Segments } from "./Segments";
+import { VisitMark } from "./VisitMark";
 import { WeekGlance, WeekGrid } from "./WeekView";
 import { WeekStrip } from "./WeekStrip";
 
@@ -235,8 +237,12 @@ export function AdminAgenda({ clock = realClock }: Props) {
       : view === "week"
         ? weekTitle(anchor, roomy)
         : capital(formatMonth(anchor));
-  const arrow = "flex size-11 items-center justify-center rounded-full hover:bg-surface-alt";
+  // Las flechas dicen a dónde llevan: "21 a 26 dic", "Enero".
   const unit = view === "month" ? "Mes" : "Semana";
+  const target = (direction: 1 | -1) =>
+    view === "month"
+      ? capital(dateParts(shiftMonth(anchor, direction)).month)
+      : weekTitle(addDays(anchor, 7 * direction), false);
 
   // Las citas y el horario de cada día, listos para dibujar.
   const planOf = (date: string): DayPlan | undefined =>
@@ -247,63 +253,45 @@ export function AdminAgenda({ clock = realClock }: Props) {
     setDoing({ what: "new", date, ...(time ? { time } : {}) });
 
   return (
-    <div className="mx-auto max-w-md px-4 pt-4 md:max-w-none md:px-5.5 md:pt-6">
-      <header className="mb-4.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-        <div className="flex min-h-11 flex-1 items-center gap-1">
-          <h1 className="flex-1 text-4xl text-balance md:flex-none">{title}</h1>
+    <div className="mx-auto max-w-md px-4 pt-2.5 md:max-w-none md:px-5.5 md:pt-6">
+      <header className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-3 lg:gap-x-5">
+        <div className="flex min-h-11 items-center gap-3 max-md:flex-1">
+          <h1 className="flex-1 text-[2rem] text-balance lg:text-4xl">{title}</h1>
           {anchor !== today && (
-            <button type="button" onClick={() => go(view, today)} className="btn-text mx-1.5">
+            <button type="button" onClick={() => go(view, today)} className="btn-text">
               Hoy
             </button>
           )}
-          {view === "day" ? (
-            <a
-              href="/mi-cuenta"
-              aria-label="Mi cuenta"
-              className="flex size-11 items-center justify-center rounded-full bg-surface-alt font-semibold md:hidden"
-            >
-              C
-            </a>
-          ) : (
-            <span className="-mr-2.5 flex md:mr-0">
-              <button
-                type="button"
-                aria-label={`${unit} anterior`}
-                onClick={() => step(-1)}
-                className={arrow}
-              >
-                <Icon name="previous" />
-              </button>
-              <button
-                type="button"
-                aria-label={`${unit} siguiente`}
-                onClick={() => step(1)}
-                className={arrow}
-              >
-                <Icon name="next" />
-              </button>
-            </span>
-          )}
         </div>
-        <div
-          role="group"
-          aria-label="Vista"
-          className="flex w-full rounded-lg bg-surface-alt p-1 md:w-auto"
-        >
-          {VIEWS.map((option) => (
+        {view !== "day" && (
+          <div className="order-3 flex w-full justify-between gap-2.5 md:order-none md:w-auto md:justify-start">
             <button
-              key={option.value}
               type="button"
-              aria-pressed={view === option.value}
-              onClick={() => go(option.value, anchor)}
-              className={`min-h-11 flex-1 rounded-sm px-4 ${
-                view === option.value ? "bg-surface font-semibold" : "hover:bg-surface/50"
-              }`}
+              aria-label={`${unit} anterior: ${target(-1)}`}
+              onClick={() => step(-1)}
+              className="btn-text pl-2"
             >
-              {option.label}
+              <Icon name="previous" size={18} weight={2.2} />
+              {target(-1)}
             </button>
-          ))}
-        </div>
+            <button
+              type="button"
+              aria-label={`${unit} siguiente: ${target(1)}`}
+              onClick={() => step(1)}
+              className="btn-text pr-2"
+            >
+              {target(1)}
+              <Icon name="next" size={18} weight={2.2} />
+            </button>
+          </div>
+        )}
+        <Segments
+          label="Vista"
+          options={VIEWS}
+          selected={view}
+          onSelect={(value) => go(value, anchor)}
+          className="w-full md:ml-auto md:w-auto"
+        />
       </header>
 
       {saved && (
@@ -355,6 +343,7 @@ export function AdminAgenda({ clock = realClock }: Props) {
       {load.state === "ready" && view === "day" && (
         <DayView
           plan={planDay(anchor, load, now)}
+          ahead={load.appointments}
           cancelled={load.appointments.filter(
             ({ date, status }) => date === anchor && status === "cancelled",
           )}
@@ -376,7 +365,15 @@ export function AdminAgenda({ clock = realClock }: Props) {
               onOpen={openOne}
               onOpenDay={(date) => go("day", date)}
             />
-            {todayPlan && <TodayAside plan={todayPlan} now={now} onOpen={openOne} onFill={fill} />}
+            {todayPlan && (
+              <TodayAside
+                plan={todayPlan}
+                ahead={load.appointments}
+                now={now}
+                onOpen={openOne}
+                onFill={fill}
+              />
+            )}
           </div>
         ) : (
           <WeekGlance
@@ -403,6 +400,7 @@ export function AdminAgenda({ clock = realClock }: Props) {
       {doing?.what === "open" && (
         <AppointmentSheet
           appointment={doing.appointment}
+          now={now}
           onMark={(status) => mark(doing.appointment, status)}
           onEdit={() => setDoing({ what: "edit", appointment: doing.appointment })}
           onClose={() => setDoing(undefined)}
@@ -498,6 +496,7 @@ function Done({
 // ese día y las canceladas.
 function DayView({
   plan,
+  ahead,
   cancelled,
   withCancelled,
   onToggleCancelled,
@@ -507,6 +506,8 @@ function DayView({
   onSchedule,
 }: {
   plan: DayPlan;
+  // Las citas de la semana, para la próxima clienta aunque sea otro día.
+  ahead: readonly AgendaAppointment[];
   cancelled: readonly AgendaAppointment[];
   withCancelled: boolean;
   onToggleCancelled: () => void;
@@ -520,9 +521,7 @@ function DayView({
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-10">
       <div className="flex flex-col gap-4.5 lg:order-2">
-        {plan.date === today && (
-          <NextClient appointments={plan.appointments} now={now} onOpen={onOpen} />
-        )}
+        {plan.date === today && <NextClient appointments={ahead} now={now} onOpen={onOpen} />}
         <DayProgress plan={plan} now={now} />
       </div>
       <div>
@@ -551,7 +550,7 @@ function DayView({
             type="button"
             aria-pressed={withCancelled}
             onClick={onToggleCancelled}
-            className="btn-text self-center text-muted"
+            className="btn-text self-center"
           >
             {withCancelled ? "Ocultar canceladas" : "Ver canceladas"}
           </button>
@@ -565,10 +564,12 @@ function DayView({
                     <button
                       type="button"
                       onClick={() => onOpen(appointment)}
-                      className="list-row min-h-14 text-muted"
+                      className="list-row tap-row min-h-14"
                     >
-                      <span className="flex-1">{appointment.client.name}</span>
-                      {formatTime(appointment.time)}
+                      <span className="flex-1">
+                        {appointment.client.name}, {formatTime(appointment.time)}
+                      </span>
+                      <VisitMark state="cancelled" />
                     </button>
                   </li>
                 ))}
@@ -583,11 +584,14 @@ function DayView({
 // Junto a la semana, en pantallas grandes: la próxima clienta y los huecos de hoy.
 function TodayAside({
   plan,
+  ahead,
   now,
   onOpen,
   onFill,
 }: {
   plan: DayPlan;
+  // Las citas de la semana, para la próxima clienta aunque sea otro día.
+  ahead: readonly AgendaAppointment[];
   now: Date;
   onOpen: (appointment: AgendaAppointment) => void;
   onFill: (date: string, time: string) => void;
@@ -598,7 +602,7 @@ function TodayAside({
       className="grid content-start items-start gap-5.5 md:max-xl:grid-cols-2 md:max-xl:pl-2"
     >
       <div className="flex flex-col gap-4">
-        <NextClient appointments={plan.appointments} now={now} onOpen={onOpen} />
+        <NextClient appointments={ahead} now={now} onOpen={onOpen} />
         <DayProgress plan={plan} now={now} />
       </div>
       {plan.gaps.length > 0 && (
@@ -612,11 +616,13 @@ function TodayAside({
                 <button
                   type="button"
                   onClick={() => onFill(plan.date, toTime(gap.from))}
-                  className="list-row min-h-13.5 text-accent"
+                  className="list-row tap-row min-h-13.5 text-accent"
                 >
                   <span className="w-23 shrink-0 font-medium">{formatTime(toTime(gap.from))}</span>
                   <span className="flex-1">{formatDuration(gap.minutes)}</span>
-                  <Icon name="plus" />
+                  <span className="go">
+                    <Icon name="plus" size={17} weight={2} />
+                  </span>
                 </button>
               </li>
             ))}

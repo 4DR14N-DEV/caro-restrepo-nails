@@ -64,7 +64,7 @@ export function HoursSheet({ group, onApply, onClose }: Props) {
               aria-pressed={weekdays.includes(weekday)}
               aria-label={name.charAt(0).toUpperCase() + name.slice(1)}
               onClick={() => toggle(weekday)}
-              className="h-12.5 rounded-md border border-edge bg-surface text-[1.0625rem] font-medium uppercase hover:border-accent aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary"
+              className="h-12.5 rounded-md border border-edge bg-surface text-[1.0625rem] font-medium uppercase pick aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary"
             >
               {name[0]}
             </button>
@@ -129,7 +129,7 @@ function TimeStepper({
   onChange: (value: number) => void;
 }) {
   const button =
-    "flex h-13.5 w-14 items-center justify-center rounded-md hover:bg-surface-alt disabled:opacity-30";
+    "flex h-13.5 w-14 items-center justify-center rounded-md text-accent hover:bg-soft disabled:opacity-30";
   return (
     <div role="group" aria-label={label}>
       <p className="mb-1.5">{label}</p>

@@ -96,7 +96,7 @@ describe("AdminAgenda: día", () => {
       expect.stringContaining("LuisaRetiro y Semipermanente manos, $55.000"),
       expect.stringContaining("2 h 20 min libres"),
     ]);
-    expect(day.getByRole("img", { name: "Completada" })).toBeTruthy();
+    expect(day.getByText("Completada")).toBeTruthy();
     expect(screen.getByText("1 cita hecha y 1 por hacer.")).toBeTruthy();
     expect(screen.getByText("El día suma $110.000")).toBeTruthy();
   });
@@ -129,6 +129,32 @@ describe("AdminAgenda: día", () => {
     show();
     expect((await timeline()).getByText("Por marcar")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Próxima cita" })).toBeNull();
+  });
+
+  it("una cita en curso se va pintando, y lo dice también con palabras", async () => {
+    // Son las 10:00 y va de 9:00 a 11:00.
+    mockApi({ "GET /api/admin/agenda": agenda([item({ time: "09:00", durationMinutes: 120 })]) });
+    show();
+    const visit = (await timeline()).getByRole("button", { name: /Ana María.*Ahora/ });
+    expect(visit.querySelector<HTMLElement>(".polish-coat")?.style.height).toBe("50%");
+  });
+
+  it("cuando por hoy no queda ninguna, la tarjeta muestra la de otro día", async () => {
+    const later = item({
+      id: "a5",
+      date: "2026-11-24",
+      client: { id: "c2", name: "Luisa", phone: null },
+    });
+    mockApi({
+      "GET /api/admin/agenda": agenda([
+        item({ time: "08:00", status: "completed", canCancel: false }),
+        later,
+      ]),
+    });
+    show();
+    const next = within(await screen.findByRole("region", { name: "Próxima cita" }));
+    expect(next.getByText("Mañana")).toBeTruthy();
+    expect(next.getByRole("button", { name: "Luisa" })).toBeTruthy();
   });
 
   it("se cambia de día en la tira sin volver a pedir la misma semana, y con las flechas a otra", async () => {
@@ -180,7 +206,7 @@ describe("AdminAgenda: una cita", () => {
     expect(sheet.textContent).toContain("lunes 23 de noviembre, 9:00 a 10:30 a. m.");
     expect(sheet.textContent).toContain("1 h 30 min, $55.000");
     expect(sheet.textContent).toContain("300 123 4567");
-    expect(sheet.textContent).toContain("Agendada");
+    expect(sheet.textContent).toContain("Ahora");
     expect(within(sheet).getByRole("link", { name: "Llamar" }).getAttribute("href")).toBe(
       "tel:+573001234567",
     );
@@ -231,7 +257,7 @@ describe("AdminAgenda: una cita", () => {
     );
     expect(sheet.queryByRole("button", { name: "Cancelar" })).toBeNull();
     await userEvent.click(sheet.getByRole("button", { name: "Cerrar" }));
-    expect((await timeline()).getByRole("img", { name: "Completada" })).toBeTruthy();
+    expect((await timeline()).getByText("Completada")).toBeTruthy();
   });
 
   it("si todavía no empezó, no ofrece marcarla", async () => {
@@ -299,6 +325,9 @@ describe("AdminAgenda: semana y mes", () => {
     show();
     await userEvent.click(await screen.findByRole("button", { name: "Semana" }));
     expect(screen.getByRole("heading", { name: "23 a 28 nov" })).toBeTruthy();
+    // Las flechas dicen a dónde llevan.
+    expect(screen.getByRole("button", { name: "Semana anterior: 16 a 21 nov" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Semana siguiente: 30 nov a 5 dic" })).toBeTruthy();
 
     const glance = within(await screen.findByRole("region", { name: "La semana de un vistazo" }));
     expect(glance.getAllByRole("button")).toHaveLength(6);
@@ -309,9 +338,9 @@ describe("AdminAgenda: semana y mes", () => {
     );
     const day = within(screen.getByRole("region", { name: "miércoles 25 de noviembre" }));
     expect(day.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      "9:005 h libresAgendar ",
+      "9:005 h libresAgendar",
       "2:00LuisaRetiro y Semipermanente manos, 1 h 30 min",
-      "3:403 h 20 min libresAgendar ",
+      "3:403 h 20 min libresAgendar",
     ]);
     // Es la misma semana: no hace falta pedirla otra vez.
     expect(agendaQueries(fetchMock)).toEqual([WEEK]);

@@ -107,12 +107,10 @@ export function ClientFile({ client, alone, onLostAccess, onGone }: Props) {
                 <li key={appointment.id}>
                   <a
                     href={`/admin/agenda?dia=${appointment.date}`}
-                    className="list-row gap-3.5 py-3.5 hover:bg-surface-alt"
+                    className="list-row tap-row gap-3.5 py-3.5"
                   >
                     <span className="w-14.5 shrink-0 text-center leading-tight">
-                      <span className="block font-display text-[2.125rem] leading-none font-medium lining-nums">
-                        {day}
-                      </span>{" "}
+                      <span className="block display text-[2.125rem] leading-none">{day}</span>{" "}
                       <span className="text-[0.9375rem] text-muted">{month.slice(0, 3)}</span>
                     </span>
                     <span className="flex-1 leading-snug">
@@ -123,7 +121,9 @@ export function ClientFile({ client, alone, onLostAccess, onGone }: Props) {
                         {formatTime(appointment.time)}
                       </span>
                     </span>
-                    <Icon name="next" size={18} />
+                    <span className="go">
+                      <Icon name="next" size={17} weight={2} />
+                    </span>
                   </a>
                 </li>
               );

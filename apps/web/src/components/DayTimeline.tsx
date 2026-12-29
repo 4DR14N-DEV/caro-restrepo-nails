@@ -5,9 +5,18 @@ import {
   joinNames,
   type AgendaAppointment,
 } from "@caro/shared";
-import { endOf, hourMark, toMinutes, toTime, type DayPlan } from "../lib/day-plan";
+import {
+  hourMark,
+  toMinutes,
+  toTime,
+  visitProgress,
+  visitState,
+  type DayPlan,
+} from "../lib/day-plan";
 import { bogotaTime } from "../lib/home";
 import { Icon } from "./Icon";
+import { PolishCoat } from "./PolishCoat";
+import { VISIT_TONES, VisitMark } from "./VisitMark";
 
 interface Props {
   plan: DayPlan;
@@ -22,12 +31,6 @@ interface Props {
 // Cuánto mide un minuto, en píxeles.
 const SCALE = 1.2;
 
-// Una cita ya pasó si terminó, la haya marcado Caro o no.
-export const isOver = (appointment: AgendaAppointment, now: Date) =>
-  appointment.status !== "scheduled" ||
-  appointment.date < bogotaDate(now) ||
-  (appointment.date === bogotaDate(now) && endOf(appointment) <= toMinutes(bogotaTime(now)));
-
 // El día a escala: las citas, los descansos y los huecos, que se tocan para agendar.
 export function DayTimeline({ plan, now, onOpen, onFill, onSchedule }: Props) {
   const start = Math.floor(plan.opens / 60) * 60;
@@ -38,7 +41,7 @@ export function DayTimeline({ plan, now, onOpen, onFill, onSchedule }: Props) {
   const current = toMinutes(bogotaTime(now));
   const showNow = plan.date === bogotaDate(now) && current >= start && current <= end;
   const box =
-    "absolute right-0 left-13.5 flex gap-3 overflow-hidden rounded-md px-3.5 text-left leading-snug";
+    "absolute right-0 left-13.5 flex gap-3 overflow-hidden rounded-lg px-3.5 text-left leading-snug pick";
 
   return (
     <section aria-label="Agenda del día" className="relative my-3" style={{ height: top(end) + 1 }}>
@@ -60,39 +63,40 @@ export function DayTimeline({ plan, now, onOpen, onFill, onSchedule }: Props) {
       <ol>
         {[
           ...plan.appointments.map((appointment) => {
-            const { status, durationMinutes } = appointment;
+            const { durationMinutes } = appointment;
             const from = toMinutes(appointment.time);
-            const over = isOver(appointment, now);
+            const state = visitState(appointment, now);
             const long = durationMinutes >= 45;
+            const words = (
+              <span
+                className={`flex h-full gap-3 px-3.5 ${long ? "items-start py-2.5" : "items-center"}`}
+              >
+                <span className="min-w-0 flex-1">
+                  <strong className="font-semibold">{appointment.client.name}</strong>
+                  {long ? <br /> : " "}
+                  <span className="text-[0.9375rem]">
+                    {joinNames(appointment.services)}, {formatPrice(appointment.totalPriceCop)}
+                  </span>
+                </span>
+                <VisitMark state={state} compact />
+              </span>
+            );
             return {
               from,
               item: (
                 <button
                   type="button"
                   onClick={() => onOpen(appointment)}
-                  className={`${box} border ${long ? "items-start py-2.5" : "items-center"} ${
-                    over ? "border-line bg-canvas" : "border-transparent bg-soft"
-                  } hover:border-accent`}
+                  className={`pick absolute right-0 left-13.5 overflow-hidden rounded-lg border text-left leading-snug ${VISIT_TONES[state]}`}
                   style={{ top: top(from) + 2, height: height(durationMinutes) }}
                 >
-                  <span className="min-w-0 flex-1">
-                    <strong className="font-semibold">{appointment.client.name}</strong>
-                    {long ? <br /> : " "}
-                    <span className="text-[0.9375rem]">
-                      {joinNames(appointment.services)}
-                      {!over && `, ${formatPrice(appointment.totalPriceCop)}`}
-                    </span>
-                  </span>
-                  {status === "completed" ? (
-                    <span role="img" aria-label="Completada">
-                      <Icon name="check" size={22} weight={2} />
-                    </span>
-                  ) : (
-                    over && (
-                      <span className="shrink-0 text-[0.8125rem] text-muted">
-                        {status === "no_show" ? "No asistió" : "Por marcar"}
+                  {words}
+                  {state === "now" && (
+                    <PolishCoat progress={visitProgress(appointment, now)}>
+                      <span className="block" style={{ height: height(durationMinutes) - 2 }}>
+                        {words}
                       </span>
-                    )
+                    </PolishCoat>
                   )}
                 </button>
               ),

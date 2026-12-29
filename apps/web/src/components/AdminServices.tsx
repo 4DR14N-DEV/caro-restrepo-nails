@@ -115,11 +115,11 @@ export function AdminServices() {
 
       <ul className="border-b border-line lg:grid lg:grid-cols-2 lg:gap-x-14">
         {load.services.map((service) => (
-          <li key={service.id} className="list-row min-h-22 gap-3">
+          <li key={service.id} className="list-row min-h-25 gap-3 py-1">
             <button
               type="button"
               onClick={() => setEditing(service.id)}
-              className="flex min-h-20 min-w-0 flex-1 items-center gap-4.5 rounded-md text-left hover:bg-surface-alt"
+              className="flex min-h-22 min-w-0 flex-1 items-center gap-4.5 rounded-md text-left tap-row"
             >
               <Nail service={service.name} painted={service.active} />
               <span className="leading-snug">
@@ -142,7 +142,7 @@ export function AdminServices() {
           </li>
         ))}
       </ul>
-      <a href="/servicios" className="btn-text mt-2.5">
+      <a href="/servicios" className="btn-line mt-5 lg:w-auto lg:max-w-60">
         Ver como clienta
       </a>
 

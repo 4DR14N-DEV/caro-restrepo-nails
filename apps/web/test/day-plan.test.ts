@@ -1,6 +1,15 @@
 import type { AgendaAppointment, AgendaException, ScheduleSettings } from "@caro/shared";
 import { describe, expect, it } from "vitest";
-import { daySummary, hourMark, planDay, shortService, timeSpan, toTime } from "../src/lib/day-plan";
+import {
+  daySummary,
+  hourMark,
+  planDay,
+  shortService,
+  timeSpan,
+  toTime,
+  visitProgress,
+  visitState,
+} from "../src/lib/day-plan";
 
 const settings: ScheduleSettings = {
   // De lunes a viernes de 9 a 7; el sábado no abre.
@@ -144,5 +153,27 @@ describe("resumen y horas", () => {
     expect(shortService("Semipermanente manos")).toBe("Semi en manos");
     expect(shortService("Semipermanente con base rubber")).toBe("Semi con base rubber");
     expect(shortService("Press on")).toBe("Press on");
+  });
+});
+
+describe("cómo va una cita", () => {
+  // Son las 12:08.
+  it("por venir, en curso, sin marcar, completada, a la que faltó y cancelada", () => {
+    const state = (time: string, minutes: number, over: Partial<AgendaAppointment> = {}) =>
+      visitState(visit(time, minutes, over), now);
+    expect(state("14:00", 60)).toBe("next");
+    expect(state("12:00", 60)).toBe("now");
+    expect(state("11:00", 60)).toBe("unmarked");
+    expect(state("09:00", 60, { date: "2026-12-29" })).toBe("unmarked");
+    expect(state("09:00", 60, { date: "2026-12-31" })).toBe("next");
+    expect(state("12:00", 60, { status: "completed" })).toBe("done");
+    expect(state("09:00", 60, { status: "no_show" })).toBe("missed");
+    expect(state("14:00", 60, { status: "cancelled" })).toBe("cancelled");
+  });
+
+  it("una en curso avanza con el reloj, entre 0 y 1", () => {
+    expect(visitProgress(visit("12:00", 80), now)).toBeCloseTo(0.1);
+    expect(visitProgress(visit("09:00", 60), now)).toBe(1);
+    expect(visitProgress(visit("14:00", 60), now)).toBe(0);
   });
 });

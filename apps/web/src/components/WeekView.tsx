@@ -12,11 +12,13 @@ import {
   shortService,
   toMinutes,
   toTime,
+  visitProgress,
+  visitState,
   type DayPlan,
 } from "../lib/day-plan";
 import { bogotaTime, firstName } from "../lib/home";
-import { isOver } from "./DayTimeline";
 import { Icon } from "./Icon";
+import { VISIT_TONES, VisitMark } from "./VisitMark";
 
 interface Props {
   // De lunes a sábado.
@@ -105,8 +107,10 @@ export function WeekGlance({ plans, now, selected, onSelect, onOpen, onFill }: P
                   {day.appointments.map((appointment) => (
                     <span
                       key={appointment.id}
-                      className={`absolute inset-x-0.75 grid place-items-center overflow-hidden rounded-sm text-[0.9375rem] leading-none font-medium ${
-                        active ? "bg-primary text-on-primary" : "bg-soft"
+                      className={`absolute inset-x-0.75 grid place-items-center overflow-hidden rounded-sm border text-[0.9375rem] leading-none font-medium ${
+                        visitState(appointment, now) === "next" && active
+                          ? "border-transparent bg-primary text-on-primary"
+                          : VISIT_TONES[visitState(appointment, now)]
                       }`}
                       style={{
                         top: 3 + (toMinutes(appointment.time) - from) * scale,
@@ -176,7 +180,7 @@ function DayList({
               <button
                 type="button"
                 onClick={() => onOpen(appointment)}
-                className="list-row min-h-17 py-2"
+                className="list-row tap-row min-h-17 py-2"
               >
                 <span className="w-12 shrink-0 tabular-nums">{clock(appointment.time)}</span>
                 <span className="flex-1 leading-snug">
@@ -186,17 +190,7 @@ function DayList({
                     {joinNames(appointment.services)}, {formatDuration(appointment.durationMinutes)}
                   </span>
                 </span>
-                {appointment.status === "completed" ? (
-                  <span role="img" aria-label="Completada" className="text-muted">
-                    <Icon name="check" size={22} />
-                  </span>
-                ) : (
-                  isOver(appointment, now) && (
-                    <span className="text-sm text-muted">
-                      {appointment.status === "no_show" ? "No asistió" : "Por marcar"}
-                    </span>
-                  )
-                )}
+                <VisitMark state={visitState(appointment, now)} />
               </button>
             ),
           })),
@@ -215,12 +209,13 @@ function DayList({
               <button
                 type="button"
                 onClick={() => onFill(toTime(gap.from))}
-                className="list-row min-h-13 text-accent"
+                className="list-row tap-row min-h-13 font-medium text-accent"
               >
                 <span className="w-12 shrink-0 tabular-nums">{clock(toTime(gap.from))}</span>
                 <span className="flex-1">{formatDuration(gap.minutes)} libres</span>
-                <span className="flex items-center gap-1.5">
-                  Agendar <Icon name="plus" size={18} />
+                Agendar
+                <span className="go">
+                  <Icon name="plus" size={17} weight={2} />
                 </span>
               </button>
             ),
@@ -269,7 +264,7 @@ export function WeekGrid({
               className={`relative flex min-h-11 items-baseline justify-center gap-1.5 rounded-md pt-2 ${
                 plan.date === today
                   ? "bg-primary text-on-primary hover:bg-primary-hover"
-                  : `hover:bg-surface-alt ${plan.closed ? "text-muted" : ""}`
+                  : `hover:bg-soft ${plan.closed ? "text-muted" : ""}`
               }`}
             >
               <span className="sr-only">
@@ -322,19 +317,28 @@ export function WeekGrid({
               ))}
               {plan.appointments.map((appointment) => {
                 const long = appointment.durationMinutes >= 60;
+                const state = visitState(appointment, now);
                 return (
                   <button
                     key={appointment.id}
                     type="button"
                     onClick={() => onOpen(appointment)}
-                    className={`absolute inset-x-0 flex flex-col overflow-hidden rounded-md px-2 py-1.25 text-left text-[0.9375rem] leading-tight outline-accent hover:outline-1 ${
+                    className={`pick absolute inset-x-0 flex flex-col overflow-hidden rounded-md border px-2 py-1.25 text-left text-[0.9375rem] leading-tight ${
                       long ? "" : "justify-center"
-                    } ${isOver(appointment, now) ? "bg-surface-alt" : "bg-soft"}`}
+                    } ${VISIT_TONES[state]}`}
                     style={{
                       top: (toMinutes(appointment.time) - from) * scale + 1,
                       height: appointment.durationMinutes * scale - 3,
+                      isolation: "isolate",
                     }}
                   >
+                    {state === "now" && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 top-0 -z-1 bg-primary/25"
+                        style={{ height: `${visitProgress(appointment, now) * 100}%` }}
+                      />
+                    )}
                     <strong className="w-full truncate font-semibold">
                       {firstName(appointment.client.name)}
                     </strong>

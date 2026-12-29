@@ -1,39 +1,60 @@
-import { joinNames, reminderMessage, whatsappLink, type AgendaAppointment } from "@caro/shared";
+import {
+  addDays,
+  bogotaDate,
+  formatDay,
+  joinNames,
+  reminderMessage,
+  whatsappLink,
+  type AgendaAppointment,
+} from "@caro/shared";
 import { countdown } from "../lib/countdown";
-import { timeSpan } from "../lib/day-plan";
+import { timeSpan, visitState } from "../lib/day-plan";
 import { firstName } from "../lib/home";
-import { isOver } from "./DayTimeline";
 import { Icon } from "./Icon";
 
 interface Props {
-  // Las citas de hoy, en orden.
+  // Las de hoy y los días que siguen.
   appointments: readonly AgendaAppointment[];
   now: Date;
   onOpen: (appointment: AgendaAppointment) => void;
 }
 
-// La clienta que sigue hoy (o la que está ahora), con WhatsApp y la llamada a mano.
+// "Ahora", "En 1 h 50 min", "Mañana" o "Jueves 31 de diciembre".
+function when(appointment: AgendaAppointment, now: Date): string {
+  const today = bogotaDate(now);
+  if (appointment.date === today) {
+    const left = countdown(appointment.date, appointment.time, now).join(" ");
+    return left === "Ahora" ? left : `En ${left}`;
+  }
+  if (appointment.date === addDays(today, 1)) return "Mañana";
+  const day = formatDay(appointment.date);
+  return day.charAt(0).toUpperCase() + day.slice(1);
+}
+
+// La clienta que sigue (o la que está ahora), con WhatsApp y la llamada a mano. Si por hoy no queda
+// ninguna, la primera de los días que vienen.
 export function NextClient({ appointments, now, onOpen }: Props) {
-  const next = appointments.find((appointment) => !isOver(appointment, now));
+  const next = [...appointments]
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
+    .find((appointment) => ["now", "next"].includes(visitState(appointment, now)));
   if (!next) return null;
 
   const { client } = next;
-  const left = countdown(next.date, next.time, now).join(" ");
   return (
     <section
       aria-label="Próxima cita"
-      className="@container relative overflow-hidden rounded-[0.625rem] bg-card px-4.5 pt-4.5 pb-4 text-on-card"
+      className="@container relative overflow-hidden rounded-xl card-fill px-4.5 pt-4.5 pb-4"
     >
       <span
         aria-hidden="true"
-        className="nail-large -top-1 -right-17 w-30 @min-[16rem]:-right-11 @min-[20rem]:-right-6.5 @min-[20rem]:w-32"
+        className="nail-large top-1 -right-9 w-26 @min-[16rem]:-right-3 @min-[16rem]:w-28 @min-[20rem]:-right-1 @min-[20rem]:w-31"
       />
       <div className="relative">
-        <p className="font-medium">{left === "Ahora" ? left : `En ${left}`}</p>
+        <p className="font-medium">{when(next, now)}</p>
         <button
           type="button"
           onClick={() => onOpen(next)}
-          className="my-0.5 max-w-[68%] text-left font-display text-[2.375rem] leading-[1.05] font-medium hover:underline hover:decoration-1 hover:underline-offset-4"
+          className="my-0.5 max-w-[68%] text-left display text-[2.375rem] leading-[1.05]"
         >
           {firstName(client.name)}
         </button>

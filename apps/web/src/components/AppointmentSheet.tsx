@@ -7,22 +7,17 @@ import {
   reminderMessage,
   whatsappLink,
   type AgendaAppointment,
-  type AppointmentStatus,
   type MarkedStatus,
 } from "@caro/shared";
 import { useState } from "react";
-import { timeSpan } from "../lib/day-plan";
+import { timeSpan, visitState } from "../lib/day-plan";
+import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
-
-const STATUS_LABELS: Record<AppointmentStatus, string> = {
-  scheduled: "Agendada",
-  completed: "Completada",
-  no_show: "No asistió",
-  cancelled: "Cancelada",
-};
+import { VisitMark } from "./VisitMark";
 
 interface Props {
   appointment: AgendaAppointment;
+  now: Date;
   // Devuelve cuando la API respondió (bien o mal); mientras tanto los botones esperan.
   onMark: (status: MarkedStatus) => Promise<void>;
   // Editar la cita (día, hora, servicios, clienta); solo las agendadas.
@@ -30,11 +25,11 @@ interface Props {
   onClose: () => void;
 }
 
-const toggle = "btn-line px-3 aria-pressed:border-primary aria-pressed:bg-soft";
+const toggle = "btn-line px-3";
 
 // Una cita de la agenda de Caro, con lo que puede hacer con ella: recordársela a la clienta por
 // WhatsApp o llamarla, marcarla (si ya empezó), editarla o cancelarla (si está agendada).
-export function AppointmentSheet({ appointment, onMark, onEdit, onClose }: Props) {
+export function AppointmentSheet({ appointment, now, onMark, onEdit, onClose }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const { client, status, canMark, canCancel } = appointment;
@@ -92,8 +87,12 @@ export function AppointmentSheet({ appointment, onMark, onEdit, onClose }: Props
             <br />
           </>
         )}
-        {STATUS_LABELS[status]}
       </p>
+      {visitState(appointment, now) !== "next" && (
+        <p className="mt-3">
+          <VisitMark state={visitState(appointment, now)} />
+        </p>
+      )}
 
       {client.phone && (
         <div className="mt-5 flex gap-2.5">
@@ -125,8 +124,9 @@ export function AppointmentSheet({ appointment, onMark, onEdit, onClose }: Props
               aria-pressed={status === "completed"}
               disabled={busy}
               onClick={() => void mark("completed")}
-              className={toggle}
+              className={`${toggle} aria-pressed:border-done-line aria-pressed:bg-done aria-pressed:bg-none aria-pressed:text-on-done`}
             >
+              <Icon name="check" size={18} weight={2.2} />
               Completada
             </button>
             <button
@@ -134,8 +134,9 @@ export function AppointmentSheet({ appointment, onMark, onEdit, onClose }: Props
               aria-pressed={status === "no_show"}
               disabled={busy}
               onClick={() => void mark("no_show")}
-              className={toggle}
+              className={`${toggle} aria-pressed:border-missed-line aria-pressed:bg-missed aria-pressed:bg-none aria-pressed:text-on-missed`}
             >
+              <Icon name="close" size={18} weight={2.2} />
               No asistió
             </button>
           </div>
@@ -148,7 +149,11 @@ export function AppointmentSheet({ appointment, onMark, onEdit, onClose }: Props
             Editar
           </button>
           {canCancel && (
-            <button type="button" onClick={() => setConfirming(true)} className="btn-line px-3">
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              className="btn-line btn-danger px-3"
+            >
               Cancelar
             </button>
           )}

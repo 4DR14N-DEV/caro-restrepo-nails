@@ -341,13 +341,18 @@ export function AdminSchedule() {
       )}
 
       {changed && (
-        <div className="step-in fixed inset-x-3 bottom-25 z-10 flex items-center justify-between gap-3.5 rounded-lg bg-card py-3 pr-3 pl-5 text-on-card md:right-8 md:bottom-8 md:left-auto md:w-100">
+        <div className="step-in fixed inset-x-3 bottom-25 z-10 flex items-center justify-between gap-3.5 rounded-lg card-fill py-3 pr-3 pl-5 md:right-8 md:bottom-8 md:left-auto md:w-100">
           <p role="status" className="flex-1 leading-tight">
             Tienes cambios
             <br />
             sin guardar
           </p>
-          <button type="button" onClick={discard} disabled={busy} className="btn-text px-1.5">
+          <button
+            type="button"
+            onClick={discard}
+            disabled={busy}
+            className="btn-line on-card-line min-h-12.5 px-3.5"
+          >
             Descartar
           </button>
           <button
