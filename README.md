@@ -53,13 +53,14 @@ a Caro como aviso en el celular.
   hora está libre y un botón para avisarle a Caro por WhatsApp.
 - "Mis citas": cuánto falta para la próxima, las que siguen y el historial; cancelar (hasta 2 horas antes) y reprogramar (con 2 días o
   más de anticipación).
-- Cuenta con celular y contraseña: cambiar la contraseña o borrar la cuenta (los datos se
-  anonimizan, Ley 1581 de 2012).
+- Cuenta con celular y contraseña: cambiar la contraseña o borrar la cuenta, que se confirma
+  escribiendo el celular (los datos se anonimizan, Ley 1581 de 2012).
 
 **Para Caro**
 
 - Agenda por día (una línea de tiempo con los huecos libres), semana y mes; marcar cada cita como
-  completada, no asistió o cancelada.
+  completada, no asistió o cancelada, cada estado con su color. La que está en curso se va pintando
+  como una uña hasta la hora en que termina.
 - Crear, editar y mover citas a nombre de una clienta, eligiendo entre las horas libres del día.
 - Bloquear días o franjas, programar descansos, abrir más temprano y cerrar más tarde.
 - Horario base, margen entre citas y reglas de reserva, cancelación y reprogramación.
@@ -72,7 +73,8 @@ a Caro como aviso en el celular.
 
 - Domingos y festivos de Colombia bloqueados automáticamente.
 - La base de datos impide que dos citas se superpongan, incluido el margen entre ellas.
-- Tema claro (acento vino) y oscuro (acento nude) que se espejan; sigue al celular y se puede elegir; letrero animado con GSAP en la portada.
+- Tema claro (acento vino) y oscuro (acento frambuesa); sigue al celular y se puede elegir.
+- Portada con un velo que ondula y suelta destellos dorados (WebGL, sin librerías) y el letrero animado con GSAP. Con "reducir movimiento", todo queda quieto.
 
 ## Tecnologías
 
@@ -149,20 +151,21 @@ pnpm --filter @caro/web dev   # http://127.0.0.1:4321
 
 ## Páginas
 
-| Página               | Quién      | Qué hace                                                                                                                                                                 |
-| -------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/`                  | Pública    | Portada con el letrero animado. Según quién entra: reservar e ingresar; la próxima cita de la clienta; o el día de Caro y su panel, sin reservar                         |
-| `/servicios`         | Pública    | Catálogo con precio y duración; al elegir varios muestra el total y sigue a reservar con ellos                                                                           |
-| `/reservar`          | Clientas   | En tres pasos: servicios, día (calendario) y hora; confirma, y después ofrece avisar a Caro, el calendario y los avisos. `?servicios=id1,id2` llega con esos ya elegidos |
-| `/mis-citas`         | Clientas   | Cuánto falta para la próxima cita, las que siguen, las novedades y el historial; cancelar y reprogramar                                                                  |
-| `/mi-cuenta`         | Con sesión | Avisos de este dispositivo, contraseña, política de datos y salir; las clientas también pueden borrar su cuenta                                                          |
-| `/registro`          | Pública    | Crear cuenta con celular y contraseña; vuelve a `next` si es una ruta interna                                                                                            |
-| `/ingreso`           | Pública    | Ingresar; vuelve a `next` si es una ruta interna                                                                                                                         |
-| `/politica-de-datos` | Pública    | Política de tratamiento de datos (Ley 1581 de 2012)                                                                                                                      |
-| `/admin/agenda`      | Solo Caro  | Agenda por día, semana y mes, estados, bloqueos, descansos y recordatorios. `?dia=AAAA-MM-DD` abre ese día; `?nueva=1` y `?clienta=id`, una cita nueva                   |
-| `/admin/servicios`   | Solo Caro  | Crear, editar, mostrar y ocultar servicios                                                                                                                               |
-| `/admin/horario`     | Solo Caro  | Horario de lunes a sábado, margen y reglas; avisa las citas que quedan fuera del nuevo horario                                                                           |
-| `/admin/clientas`    | Solo Caro  | Clientas con su próxima cita y, en la ficha, escribirle, llamarla, agendarle o generar una contraseña nueva                                                              |
+| Página               | Quién     | Qué hace                                                                                                                                                                 |
+| -------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`                  | Pública   | Portada con el letrero animado. Según quién entra: reservar e ingresar; la próxima cita de la clienta; o el día de Caro y su panel, sin reservar                         |
+| `/servicios`         | Pública   | Catálogo con precio y duración; al elegir varios muestra el total y sigue a reservar con ellos                                                                           |
+| `/reservar`          | Clientas  | En tres pasos: servicios, día (calendario) y hora; confirma, y después ofrece avisar a Caro, el calendario y los avisos. `?servicios=id1,id2` llega con esos ya elegidos |
+| `/mis-citas`         | Clientas  | Cuánto falta para la próxima cita, las que siguen, las novedades y el historial; cancelar y reprogramar                                                                  |
+| `/mi-cuenta`         | Clientas  | Avisos de este dispositivo, contraseña, política de datos, salir y borrar la cuenta                                                                                      |
+| `/registro`          | Pública   | Crear cuenta con celular y contraseña; vuelve a `next` si es una ruta interna                                                                                            |
+| `/ingreso`           | Pública   | Ingresar; vuelve a `next` si es una ruta interna                                                                                                                         |
+| `/politica-de-datos` | Pública   | Política de tratamiento de datos (Ley 1581 de 2012)                                                                                                                      |
+| `/admin/agenda`      | Solo Caro | Agenda por día, semana y mes, estados, bloqueos, descansos y recordatorios. `?dia=AAAA-MM-DD` abre ese día; `?nueva=1` y `?clienta=id`, una cita nueva                   |
+| `/admin/servicios`   | Solo Caro | Crear, editar, mostrar y ocultar servicios                                                                                                                               |
+| `/admin/horario`     | Solo Caro | Horario de lunes a sábado, margen y reglas; avisa las citas que quedan fuera del nuevo horario                                                                           |
+| `/admin/clientas`    | Solo Caro | Clientas con su próxima cita y, en la ficha, escribirle, llamarla, agendarle o generar una contraseña nueva                                                              |
+| `/admin/cuenta`      | Solo Caro | Avisos de este dispositivo, contraseña, política de datos y salir, dentro del panel                                                                                      |
 
 Sin sesión, las páginas privadas llevan a `/ingreso?next=…`; la API responde 401 sin sesión y 403
 si la cuenta no es de Caro.

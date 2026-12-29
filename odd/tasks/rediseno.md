@@ -16,6 +16,20 @@ Rama: `feat/rediseno` (desde `feat/entrega-22-visual` bfd0d74, sin subir) · Est
 - S9 — Mis citas: contador en días y, desde que falta un día, en horas y minutos; tarjeta y uña cambian con el tema; después, novedades y citas anteriores debajo. Reservar conserva sus tres pasos y la celebración, con el diseño nuevo.
 - S10 — En todas: cargando, vacío, error y sin internet rediseñados; computador y tablet; quieto para quien pide menos movimiento; accesibilidad sin fallas; sin migraciones. Las fotos de Caro no entran todavía (usuario: "Dejemoslo pendiente").
 
+- S11 — Velo (usuario, 2026-12-29): "una especie de animación tipo overlay con una especie de velo que se moviera soltando destellos dorados sutiles", "en ambos temas".
+- S12 — Botones: "se ven estáticos y no parece que se pudieran cliquear"; al pasar el mouse "debería tener alguna especie de reacción" y en reposo "brillar sutilmente", "armonioso con el resto de elementos". "'Reservar cita' queda perfecto pero el resto de botones no hacen armonía con el". "el underline no me gusta".
+- S13 — Portada: "'Un rato para ti' deberiá ser 'Un espacio para ti'", en una línea o en dos sin que "ti" quede suelto; debajo, "una invitación, un hook". "mucho espacio entre elementos hacia abajo" en tablet y celular: más compacto. El aviso de la próxima cita de la clienta: "evaluemos este caso según nos convenga".
+- S14 — Pie: "demasiado grande y debería ir centrado"; "el derechos reservado debe ir de último".
+- S15 — Tipografía: "se ve muy hecho por IA", "le falta elegancia y encajar mas con el público objetivo".
+- S16 — Uñas: "no parece tanto una uña, parece un labial"; "debería tener el dedo, no completo, pero si al menos media falanje haciá arriba"; en todos los lugares donde aparece.
+- S17 — Cuenta: "'Solo te pedimos tu nombre y tu celular' no es correcta"; "no pongamos 'Ver' pon el típico ojito"; "'Borrar mi cuenta' debería estar en rojo" y confirmarse "tipeando el numero de celular".
+- S18 — Política: "recuerda actualizarla con lo que tenemos"; "aspecto tipo pergamino viejo con la letra elegante", "toque femenino" y "un tipo de sello en rojo carmesí con el logo de Caro".
+- S19 — Saludo según la hora, para Caro y las clientas: "buenos dias", "hola madrugadora", "buenas tardes", "buenas noches", "¿trasnochando hoy caro?" "(esto puede ser después de las 10 PM)".
+- S20 — Agenda: completada en "verde pastel"; cancelada "como rojo" "claro que como es cancelada no tendría sentido que lo vea en su línea de tiempo"; pendiente, "ese rosado claro"; sin marcar, "un gris claro"; en curso, "que se vaya pintando poco a poco según lo que se tarde la cita". Flechas "mas dicientes".
+- S21 — Tema oscuro: "sería mejor replantearlo porque se ve feo", "la info no se ve clara", "el nude sobre la uña negra no se ve lindo/fino"; "no aparece la card de próxima cita".
+- S22 — Reserva: "Confirmar reserva" con la animación de la portada; la cita confirmada, "un toque mas llamativo".
+- S23 — Panel en el celular: "el logo de Caro restrepo nails" y "al extremo opuesto el icono para cambiar de tema"; en el menú de abajo, "mi cuenta con su respectivo logo".
+
 Supuestos:
 
 - Lo que hoy hace la app y el boceto no muestra (marcar completada o no asistió, bloqueos y descansos del día, canceladas, editar, recordar por WhatsApp) se conserva, con el diseño nuevo.
@@ -34,6 +48,13 @@ Supuestos:
 - T9 · S9 · catálogo, reservar y confirmación · inline · hecha
 - T10 · S9 · Mis citas con contador · inline · hecha
 - T11 · S10 · accesibilidad, tamaños, guía y documentos · inline · hecha
+- T12 · S15, S16, S18 · letra nueva, uñas con dedo y sello (imágenes) · inline · hecha (f683682)
+- T13 · S12, S21 · botones y tema oscuro · inline · hecha (f683682)
+- T14 · S11, S13, S14, S19 · velo, portada, saludos y pie · inline · hecha (f683682, 5e6d6f0)
+- T15 · S17, S18 · cuenta, ojito, borrar con el celular y política en pergamino · inline · hecha (380932e)
+- T16 · S22, S16 · reserva, confirmación y Mis citas · inline · hecha (08f589b, f683682)
+- T17 · S23, S20 · encabezado y menú del panel, estados de la cita, cita en curso y flechas · inline · hecha (8b9a764, 380932e)
+- T18 · S10 · accesibilidad, clics y tamaños en claro y oscuro; guía y documentos · inline · hecha (commit de documentos)
 
 Ruta: todo inline (una sola conducta visual que comparte estilos; sin unidades independientes que valga la pena repartir). Riesgo previsto: ninguno de la lista, salvo que T6 cambie un contrato (solo agrega un campo).
 
@@ -51,3 +72,8 @@ Ruta: todo inline (una sola conducta visual que comparte estilos; sin unidades i
 - L10 (2026-12-29): verificación: web 292, shared 77, api 50 y base 345 tests en verde; tipos, lint y formato limpios; el sitio compila. axe (WCAG 2.2 A y AA y buenas prácticas): 0 fallas en 47 pantallas y hojas a 390, 340 (oscuro) y 1280, y en la reserva completa en los dos temas. Nada se sale del ancho. Animaciones revisadas cuadro por cuadro: portada, apertura de la app instalada y celebración.
 - L11 (2026-12-29): evaluación de riesgo nativa: media, sin revisión pendiente (`under_budget`). Unas 11 mil líneas contando tests: al publicar hay que decidir cómo dividirlo en PR.
 - L12: pendiente del usuario: sus ajustes sobre la app andando, y las fotos de Caro.
+- L13 (2026-12-29, usuario, segunda revisión en localhost): lo citado en S11 a S23. Lo que aprueba: "El saludo está excelente", 'Ver mi agenda', la agenda del día ("se ve perfecto"), semana y mes ("perfecto"), Clientas, Servicios y Horario ("perfecto"), 'Reservar cita', "el step by step", la animación de la cita confirmada, "Mis citas es la sección que mas me gusta, la card esta muy bien lograda", "Como se reserva". Revisó sobre todo en modo claro.
+- L14 (2026-12-29): decisiones de la segunda ronda, a confirmar por el usuario. Las canceladas no van en la línea de tiempo del día: liberan su hora, y dibujarlas taparía un hueco que se puede ofrecer; se ven en rojo con "Ver canceladas". En la línea de tiempo, el rojo es "No asistió". El aviso de la portada de la clienta queda en una frase corta que lleva a "Mis citas" ("Tu cita es mañana"): invita a entrar en vez de reemplazarla. El oscuro pasa de nude a frambuesa.
+- L15 (2026-12-29): el texto de la política describe lo que hace la app (qué se guarda, 90 días de novedades, sesión de 30 días, Netlify, Supabase, copias de respaldo). Lo tiene que revisar Caro.
+- L16 (2026-12-29): verificación: web 298, shared 77, api 50 y base 345 tests en verde (uno de la base superó los 5 s con todas las suites corriendo a la vez; solo, pasa); tipos, lint y formato limpios; compilan el sitio y cada commit por separado. axe, clics reales y ancho: 0 fallas en 45 pantallas a 390 en claro y 44 a 1280 en oscuro; antes del último retoque, también a 820 en claro y 340 en oscuro. Riesgo nativo: medio, sin revisión pendiente (`under_budget`).
+- L17: pendiente del usuario: revisar la segunda ronda en localhost, el texto de la política con Caro, las fotos de Caro y cómo dividir los PR. Nada está subido.

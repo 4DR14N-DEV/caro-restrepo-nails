@@ -19,7 +19,7 @@
         margin: 0;
         background: #fff;
         color: #33262a;
-        font-family: "Jost Variable", "Jost", system-ui, sans-serif;
+        font-family: "Figtree Variable", system-ui, sans-serif;
         font-size: 11pt;
         line-height: 1.5;
       }
@@ -33,8 +33,9 @@
         border-radius: 8px;
       }
       .cover h1 {
-        font-family: "Cormorant Garamond", serif;
-        font-weight: 500;
+        font-family: "Bodoni Moda Variable", serif;
+        font-variation-settings: "opsz" 17;
+        font-weight: 460;
         font-size: 34pt;
         margin: 18mm 0 4mm;
       }
@@ -53,8 +54,9 @@
         font-weight: 500;
       }
       h2 {
-        font-family: "Cormorant Garamond", serif;
-        font-weight: 500;
+        font-family: "Bodoni Moda Variable", serif;
+        font-variation-settings: "opsz" 17;
+        font-weight: 460;
         font-size: 21pt;
         margin: 8mm 0 2mm;
         padding-bottom: 1.5mm;
@@ -92,6 +94,13 @@
         padding: 0 2mm;
         border-radius: 3px;
         background: #f1dedd;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .state {
+        display: inline-block;
+        padding: 0 2.5mm;
+        border-radius: 999px;
         font-weight: 500;
         white-space: nowrap;
       }
@@ -157,8 +166,8 @@
         </li>
         <li>
           Dentro del panel, el menú está siempre a la mano (abajo en el celular), con
-          <span class="btn">+</span> en el medio para agendar. Tu contraseña y tus avisos están en
-          <span class="btn">Mi cuenta</span>.
+          <span class="btn">+</span> para agendar. Tu contraseña y tus avisos están en
+          <span class="btn">Cuenta</span>.
         </li>
       </ol>
       <h3>Instala la página en tu celular</h3>
@@ -176,7 +185,7 @@
       <h3>Activa los avisos</h3>
       <ol>
         <li>
-          Entra a <span class="btn">Mi cuenta</span> y prende el interruptor de "Avisos de citas".
+          Entra a <span class="btn">Cuenta</span> y prende el interruptor de "Avisos de citas".
         </li>
         <li>Cuando el celular pregunte, toca <em>Permitir</em>.</li>
         <li>
@@ -205,7 +214,7 @@
         </li>
         <li>
           <strong>Semana:</strong> los seis días de un vistazo. En el celular, toca un día para ver
-          sus citas y sus huecos; con las flechas cambias de semana.
+          sus citas y sus huecos. Las flechas dicen a qué semana te llevan.
         </li>
         <li>
           <strong>Mes:</strong> cuanto más color tiene un día, más lleno está. Tócalo para ver el
@@ -220,6 +229,38 @@
           día, si quieres verlas.
         </li>
       </ul>
+      <h3>Qué dice el color de cada cita</h3>
+      <table>
+        <tr>
+          <th>Color</th>
+          <th>Qué significa</th>
+        </tr>
+        <tr>
+          <td><span class="state" style="background: #f5dfe1">Rosado claro</span></td>
+          <td>Está por venir.</td>
+        </tr>
+        <tr>
+          <td>
+            <span class="state" style="background: #7a1830; color: #fff">Se va pintando</span>
+          </td>
+          <td>
+            La estás atendiendo: la tarjeta se pinta como una uña y termina de cubrirse a la hora en
+            que acaba la cita.
+          </td>
+        </tr>
+        <tr>
+          <td><span class="state" style="background: #dcefdd; color: #234a30">Verde</span></td>
+          <td>Completada.</td>
+        </tr>
+        <tr>
+          <td><span class="state" style="background: #f9d9d4; color: #7d2018">Rojo</span></td>
+          <td>No asistió. También las canceladas, cuando eliges verlas.</td>
+        </tr>
+        <tr>
+          <td><span class="state" style="background: #ebe7e6">Gris</span></td>
+          <td>Ya pasó y falta que digas cómo salió ("Por marcar").</td>
+        </tr>
+      </table>
     </section>
 
     <section>
@@ -268,7 +309,8 @@
       <h3>Marcar cómo salió la cita</h3>
       <p>
         Cuando la cita ya empezó, tócala y márcala como <span class="btn">Completada</span> o
-        <span class="btn">No asistió</span>. Las que ya pasaron y no marcaste dicen "Por marcar".
+        <span class="btn">No asistió</span>. Las que ya pasaron y no marcaste quedan en gris y dicen
+        "Por marcar".
       </p>
       <h3>Recordarle la cita a una clienta</h3>
       <p>
@@ -425,7 +467,8 @@
         <tr>
           <td>Borrar su cuenta</td>
           <td>
-            Desde "Mi cuenta". Se borran su nombre y su celular, y se cancelan sus citas próximas.
+            Desde "Mi cuenta", escribiendo su celular y su contraseña para confirmar. Se borran su
+            nombre y su celular, y se cancelan sus citas próximas.
           </td>
         </tr>
       </table>
@@ -439,7 +482,7 @@
       <h2>9. Si algo no funciona</h2>
       <ul>
         <li>
-          <strong>No me llegan los avisos:</strong> en "Mi cuenta", revisa que el interruptor de
+          <strong>No me llegan los avisos:</strong> en "Cuenta", revisa que el interruptor de
           "Avisos de citas" esté prendido. Si no, préndelo y permite las notificaciones.
         </li>
         <li>

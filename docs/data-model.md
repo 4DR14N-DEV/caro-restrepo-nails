@@ -27,7 +27,7 @@ Postgres (Supabase), definido con Drizzle en `apps/api/src/db/schema.ts`. Dinero
 - **Settings de fila única**: `id = 1` forzado por un `CHECK`.
 - **Tablas cerradas**: todas tienen RLS activo y sin políticas, así que los roles públicos de Supabase (`anon`, `authenticated`) no ven ni cambian nada aunque alguien encienda la Data API. La app entra como dueña de las tablas y el rol `respaldo` tiene `BYPASSRLS`. Una tabla nueva sin `.enableRLS()` hace fallar un test.
 
-Los festivos de Colombia no se guardan: se calculan en código (`apps/api/src/booking/holidays.ts`).
+Los festivos de Colombia no se guardan: se calculan en código (`packages/shared/src/holidays.ts`).
 
 ## Estados de una cita
 

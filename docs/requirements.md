@@ -56,7 +56,7 @@ Aplicación web para gestionar las citas del spa de uñas de Caro Restrepo. Reem
 
 - **RF20** Bloquear automáticamente domingos y festivos de Colombia, también para Caro.
 - **RF21** Impedir que dos citas se superpongan, con una restricción en la base de datos.
-- **RF22** Permitir que una clienta borre su cuenta: se anonimizan sus datos y se conservan las citas pasadas.
+- **RF22** Permitir que una clienta borre su cuenta, confirmando con su celular y su contraseña: se anonimizan sus datos y se conservan las citas pasadas.
 
 ## Reglas de negocio
 
