@@ -17,7 +17,7 @@ export function Loading({
       </p>
       <div aria-hidden="true">
         {card && (
-          <div className="shine relative mb-8 grid h-72 content-start gap-4.5 overflow-hidden rounded-[0.625rem] bg-card px-6 py-8">
+          <div className="relative mb-8 grid h-72 content-start gap-4.5 overflow-hidden rounded-xl card-fill px-6 py-8">
             {["h-4 w-1/2", "h-16 w-3/5", "h-4 w-7/12", "h-4 w-2/5"].map((size) => (
               <span key={size} className={`rounded-md bg-on-card/20 ${size}`} />
             ))}

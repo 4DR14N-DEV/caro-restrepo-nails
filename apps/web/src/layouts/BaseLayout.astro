@@ -1,6 +1,7 @@
 ---
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import Veil from "../components/Veil.astro";
 import { SHARE_IMAGE } from "../lib/share-image";
 import { SPLASH_SCREENS } from "../lib/splash-screens";
 import { paintTheme, restoreTheme } from "../lib/theme";
@@ -14,8 +15,8 @@ interface Props {
   // Consultas a la API que la página hace al cargar: el navegador las pide apenas llega el
   // HTML, mientras baja el JavaScript, y el componente encuentra la respuesta lista.
   preload?: string[];
-  // true: una franja de seda detrás del encabezado.
-  silk?: boolean;
+  // true: una franja del velo detrás del encabezado.
+  veil?: boolean;
   // false en el panel de Caro, que tiene su menú.
   header?: boolean;
   // false si la página trae su propio pie (la portada) o no lleva.
@@ -30,7 +31,7 @@ const {
   title,
   description,
   brand = true,
-  silk = false,
+  veil = false,
   header = true,
   footer = true,
   preload = [],
@@ -80,7 +81,7 @@ const {
     <slot name="head" />
   </head>
   <body class="min-h-dvh bg-canvas font-sans leading-normal text-ink antialiased">
-    {silk && <div class="silk silk-band" aria-hidden="true" />}
+    {veil && <Veil band />}
     {header && <SiteHeader brand={brand} wide={wide} />}
     <slot />
     {footer && <SiteFooter bottomBar={bottomBar} />}

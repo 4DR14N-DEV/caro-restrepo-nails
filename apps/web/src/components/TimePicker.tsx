@@ -26,7 +26,7 @@ export function TimePicker({ times, selected, onSelect }: Props) {
     <div className="flex flex-col gap-6">
       {groups.map((group) => (
         <div key={group.title} className="flex flex-col gap-2.5">
-          <p className="font-display text-2xl leading-tight font-medium">{group.title}</p>
+          <p className="display text-2xl leading-tight">{group.title}</p>
           <ChoiceGrid
             label={group.label}
             options={group.times.map((time) => ({ value: time, label: formatTime(time) }))}

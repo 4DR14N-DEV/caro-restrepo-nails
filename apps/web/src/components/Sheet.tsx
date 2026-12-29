@@ -54,7 +54,7 @@ export function Sheet({ title, onClose, children, footer }: Props) {
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-alt"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-accent hover:bg-soft"
           >
             <Icon name="close" />
           </button>

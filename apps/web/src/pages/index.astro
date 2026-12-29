@@ -2,6 +2,7 @@
 import { Home } from "../components/Home";
 import Hummingbird from "../components/Hummingbird.astro";
 import Logotype from "../components/Logotype.astro";
+import Veil from "../components/Veil.astro";
 import { OPENING_CLASS } from "../lib/bird-flight";
 import { INTRO_CLASS, isInstalledApp, shouldPlayIntro } from "../lib/logo-intro";
 import { askCaro } from "../lib/contact";
@@ -9,7 +10,6 @@ import { matchOpening } from "../lib/opening";
 import { restoreSession } from "../lib/session";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
-const year = new Date().getFullYear();
 
 const steps = [
   ["Eliges los servicios.", "Ves el precio y el tiempo antes de seguir."],
@@ -32,7 +32,6 @@ const introScript = `(function (html) {
 
 <BaseLayout
   brand={false}
-  footer={false}
   preload={["/api/auth/me"]}
   title="Caro Restrepo Nails"
   description="Spa de uñas de Caro Restrepo: semipermanente, acrílico, press on y más."
@@ -40,28 +39,29 @@ const introScript = `(function (html) {
   <script is:inline slot="head" set:html={`(${restoreSession.toString()})()`} />
   {/* El colibrí entra desde afuera de la pantalla: sin esto, la página se ensancharía. */}
   <div class="relative isolate overflow-x-clip">
-    <div class="silk home-silk" aria-hidden="true"></div>
+    <Veil />
     <script is:inline set:html={introScript} />
     <main
-      class="mx-auto flex min-h-dvh max-w-md flex-col px-7 pt-21 pb-6 lg:grid lg:max-w-7xl lg:grid-cols-[1.25fr_1fr] lg:items-center lg:gap-18 lg:px-24 lg:pt-24"
+      class="mx-auto flex min-h-[calc(100dvh-4.5rem)] max-w-md flex-col justify-center gap-8 px-6 pt-17 pb-8 md:gap-11 md:pt-24 lg:grid lg:min-h-dvh lg:max-w-7xl lg:grid-cols-[1.2fr_1fr] lg:content-center lg:items-center lg:gap-16 lg:px-20"
     >
-      <div class="home-logo relative mx-auto w-full max-w-85 lg:mx-0 lg:max-w-150">
+      <div class="home-logo relative mx-auto w-full max-w-82 md:max-w-96 lg:mx-0 lg:max-w-140">
         <Logotype class="w-full" />
         <Hummingbird class="absolute top-[-9%] left-[84%] w-[17.4%]" />
       </div>
       <Home client:load />
     </main>
-    <section aria-labelledby="como" class="visitor-only mx-auto max-w-md px-7 pt-10 pb-16 lg:max-w-7xl lg:px-24 lg:pt-16">
-      <h2 id="como" class="mb-5 text-[2.375rem]">Cómo se reserva</h2>
+    <section
+      aria-labelledby="como"
+      class="visitor-only mx-auto max-w-md px-6 pt-4 pb-8 lg:max-w-5xl lg:pb-12"
+    >
+      <h2 id="como" class="mb-5 text-center text-[2.125rem]">Cómo se reserva</h2>
       <ol class="border-b border-line lg:grid lg:grid-cols-3 lg:gap-12 lg:border-0">
         {
           steps.map(([title, detail], index) => (
             <li class="flex gap-5 border-t border-line py-5">
-              <span class="min-w-4 font-display text-3xl leading-none font-medium text-accent lining-nums">
-                {index + 1}
-              </span>
+              <span class="min-w-5 display text-4xl leading-none text-accent">{index + 1}</span>
               <span>
-                {title}
+                <span class="font-medium">{title}</span>
                 <br />
                 <span class="text-muted">{detail}</span>
               </span>
@@ -69,36 +69,13 @@ const introScript = `(function (html) {
           ))
         }
       </ol>
-    </section>
-    <footer class="visitor-only bg-card text-on-card">
-      <div class="mx-auto max-w-md px-7 pt-11 pb-6 lg:max-w-7xl lg:px-24">
-        <p class="mb-5 font-display text-[2.125rem] leading-tight font-medium">
-          ¿Tienes una duda?
-          <br />
-          Pregúntale a Caro.
-        </p>
-        <a
-          href={askCaro()}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn-line on-card-line mb-9 max-w-60"
-        >
-          Escribirle por WhatsApp
+      <p class="mt-7 flex flex-wrap items-center justify-center gap-x-3 gap-y-2.5 text-center">
+        ¿Tienes una duda?
+        <a href={askCaro()} target="_blank" rel="noopener noreferrer" class="btn-text">
+          Escríbele a Caro por WhatsApp
         </a>
-        <p class="text-sm text-on-card-muted">© {year} Caro Restrepo Nails. Todos los derechos reservados.</p>
-        <p class="text-sm text-on-card-muted">
-          {"Por "}
-          <a
-            href="https://github.com/4DR14N-DEV"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex min-h-11 items-center underline underline-offset-2"
-          >
-            4DR14N-DEV
-          </a>
-        </p>
-      </div>
-    </footer>
+      </p>
+    </section>
   </div>
   <script>
     import { OPENING_CLASS, SIPPED_AT, startBirdFlight } from "../lib/bird-flight";

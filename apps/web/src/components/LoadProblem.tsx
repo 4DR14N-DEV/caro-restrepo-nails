@@ -22,7 +22,7 @@ export function LoadProblem({ what, comfort, error, onRetry, contact = false }: 
       title={offline ? "No hay internet" : `No pudimos cargar ${what}`}
       actions={
         <>
-          <button type="button" onClick={onRetry} className="btn shine w-full">
+          <button type="button" onClick={onRetry} className="btn w-full">
             Intentar de nuevo
           </button>
           {contact && (

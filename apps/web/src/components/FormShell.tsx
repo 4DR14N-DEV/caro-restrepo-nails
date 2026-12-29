@@ -18,7 +18,7 @@ export function FormShell({ onSubmit, submitLabel, submitting, error, children }
         </p>
       )}
       {children}
-      <button type="submit" disabled={submitting} className="btn shine mt-2">
+      <button type="submit" disabled={submitting} className="btn mt-2">
         {submitting ? "Un momento…" : submitLabel}
       </button>
     </form>

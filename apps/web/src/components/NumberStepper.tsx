@@ -28,7 +28,7 @@ function toNumber(value: string): number {
 }
 
 const button =
-  "flex h-13.5 w-14 shrink-0 items-center justify-center rounded-md hover:bg-surface-alt disabled:opacity-30";
+  "flex h-13.5 w-14 shrink-0 items-center justify-center rounded-md text-accent hover:bg-soft disabled:opacity-30";
 
 // Un número que se cambia con − y +, o tocándolo para escribirlo.
 export function NumberStepper({

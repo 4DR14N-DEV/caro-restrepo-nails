@@ -30,9 +30,7 @@ export function DayPicker({ days, selected, onSelect }: Props) {
         const title = formatMonth(ofMonth[0] ?? "");
         return (
           <div key={month} role="group" aria-label={title} className="flex flex-col gap-2">
-            <p className="font-display text-2xl leading-tight font-medium first-letter:uppercase lining-nums">
-              {title}
-            </p>
+            <p className="display text-2xl leading-tight first-letter:uppercase">{title}</p>
             <div className="grid grid-cols-7 gap-1 text-center">
               {WEEKDAY_INITIALS.map((initial, index) => (
                 <span key={index} aria-hidden="true" className="pb-1 text-sm text-muted">
@@ -63,10 +61,8 @@ export function DayPicker({ days, selected, onSelect }: Props) {
                       aria-label={formatDay(day)}
                       aria-pressed={active}
                       onClick={() => onSelect(day)}
-                      className={`mx-auto h-12 w-full max-w-12 rounded-full text-[1.0625rem] font-medium ${
-                        active
-                          ? "bg-primary text-on-primary"
-                          : "bg-soft hover:outline-2 hover:-outline-offset-2 hover:outline-accent"
+                      className={`mx-auto h-12 w-full max-w-12 pick rounded-full text-[1.0625rem] font-medium ${
+                        active ? "bg-primary text-on-primary" : "bg-soft"
                       }`}
                     >
                       {number}

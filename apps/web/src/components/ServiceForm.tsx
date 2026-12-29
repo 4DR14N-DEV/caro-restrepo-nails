@@ -73,7 +73,7 @@ export function ServiceForm({ service, save, onSaved, onCancel }: Props) {
       }
     >
       <div className="mb-5 flex items-center gap-4.5">
-        <Nail service={name} painted className="h-24 w-11.5" />
+        <Nail service={name} painted className="w-12" />
         <p className="leading-snug text-muted">
           Así lo ve tu clienta:
           <br />

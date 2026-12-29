@@ -1,0 +1,17 @@
+---
+interface Props {
+  // Solo una franja detrás del encabezado, en vez de la primera pantalla entera.
+  band?: boolean;
+}
+
+const { band = false } = Astro.props;
+---
+
+<canvas class:list={["veil", band && "veil-band"]} data-veil aria-hidden="true"></canvas>
+<script>
+  import { startVeil } from "../lib/veil";
+
+  for (const canvas of document.querySelectorAll<HTMLCanvasElement>("canvas[data-veil]")) {
+    startVeil(canvas);
+  }
+</script>

@@ -13,8 +13,8 @@
   "dependencies": {
     "@astrojs/react": "^7.1.11",
     "@caro/shared": "workspace:*",
-    "@fontsource-variable/jost": "^5.3.0",
-    "@fontsource/cormorant-garamond": "^5.3.0",
+    "@fontsource-variable/bodoni-moda": "^6.0.0",
+    "@fontsource-variable/figtree": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.3",
     "gsap": "^3.15.1",

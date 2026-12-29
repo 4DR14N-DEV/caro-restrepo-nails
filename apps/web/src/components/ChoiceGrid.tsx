@@ -20,10 +20,10 @@ export function ChoiceGrid({ label, options, selected, onSelect, dashed = false 
             type="button"
             aria-pressed={active}
             onClick={() => onSelect(option.value)}
-            className={`min-h-12.5 rounded-md border px-1 font-medium tabular-nums ${dashed ? "border-dashed" : ""} ${
+            className={`min-h-12.5 pick rounded-md border px-1 font-medium tabular-nums ${dashed ? "border-dashed" : ""} ${
               active
                 ? "border-primary bg-primary text-on-primary"
-                : `${dashed ? "border-edge" : "border-line"} bg-surface hover:border-accent`
+                : `${dashed ? "border-edge" : "border-line"} bg-surface`
             }`}
           >
             {option.label}
