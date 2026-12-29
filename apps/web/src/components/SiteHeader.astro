@@ -15,8 +15,10 @@ const { brand = true, wide = false } = Astro.props;
 <header
   class:list={[
     "mx-auto flex w-full max-w-md items-center justify-between px-5 pt-3.5 pb-1.5",
-    // En la portada va encima de la seda.
-    !brand && "absolute inset-x-0 top-0 z-10 max-w-none py-2.5 lg:px-8 lg:pt-5",
+    // En la portada va encima de la página, a todo el ancho y solo con el botón de tema: el resto
+    // deja pasar los clics, porque en el computador los enlaces de arriba quedan debajo.
+    !brand &&
+      "pointer-events-none absolute inset-x-0 top-0 z-10 max-w-none py-2.5 lg:px-8 lg:pt-5 [&_button]:pointer-events-auto",
     wide && "lg:max-w-5xl lg:pt-6",
   ]}
 >
