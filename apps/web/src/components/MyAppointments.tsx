@@ -21,8 +21,6 @@ import { Notices } from "./Notices";
 import { RescheduleFlow } from "./RescheduleFlow";
 import { Sheet } from "./Sheet";
 
-// Sin sesión se ingresa primero y después se vuelve aquí.
-
 type Load =
   | { state: "loading" }
   | { state: "error"; error: string }

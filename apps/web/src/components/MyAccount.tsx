@@ -8,8 +8,6 @@ import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
 import { TextField } from "./TextField";
 
-// Sin sesión se ingresa primero y después se vuelve aquí.
-
 const mismatchMessage = "Las contraseñas no coinciden.";
 
 type Errors = Partial<Record<"currentPassword" | "newPassword" | "repeat", string>>;
