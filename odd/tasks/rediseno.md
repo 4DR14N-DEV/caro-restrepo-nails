@@ -29,6 +29,7 @@ Rama: `feat/rediseno` (desde `feat/entrega-22-visual` bfd0d74, sin subir) · Est
 - S21 — Tema oscuro: "sería mejor replantearlo porque se ve feo", "la info no se ve clara", "el nude sobre la uña negra no se ve lindo/fino"; "no aparece la card de próxima cita".
 - S22 — Reserva: "Confirmar reserva" con la animación de la portada; la cita confirmada, "un toque mas llamativo".
 - S23 — Panel en el celular: "el logo de Caro restrepo nails" y "al extremo opuesto el icono para cambiar de tema"; en el menú de abajo, "mi cuenta con su respectivo logo".
+- S24 — Tercera revisión (usuario, 2026-12-29): "En la portada dejemos unicamente 'Un espacio para ti' sin la frase de abajo." Uñas: "la uña no me gustó, dejemos la anterior, en todos los sitios donde corresponda. o te voy a dejar fotos de algunas manos con las uñas hechas [...] para ver si se puede perfeccionar ese dedo (se ve muy chueco, muy muñeco)", "lo que veas mas viable y lo que permitan tus capacidades".
 
 Supuestos:
 
@@ -54,7 +55,8 @@ Supuestos:
 - T15 · S17, S18 · cuenta, ojito, borrar con el celular y política en pergamino · inline · hecha (380932e)
 - T16 · S22, S16 · reserva, confirmación y Mis citas · inline · hecha (08f589b, f683682)
 - T17 · S23, S20 · encabezado y menú del panel, estados de la cita, cita en curso y flechas · inline · hecha (8b9a764, 380932e)
-- T18 · S10 · accesibilidad, clics y tamaños en claro y oscuro; guía y documentos · inline · hecha (commit de documentos)
+- T18 · S10 · accesibilidad, clics y tamaños en claro y oscuro; guía y documentos · inline · hecha (317d9cd)
+- T19 · S24 · portada sin la frase; dedo nuevo en todos lados; nombre legible en la cita en curso y huecos que no tapan · inline · hecha (caf12ca, f769d83; RED: 3 tests → GREEN)
 
 Ruta: todo inline (una sola conducta visual que comparte estilos; sin unidades independientes que valga la pena repartir). Riesgo previsto: ninguno de la lista, salvo que T6 cambie un contrato (solo agrega un campo).
 
@@ -77,3 +79,7 @@ Ruta: todo inline (una sola conducta visual que comparte estilos; sin unidades i
 - L15 (2026-12-29): el texto de la política describe lo que hace la app (qué se guarda, 90 días de novedades, sesión de 30 días, Netlify, Supabase, copias de respaldo). Lo tiene que revisar Caro.
 - L16 (2026-12-29): verificación: web 298, shared 77, api 50 y base 345 tests en verde (uno de la base superó los 5 s con todas las suites corriendo a la vez; solo, pasa); tipos, lint y formato limpios; compilan el sitio y cada commit por separado. axe, clics reales y ancho: 0 fallas en 45 pantallas a 390 en claro y 44 a 1280 en oscuro; antes del último retoque, también a 820 en claro y 340 en oscuro. Riesgo nativo: medio, sin revisión pendiente (`under_budget`).
 - L17: pendiente del usuario: revisar la segunda ronda en localhost, el texto de la política con Caro, las fotos de Caro y cómo dividir los PR. Nada está subido.
+- L18 (2026-12-29, usuario, tercera revisión): lo citado en S24. "Clienta: todo super, unicamente lo de las uñas." "Caro: Todo perfecto, mismas observaciones que clienta. (las uñas)".
+- L19 (2026-12-29): se eligió perfeccionar el dedo en vez de volver a la uña suelta. Medido en las fotos del usuario: el dedo real mide 1,6 uñas de ancho en la cutícula; el anterior, 1,16, y por eso parecía un muñeco. Las fotos son de internet: sirvieron de referencia y no están en el sitio. En las tarjetas, la uña lleva un diseño crema con filo dorado, igual en los dos temas, y el dedo entra por el borde, así no termina en el aire ni pisa el texto. El mes de la invitación va debajo del día: "septiembre" pisaba la uña.
+- L20 (2026-12-29): dos defectos encontrados al revisar, ya corregidos. El nombre de la cita en curso no se leía mientras la ola del esmalte pasaba por él. Y al marcar "No asistió" antes de la hora de salida, el hueco liberado tapaba esa cita: ahora la cita se acorta y el hueco sigue después.
+- L21 (2026-12-29): verificación: web 301 tests en verde; tipos, lint, formato y build limpios (API y shared sin cambios). axe, clics reales y ancho: 0 fallas en 179 pantallas (390 y 820 en claro, 340 y 1280 en oscuro).
