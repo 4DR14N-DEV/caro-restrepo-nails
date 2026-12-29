@@ -31,8 +31,8 @@ export function ChangeDone({ change, clientName }: Props) {
         });
 
   return (
-    <div role="status" className="flex flex-col gap-3 rounded-xl border border-line p-4">
-      <p className="font-medium">
+    <div role="status" className="flex flex-col gap-3 rounded-lg bg-surface-alt p-5">
+      <p className="text-lg">
         {change.kind === "cancelled"
           ? "Tu cita quedó cancelada."
           : // La hora ya termina en punto ("p. m.").
@@ -43,14 +43,14 @@ export function ChangeDone({ change, clientName }: Props) {
           href={whatsappLink(caroWhatsapp, message)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-12 items-center justify-center rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary"
+          className="btn min-h-12.5 text-base"
         >
-          Avisar a Caro por WhatsApp
+          Avisarle a Caro por WhatsApp
         </a>
       )}
       {/* El evento que la clienta haya guardado no cambia solo. */}
       {change.kind === "moved" && <AddToCalendar appointment={change.after} />}
-      <p className="text-sm text-muted">
+      <p className="text-muted">
         {change.kind === "cancelled"
           ? "Si la agregaste a tu calendario, bórrala de ahí."
           : "Si ya la tenías en tu calendario, borra la anterior: no se mueve sola."}

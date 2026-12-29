@@ -24,15 +24,15 @@ Supuestos:
 ## Tasks
 
 - T1 · S1, S2, S3, S4 · base (colores, tipografía, botones, imágenes, íconos) y portada por persona · inline · hecha (RED: 19 tests → GREEN; visto a 340, 390, 820 y 1280 en claro y oscuro)
-- T2 · S5, S10 · Ingresar, Crear cuenta, Mi cuenta y pantallas de espera, vacío y error · inline · pendiente
+- T2 · S5, S10 · Ingresar, Crear cuenta, Mi cuenta y pantallas de espera, vacío y error · inline · hecha
 - T3 · S6 · menú del panel y el día como línea de tiempo · inline · pendiente
 - T4 · S6 · semana y mes · inline · pendiente
 - T5 · S6 · Nueva cita y editar en una hoja · inline · pendiente
 - T6 · S7 · clientas y ficha, con la próxima cita desde la API · inline · pendiente
 - T7 · S8 · administrar servicios · inline · pendiente
 - T8 · S8 · horario y reglas · inline · pendiente
-- T9 · S9 · catálogo, reservar y confirmación · inline · pendiente
-- T10 · S9 · Mis citas con contador · inline · pendiente
+- T9 · S9 · catálogo, reservar y confirmación · inline · hecha
+- T10 · S9 · Mis citas con contador · inline · hecha
 - T11 · S10 · accesibilidad, tamaños, guía y documentos · inline · pendiente
 
 Ruta: todo inline (una sola conducta visual que comparte estilos; sin unidades independientes que valga la pena repartir). Riesgo previsto: ninguno de la lista, salvo que T6 cambie un contrato (solo agrega un campo).
@@ -44,3 +44,4 @@ Ruta: todo inline (una sola conducta visual que comparte estilos; sin unidades i
 - L3 (2026-12-29): "Escribirle por WhatsApp" para quien no tiene cuenta usa el número que ya está publicado en la política de datos (`lib/contact.ts`, un solo lugar).
 - L4 (2026-12-29): la portada es HTML estático y no sabe quién entra. Una pista en `localStorage` (`session`) esconde lo de visitante antes de pintar; quién es lo sigue diciendo la API.
 - L5 (2026-12-29): la seda de los bocetos tenía bloques de compresión; se exportó de nuevo desde el generador (8 a 17 KB).
+- L6 (2026-12-29): T9 y T10 se hicieron junto con T2: comparten estilos, la hoja (`Sheet`) y las pantallas de estado. El catálogo pasa lo elegido a la reserva (`/reservar?servicios=…`), también si hay que ingresar antes. En `/reservar`, a Caro se la lleva a su agenda (S2).

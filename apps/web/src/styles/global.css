@@ -49,6 +49,7 @@
   --silk-light: rgb(255 255 255 / 0.75);
   --shine: rgb(255 255 255 / 0.5);
   --nail-large: url("/img/nail-large-light.webp");
+  --bird: url("/img/bird-light.webp");
   --square-bare: url("/img/nail-square-light-bare.webp");
   --square-painted: url("/img/nail-square-light-painted.webp");
   --almond-bare: url("/img/nail-almond-light-bare.webp");
@@ -95,6 +96,7 @@
     --silk-light: rgb(255 190 190 / 0.2);
     --shine: rgb(255 255 255 / 0.75);
     --nail-large: url("/img/nail-large-dark.webp");
+    --bird: url("/img/bird-dark.webp");
     --square-bare: url("/img/nail-square-dark-bare.webp");
     --square-painted: url("/img/nail-square-dark-painted.webp");
     --almond-bare: url("/img/nail-almond-dark-bare.webp");
@@ -140,6 +142,7 @@
   --silk-light: rgb(255 190 190 / 0.2);
   --shine: rgb(255 255 255 / 0.75);
   --nail-large: url("/img/nail-large-dark.webp");
+  --bird: url("/img/bird-dark.webp");
   --square-bare: url("/img/nail-square-dark-bare.webp");
   --square-painted: url("/img/nail-square-dark-painted.webp");
   --almond-bare: url("/img/nail-almond-dark-bare.webp");
@@ -251,17 +254,6 @@
 
     input[type="checkbox"]::before {
       transition: scale 180ms cubic-bezier(0.3, 1.6, 0.6, 1);
-    }
-
-    /* El colibrí de las esperas y las listas vacías (BirdNote.tsx). */
-    .bird-note {
-      animation: bird-note 3.2s ease-in-out infinite;
-    }
-
-    .bird-waits {
-      animation:
-        bird-note-appear 0.3s ease-out 0.25s backwards,
-        bird-note 3.2s ease-in-out infinite;
     }
   }
 }
@@ -403,6 +395,12 @@
   }
 }
 
+/* Una franja de seda detrás del encabezado: entrar, crear la cuenta, la reserva confirmada. */
+.silk-band {
+  height: 21rem;
+  mask-image: linear-gradient(#000 40%, transparent);
+}
+
 /* En la portada la seda cubre la primera pantalla y se desvanece hacia abajo. */
 .home-silk {
   height: 100dvh;
@@ -462,6 +460,40 @@
   pointer-events: none;
 }
 
+/* Hoja que sube desde abajo (Sheet.tsx); en pantallas grandes, un cuadro en el centro. */
+.sheet {
+  width: 100%;
+  max-width: 34rem;
+  max-height: 92dvh;
+  margin: auto auto 0;
+  overflow: hidden;
+  border-radius: 0.875rem 0.875rem 0 0;
+  background-color: var(--canvas);
+  color: var(--ink);
+
+  &::backdrop {
+    background-color: rgb(30 20 25 / 0.55);
+  }
+}
+
+@media (min-width: 48rem) {
+  .sheet {
+    margin: auto;
+    border-radius: 0.875rem;
+  }
+}
+
+/* Con una hoja abierta, la página de atrás no se desplaza. */
+html:has(.sheet[open]) {
+  overflow: hidden;
+}
+
+/* El colibrí quieto, para lo que no es la portada: el dibujo con las alas sueltas pesa el triple. */
+.bird-image {
+  display: block;
+  background: var(--bird) center / contain no-repeat;
+}
+
 /* Con una sesión en este dispositivo (lib/session.ts), lo de quien no tiene cuenta no llega a
    verse. */
 html[data-session] .visitor-only {
@@ -475,6 +507,28 @@ html[data-session] .session-unknown {
 @media (prefers-reduced-motion: no-preference) {
   .silk::after {
     animation: silk-light 15s ease-in-out infinite alternate;
+  }
+
+  .bird-image {
+    animation: bird-image 3.2s ease-in-out infinite;
+  }
+
+  /* Las esperas aparecen recién si tardan, para que no parpadeen en las cargas rápidas. */
+  .loading {
+    animation: appear 0.3s ease-out 0.25s backwards;
+  }
+
+  /* Cada paso de la reserva entra suave. */
+  .step-in {
+    animation: step-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .sheet {
+    animation: sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .sheet::backdrop {
+    animation: appear 0.25s ease-out;
   }
 
   .nail::after {
@@ -491,6 +545,18 @@ html[data-session] .session-unknown {
     animation: shine 5.2s ease-in-out 1.4s infinite;
     content: "";
   }
+}
+
+/* Animación de entrada del letrero (src/lib/logo-intro.ts): mientras la portada espera a GSAP,
+   las partes del letrero no se ven. Si GSAP no llega, la marca se quita a los 4 s. */
+.logo-intro .logo-hero .logo-glyph {
+  fill-opacity: 0;
+}
+
+.logo-intro .logo-hero .logo-line,
+.logo-intro .logo-hero .logo-word,
+.logo-intro .hero-bird {
+  opacity: 0;
 }
 
 @keyframes silk-light {
@@ -510,25 +576,27 @@ html[data-session] .session-unknown {
   }
 }
 
-/* Animación de entrada del letrero (src/lib/logo-intro.ts): mientras la portada espera a GSAP,
-   las partes del letrero no se ven. Si GSAP no llega, la marca se quita a los 4 s. */
-.logo-intro .logo-hero .logo-glyph {
-  fill-opacity: 0;
-}
-
-.logo-intro .logo-hero .logo-line,
-.logo-intro .logo-hero .logo-word,
-.logo-intro .hero-bird {
-  opacity: 0;
-}
-
-@keyframes bird-note {
+@keyframes bird-image {
   50% {
     transform: translateY(-6px) rotate(-2deg);
   }
 }
 
-@keyframes bird-note-appear {
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(4rem);
+  }
+}
+
+@keyframes appear {
   from {
     opacity: 0;
   }

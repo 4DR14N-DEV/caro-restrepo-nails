@@ -58,7 +58,7 @@ export function LoginForm() {
         name="password"
         type="password"
         autoComplete="current-password"
-        hint="¿La olvidaste? Escríbele a Caro y ella te ayuda a crear una nueva."
+        hint="¿La olvidaste? Escríbele a Caro y ella te da una nueva."
         required
         error={fields.password}
       />

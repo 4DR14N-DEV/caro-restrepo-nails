@@ -9,12 +9,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   bottomBar
 >
   <!-- El espacio para que el resumen fijo no tape nada lo deja el pie (bottomBar). -->
-  <main class="mx-auto flex max-w-md flex-col gap-6 px-4 py-10">
-    <h1 class="text-3xl">Servicios</h1>
-    <p class="text-muted">
-      Elige uno o varios para ver cuánto tiempo y cuánto cuesta en total.{" "}
-      <a href="/reservar" class="font-medium underline">Reserva tu cita aquí</a>.
-    </p>
+  <main class="mx-auto max-w-md px-5 pt-5 pb-10">
+    <h1 class="text-[2.75rem]">Servicios</h1>
+    <p class="mt-2 mb-5.5 text-muted">Elige los que quieras y mira cuánto suman.</p>
     <ServiceCatalog client:load />
   </main>
 </BaseLayout>

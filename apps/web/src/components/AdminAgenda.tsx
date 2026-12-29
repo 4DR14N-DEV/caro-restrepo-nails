@@ -21,7 +21,6 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, formErrorMessage } from "../lib/api";
 import { AgendaCard } from "./AgendaCard";
 import { AppointmentForm } from "./AppointmentForm";
-import { BirdNote } from "./BirdNote";
 import { DaySchedule } from "./DaySchedule";
 
 type View = "day" | "week" | "month";
@@ -366,7 +365,7 @@ function DayView({
           </button>
         ))}
       {appointments.length === 0 ? (
-        <BirdNote>No hay citas este día.</BirdNote>
+        <p className="text-muted">No hay citas este día.</p>
       ) : (
         <ul className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
           {appointments.map((appointment) => (

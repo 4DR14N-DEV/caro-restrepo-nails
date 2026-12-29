@@ -5,11 +5,12 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
 <BaseLayout
   preload={["/api/auth/me", "/api/appointments", "/api/notices"]}
+  wide
   title="Mis citas · Caro Restrepo Nails"
   description="Tus citas próximas y tu historial en Caro Restrepo Nails."
 >
-  <main class="mx-auto flex max-w-md flex-col gap-6 px-4 py-10">
-    <h1 class="text-3xl">Mis citas</h1>
+  <main class="mx-auto max-w-md px-5 pt-2.5 pb-8 lg:max-w-5xl lg:pt-8">
+    <h1 class="sr-only">Mis citas</h1>
     <MyAppointments client:load />
   </main>
 </BaseLayout>

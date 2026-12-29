@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 async function openChange() {
-  render(<MyAccount canDelete />);
+  render(<MyAccount canDelete onLogout={() => {}} />);
   await userEvent.click(screen.getByRole("button", { name: "Cambiar contraseña" }));
 }
 
@@ -45,10 +45,10 @@ async function fill(current: string, next: string, repeat = next) {
 }
 
 describe("MyAccount: cambiar contraseña", () => {
-  it("está en la sección Mi cuenta y el formulario se abre y se cierra", async () => {
+  it("está en la sección de la cuenta y el formulario se abre y se cierra", async () => {
     mockApi({});
-    render(<MyAccount canDelete />);
-    const section = screen.getByRole("region", { name: "Mi cuenta" });
+    render(<MyAccount canDelete onLogout={() => {}} />);
+    const section = screen.getByRole("region", { name: "Tu cuenta" });
     await userEvent.click(within(section).getByRole("button", { name: "Cambiar contraseña" }));
     expect(screen.getByLabelText("Contraseña actual")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
@@ -116,19 +116,19 @@ describe("MyAccount: cambiar contraseña", () => {
     );
   });
 
-  it("si la sesión venció, lleva a ingresar y vuelve a Mis citas", async () => {
+  it("si la sesión venció, lleva a ingresar y vuelve a Mi cuenta", async () => {
     mockApi({ "POST /api/auth/password": () => json(401, { error: "unauthorized" }) });
     const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
     await openChange();
     await fill("clave-actual-1", "nueva-clave-2");
 
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/ingreso?next=%2Fmis-citas"));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/ingreso?next=%2Fmi-cuenta"));
   });
 });
 
 describe("MyAccount: borrar mi cuenta", () => {
   async function openDelete() {
-    render(<MyAccount canDelete />);
+    render(<MyAccount canDelete onLogout={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: "Borrar mi cuenta" }));
   }
 
@@ -188,7 +188,7 @@ describe("MyAccount: borrar mi cuenta", () => {
 
   it("la cuenta de Caro no muestra Borrar mi cuenta", () => {
     mockApi({});
-    render(<MyAccount canDelete={false} />);
+    render(<MyAccount canDelete={false} onLogout={() => {}} />);
     expect(screen.getByRole("button", { name: "Cambiar contraseña" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Borrar mi cuenta" })).toBeNull();
   });

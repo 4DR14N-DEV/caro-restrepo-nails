@@ -160,7 +160,7 @@ describe("AdminClients: restablecer contraseña", () => {
       within(done).getByRole("link", { name: "Enviar por WhatsApp" }).getAttribute("href"),
     ).toBe(
       `https://wa.me/573001234567?text=${encodeURIComponent(
-        'Hola Ana María, soy Caro. Tu nueva contraseña es k7m2q9rt4x. Ingresa con tu celular y esta contraseña; puedes cambiarla en "Mis citas".',
+        'Hola Ana María, soy Caro. Tu nueva contraseña es k7m2q9rt4x. Ingresa con tu celular y esta contraseña; puedes cambiarla en "Mi cuenta".',
       )}`,
     );
   });

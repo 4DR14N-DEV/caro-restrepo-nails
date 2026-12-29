@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BirdNote } from "../src/components/BirdNote";
+import { BirdScreen } from "../src/components/BirdScreen";
 import { Celebration } from "../src/components/Celebration";
 
 afterEach(cleanup);
@@ -17,8 +17,8 @@ describe("el colibrí fuera de la portada", () => {
   });
 
   it("en una espera o una lista vacía acompaña al texto, sin nombre propio", () => {
-    render(<BirdNote>No tienes citas próximas.</BirdNote>);
-    expect(screen.getByText("No tienes citas próximas.")).toBeTruthy();
+    render(<BirdScreen title="No tienes citas próximas">Reserva una.</BirdScreen>);
+    expect(screen.getByRole("heading", { name: "No tienes citas próximas" })).toBeTruthy();
     expect(screen.queryByRole("img")).toBeNull();
   });
 });

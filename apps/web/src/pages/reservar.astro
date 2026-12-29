@@ -5,11 +5,11 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
 <BaseLayout
   preload={["/api/auth/me", "/api/services", "/api/booking/days"]}
+  footer={false}
   title="Reservar · Caro Restrepo Nails"
   description="Elige tus servicios, el día y la hora, y reserva tu cita con Caro Restrepo Nails."
 >
-  <main class="mx-auto flex max-w-md flex-col gap-2 px-4 pt-6">
-    <h1 class="text-3xl">Reservar</h1>
+  <main class="mx-auto max-w-md px-5 pt-1">
     <BookingFlow client:load />
   </main>
 </BaseLayout>

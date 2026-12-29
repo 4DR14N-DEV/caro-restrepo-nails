@@ -27,6 +27,18 @@ async function logIn(path: string) {
   return assign;
 }
 
+describe("LoginForm: la contraseña", () => {
+  it("se puede ver y volver a ocultar", async () => {
+    render(<LoginForm />);
+    const password = screen.getByLabelText<HTMLInputElement>("Contraseña");
+    expect(password.type).toBe("password");
+    await userEvent.click(screen.getByRole("button", { name: "Ver contraseña" }));
+    expect(password.type).toBe("text");
+    await userEvent.click(screen.getByRole("button", { name: "Ocultar contraseña" }));
+    expect(password.type).toBe("password");
+  });
+});
+
 describe("LoginForm: a dónde vuelve", () => {
   it("sin next vuelve al inicio", async () => {
     expect(await logIn("/ingreso")).toHaveBeenCalledWith("/");

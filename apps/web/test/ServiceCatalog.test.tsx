@@ -55,10 +55,29 @@ describe("ServiceCatalog", () => {
     await userEvent.click(await screen.findByRole("checkbox", { name: /Semipermanente manos/ }));
     await userEvent.click(screen.getByRole("checkbox", { name: /Retoque/ }));
 
-    expect(summary().textContent).toBe("2 servicios · 2 h 30 min · $100.000");
+    expect(summary().textContent).toBe("2 servicios, 2 h 30 min, $100.000");
 
     await userEvent.click(screen.getByRole("checkbox", { name: /Semipermanente manos/ }));
-    expect(summary().textContent).toBe("1 servicio · 1 h 30 min · $60.000");
+    expect(summary().textContent).toBe("1 servicio, 1 h 30 min, $60.000");
+  });
+
+  it("sigue a reservar con lo que se eligió", async () => {
+    mockServices(ok(catalog));
+    render(<ServiceCatalog />);
+    await userEvent.click(await screen.findByRole("checkbox", { name: /Retiro/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /Retoque/ }));
+    const next = screen.getByRole("link", { name: "Elegir día y hora" }).getAttribute("href");
+    expect(new URL(String(next), "http://localhost").searchParams.get("servicios")).toBe("s2,s3");
+  });
+
+  it("al elegir un servicio se pinta su uña", async () => {
+    mockServices(ok(catalog));
+    render(<ServiceCatalog />);
+    const retiro = await screen.findByRole("checkbox", { name: /Retiro/ });
+    const nail = retiro.closest("label")?.querySelector(".nail");
+    expect(nail?.getAttribute("data-painted")).toBe("false");
+    await userEvent.click(retiro);
+    expect(nail?.getAttribute("data-painted")).toBe("true");
   });
 
   it("sin servicios elegidos invita a elegir", async () => {
@@ -66,7 +85,7 @@ describe("ServiceCatalog", () => {
     render(<ServiceCatalog />);
 
     await screen.findAllByRole("checkbox");
-    expect(summary().textContent).toBe("Elige uno o varios servicios para ver el total.");
+    expect(summary().textContent).toBe("Todavía no eliges ninguno");
   });
 
   it("si no hay servicios activos lo dice", async () => {
@@ -81,10 +100,8 @@ describe("ServiceCatalog", () => {
     mockServices(() => Promise.reject(new TypeError("Failed to fetch")), ok(catalog));
     render(<ServiceCatalog />);
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "No pudimos cargar los servicios. Revisa tu internet e inténtalo de nuevo.",
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("No hay internet");
+    await userEvent.click(screen.getByRole("button", { name: "Intentar de nuevo" }));
 
     expect(await screen.findByRole("checkbox", { name: /Retiro/ })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();

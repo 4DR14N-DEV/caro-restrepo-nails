@@ -151,7 +151,8 @@ const MONTHS = [
   "diciembre",
 ];
 
-function dateParts(date: string) {
+// "2026-11-23" → { weekday: "lunes", day: 23, month: "noviembre" }
+export function dateParts(date: string) {
   const [year = 0, month = 1, day = 1] = date.split("-").map(Number);
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   return { weekday: WEEKDAYS[weekday] ?? "", day, month: MONTHS[month - 1] ?? "" };

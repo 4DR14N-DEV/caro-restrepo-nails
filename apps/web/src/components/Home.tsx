@@ -1,9 +1,10 @@
 import { bogotaDate, type PublicUser } from "@caro/shared";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, logoutErrorMessage } from "../lib/api";
 import { firstName, greeting, nextAppointmentLine, todayLine } from "../lib/home";
 import { browserPush, keepSubscribed, type PushBrowser } from "../lib/push";
 import { rememberSession, signOut } from "../lib/session";
+import { keepTimes } from "../lib/text";
 import { Icon, type IconName } from "./Icon";
 
 // Después de borrar la cuenta (RF22), Mi cuenta trae a la clienta aquí con ?cuenta=borrada.
@@ -20,12 +21,12 @@ const PANEL: { href: string; label: string; icon: IconName }[] = [
 
 const actions = "flex flex-col lg:w-80";
 
-function Welcome({ title, children }: { title: string; children: ReactNode }) {
+function Welcome({ title, children }: { title: string; children: string | undefined }) {
   return (
     <div className="my-auto py-8 text-center lg:my-0 lg:py-0 lg:pb-8 lg:text-left">
       <h1 className="text-[clamp(2.25rem,11.8vw,2.875rem)] text-balance lg:text-6xl">{title}</h1>
       <p className="mx-auto mt-3.5 min-h-[3.2rem] max-w-72 text-[1.0625rem] text-balance text-muted lg:mx-0 lg:max-w-sm lg:text-lg">
-        {children}
+        {children && keepTimes(children)}
       </p>
     </div>
   );

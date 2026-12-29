@@ -1,8 +1,10 @@
 import {
   bookingMessage,
+  formatDay,
   formatDuration,
   formatPrice,
-  formatWhen,
+  formatTime,
+  joinNames,
   whatsappLink,
   type BookingResult,
 } from "@caro/shared";
@@ -13,59 +15,48 @@ import { PushToggle } from "./PushToggle";
 interface Props {
   result: BookingResult;
   clientName: string;
-  // Ofrecer los avisos push (a una clienta; Caro los activa desde el inicio).
-  offerPush: boolean;
 }
 
-// Cita confirmada, con el botón para avisarle a Caro por WhatsApp con el mensaje ya escrito.
-export function BookingConfirmation({ result, clientName, offerPush }: Props) {
+// Cita confirmada: llega el colibrí, y se le puede avisar a Caro por WhatsApp con el mensaje ya
+// escrito.
+export function BookingConfirmation({ result, clientName }: Props) {
   const { appointment, caroWhatsapp } = result;
   const message = bookingMessage({ name: clientName, ...appointment });
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col pb-6 text-center">
+      <div className="silk silk-band h-130" aria-hidden="true" />
       <Celebration />
-      <h2 className="text-center text-2xl">¡Listo! Tu cita quedó confirmada.</h2>
-      <dl className="flex flex-col gap-2 rounded-xl border border-line p-4">
-        <div>
-          <dt className="text-sm text-muted">Día y hora</dt>
-          <dd className="font-medium">{formatWhen(appointment.date, appointment.time)}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted">Servicios</dt>
-          <dd className="font-medium">{appointment.services.join(", ")}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted">Duración y total</dt>
-          <dd className="font-medium">
-            {formatDuration(appointment.durationMinutes)} · {formatPrice(appointment.totalPriceCop)}
-          </dd>
-        </div>
-      </dl>
-      {caroWhatsapp && (
-        <a
-          href={whatsappLink(caroWhatsapp, message)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex h-12 items-center justify-center rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary"
-        >
-          Avisar a Caro por WhatsApp
+      <h1 className="text-5xl">Nos vemos pronto</h1>
+      <p className="mt-2.5 text-muted">Tu cita quedó confirmada.</p>
+      <div className="my-7 border-y border-edge py-5">
+        <p className="font-display text-3xl leading-tight font-medium lining-nums first-letter:uppercase">
+          {formatDay(appointment.date)}
+        </p>
+        <p className="mt-1.5 text-lg">{formatTime(appointment.time)}</p>
+        <p className="mt-2 text-balance text-muted">
+          {joinNames(appointment.services)}
+          <br />
+          {formatDuration(appointment.durationMinutes)}, {formatPrice(appointment.totalPriceCop)}
+        </p>
+      </div>
+      <div className="flex flex-col gap-2.5">
+        {caroWhatsapp && (
+          <a
+            href={whatsappLink(caroWhatsapp, message)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn shine"
+          >
+            Avisarle a Caro por WhatsApp
+          </a>
+        )}
+        <AddToCalendar appointment={appointment} />
+        <PushToggle audience="client" offer />
+        <a href="/mis-citas" className="btn-text self-center">
+          Ver mis citas
         </a>
-      )}
-      <AddToCalendar appointment={appointment} />
-      {offerPush && <PushToggle audience="client" offer />}
-      <a
-        href="/mis-citas"
-        className="flex h-12 items-center justify-center rounded-xl border border-line px-6 text-base font-medium text-ink"
-      >
-        Ver mis citas
-      </a>
-      <a
-        href="/"
-        className="flex min-h-11 items-center justify-center text-sm text-muted underline"
-      >
-        Volver al inicio
-      </a>
+      </div>
     </section>
   );
 }

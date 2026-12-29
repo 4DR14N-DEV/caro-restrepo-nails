@@ -4,28 +4,28 @@ import { askCaro, caroWhatsappNumber } from "../lib/contact";
 
 // Borrador pendiente de revisión por Caro.
 // Canal para que las clientas ejerzan sus derechos: el WhatsApp de Caro.
-const updatedAt = "28 de diciembre de 2026";
+const updatedAt = "29 de diciembre de 2026";
 ---
 
 <BaseLayout
   title="Política de tratamiento de datos · Caro Restrepo Nails"
   description="Cómo Caro Restrepo Nails trata tus datos personales (Ley 1581 de 2012)."
 >
-  <main class="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10 leading-relaxed">
-    <h1 class="text-3xl">Política de tratamiento de datos personales</h1>
+  <main class="mx-auto flex max-w-2xl flex-col gap-6 px-5 pt-5 pb-10 leading-relaxed">
+    <h1 class="text-[2.75rem] text-balance">Política de tratamiento de datos personales</h1>
     <p class="text-sm text-muted">Última actualización: {updatedAt}</p>
 
     <section class="flex flex-col gap-2">
-      <h2 class="text-2xl">Quién es responsable de tus datos</h2>
+      <h2 class="mt-3 text-3xl">Quién es responsable de tus datos</h2>
       <p>
         Caro Restrepo Nails es responsable del tratamiento de tus datos personales, de acuerdo con la
         Ley 1581 de 2012 y el Decreto 1377 de 2013. Contacto: WhatsApp{" "}
-        <a href={askCaro("Hola Caro, te escribo por mis datos personales.")} class="font-medium underline">{caroWhatsappNumber}</a>.
+        <a href={askCaro("Hola Caro, te escribo por mis datos personales.")} class="underline underline-offset-3">{caroWhatsappNumber}</a>.
       </p>
     </section>
 
     <section class="flex flex-col gap-2">
-      <h2 class="text-2xl">Qué datos recogemos</h2>
+      <h2 class="mt-3 text-3xl">Qué datos recogemos</h2>
       <p>
         Solo tu nombre, tu número de celular y las citas que reservas. Tu contraseña se guarda cifrada:
         nadie puede leerla, ni siquiera Caro.
@@ -33,12 +33,12 @@ const updatedAt = "28 de diciembre de 2026";
       <p>
         Si activas los avisos, guardamos también la dirección que tu navegador crea para recibirlos
         en ese dispositivo. Los avisos pasan por el servicio de tu navegador (Google, Apple, Mozilla
-        o Microsoft), cifrados. Puedes desactivarlos cuando quieras en "Mis citas".
+        o Microsoft), cifrados. Puedes desactivarlos cuando quieras en "Mi cuenta".
       </p>
     </section>
 
     <section class="flex flex-col gap-2">
-      <h2 class="text-2xl">Para qué los usamos</h2>
+      <h2 class="mt-3 text-3xl">Para qué los usamos</h2>
       <ul class="list-disc pl-5">
         <li>Crear tu cuenta y permitirte ingresar.</li>
         <li>Agendar, cambiar y cancelar tus citas.</li>
@@ -49,7 +49,7 @@ const updatedAt = "28 de diciembre de 2026";
     </section>
 
     <section class="flex flex-col gap-2">
-      <h2 class="text-2xl">Tus derechos</h2>
+      <h2 class="mt-3 text-3xl">Tus derechos</h2>
       <p>Como titular de los datos puedes:</p>
       <ul class="list-disc pl-5">
         <li>Conocer, actualizar y corregir tus datos.</li>
@@ -59,23 +59,23 @@ const updatedAt = "28 de diciembre de 2026";
         <li>Presentar quejas ante la Superintendencia de Industria y Comercio.</li>
       </ul>
       <p>
-        Puedes borrar tu cuenta cuando quieras, desde "Mis citas". Al hacerlo, eliminamos tu nombre
+        Puedes borrar tu cuenta cuando quieras, desde "Mi cuenta". Al hacerlo, eliminamos tu nombre
         y tu celular, cancelamos tus citas próximas y conservamos solo el registro anónimo de las
         citas pasadas.
       </p>
     </section>
 
     <section class="flex flex-col gap-2">
-      <h2 class="text-2xl">Cómo ejercer tus derechos</h2>
+      <h2 class="mt-3 text-3xl">Cómo ejercer tus derechos</h2>
       <p>
         Escríbenos por WhatsApp al{" "}
-        <a href={askCaro("Hola Caro, te escribo por mis datos personales.")} class="font-medium underline">{caroWhatsappNumber}</a>. Respondemos consultas en máximo 10 días hábiles y reclamos en máximo 15
+        <a href={askCaro("Hola Caro, te escribo por mis datos personales.")} class="underline underline-offset-3">{caroWhatsappNumber}</a>. Respondemos consultas en máximo 10 días hábiles y reclamos en máximo 15
         días hábiles, como indica la ley.
       </p>
     </section>
 
     <section class="flex flex-col gap-2">
-      <h2 class="text-2xl">Vigencia</h2>
+      <h2 class="mt-3 text-3xl">Vigencia</h2>
       <p>
         Esta política rige desde su publicación. Guardamos tus datos mientras tengas una cuenta activa.
         Si la cambiamos, te lo avisaremos en este sitio.

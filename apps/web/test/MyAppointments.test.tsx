@@ -3,7 +3,6 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MyAppointments } from "../src/components/MyAppointments";
-import { browserPush } from "../src/lib/push";
 
 const ana = { id: "u1", name: "Ana María", phone: "+573001234567", role: "client" };
 const base = {
@@ -74,6 +73,9 @@ const signedIn = (appointments: unknown = list) => ({
   "GET /api/appointments": () => json(200, appointments),
 });
 
+// La tarjeta de la próxima cita.
+const card = () => screen.findByRole("region", { name: "Próxima cita" });
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -92,69 +94,63 @@ describe("MyAppointments", () => {
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/ingreso?next=%2Fmis-citas"));
   });
 
-  it("muestra las próximas y el historial con día, servicios, duración, total y estado", async () => {
+  it("muestra la próxima en grande, con cuánto falta, cuándo es, servicios, duración y total", async () => {
+    vi.useFakeTimers({ now: new Date("2026-11-20T12:00:00-05:00"), toFake: ["Date"] });
     mockApi(signedIn());
     render(<MyAppointments />);
 
-    const upcoming = await screen.findByRole("region", { name: "Próximas" });
-    const [next] = within(upcoming).getAllByRole("listitem");
-    expect(next?.textContent).toContain("lunes 23 de noviembre a las 9:00 a. m.");
-    expect(next?.textContent).toContain("Retiro, Semipermanente manos");
-    expect(next?.textContent).toContain("1 h 30 min · $55.000");
-    expect(next?.textContent).toContain("Confirmada");
+    const next = await card();
+    expect(next.textContent).toContain("Tu próxima cita es en3 días");
+    expect(next.textContent).toContain("lunes 23 de noviembre");
+    expect(next.textContent).toContain("9:00 a. m.");
+    expect(next.textContent).toContain("Retiro y Semipermanente manos");
+    expect(next.textContent).toContain("1 h 30 min, $55.000");
+    vi.useRealTimers();
+  });
 
-    const history = screen.getByRole("region", { name: "Historial" });
-    expect(
-      within(history)
-        .getAllByRole("listitem")
-        .map((item) => item.textContent),
-    ).toEqual([
-      expect.stringContaining("jueves 19 de noviembre a la 1:00 p. m."),
+  it("las citas anteriores van plegadas, cada una con su estado", async () => {
+    mockApi(signedIn());
+    render(<MyAppointments />);
+
+    const summary = await screen.findByText("Ver citas anteriores");
+    const history = summary.closest("details");
+    expect(history?.open).toBe(false);
+    const items = [...(history?.querySelectorAll("li") ?? [])].map((item) => item.textContent);
+    expect(items).toEqual([
+      expect.stringMatching(/19.*noviembre.*jueves.*1:00 p\. m\..*Pasada/),
       expect.stringContaining("No asistió"),
       expect.stringContaining("Cancelada"),
       expect.stringContaining("Completada"),
     ]);
-    expect(within(history).getAllByRole("listitem")[0]?.textContent).toContain("Pasada");
     // El historial nunca ofrece cambios.
-    expect(within(history).queryByRole("button")).toBeNull();
+    expect(history?.querySelector("button, a")).toBeNull();
   });
 
-  it("las próximas se pueden agregar al calendario; las del historial no", async () => {
+  it("la próxima se puede agregar al calendario", async () => {
     mockApi(signedIn());
     render(<MyAppointments />);
 
-    const next = within(await screen.findByRole("region", { name: "Próximas" }));
+    const next = within(await card());
     expect(next.getByRole("link", { name: "Agregar a Google Calendar" }).getAttribute("href")).toBe(
       monday.googleCalendarUrl,
     );
     expect(next.getByRole("link", { name: "Otro calendario" }).getAttribute("href")).toBe(
       "/api/appointments/a1/calendar.ics",
     );
-    const history = within(screen.getByRole("region", { name: "Historial" }));
-    expect(history.queryByRole("link")).toBeNull();
   });
 
   it("sin citas lo dice e invita a reservar", async () => {
     mockApi(signedIn({ upcoming: [], history: [] }));
     render(<MyAppointments />);
 
-    expect(await screen.findByText("No tienes citas próximas.")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Todavía no tienes citas" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Reservar cita" }).getAttribute("href")).toBe(
       "/reservar",
     );
-    expect(screen.getByText("Todavía no tienes citas pasadas.")).toBeTruthy();
+    expect(screen.queryByText("Ver citas anteriores")).toBeNull();
   });
 
-  it("al final está Mi cuenta, con Cambiar contraseña y Borrar mi cuenta", async () => {
-    mockApi(signedIn({ upcoming: [], history: [] }));
-    render(<MyAppointments />);
-
-    const account = await screen.findByRole("region", { name: "Mi cuenta" });
-    expect(within(account).getByRole("button", { name: "Cambiar contraseña" })).toBeTruthy();
-    expect(within(account).getByRole("button", { name: "Borrar mi cuenta" })).toBeTruthy();
-  });
-
-  it("si falla la carga, avisa y permite reintentar", async () => {
+  it("si falla la carga, avisa, tranquiliza y permite reintentar", async () => {
     mockApi({
       "GET /api/auth/me": () => json(200, { user: ana }),
       "GET /api/appointments": [
@@ -164,61 +160,79 @@ describe("MyAppointments", () => {
     });
     render(<MyAppointments />);
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "No pudimos cargar tus citas. Inténtalo de nuevo en un momento.",
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Reintentar" }));
-    expect(await screen.findByRole("region", { name: "Próximas" })).toBeTruthy();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("No pudimos cargar tus citas");
+    expect(alert.textContent).toContain("Siguen guardadas.");
+    await userEvent.click(screen.getByRole("button", { name: "Intentar de nuevo" }));
+    expect(await card()).toBeTruthy();
+  });
+
+  it("sin internet lo dice con esas palabras", async () => {
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")));
+    render(<MyAppointments />);
+    expect((await screen.findByRole("alert")).textContent).toContain("No hay internet");
   });
 });
 
 describe("MyAppointments: qué se puede cambiar", () => {
-  const card = async () => {
-    const [first] = within(await screen.findByRole("region", { name: "Próximas" })).getAllByRole(
-      "listitem",
-    );
-    if (!first) throw new Error("No hay citas próximas.");
-    return first;
-  };
-
   it("muestra Reprogramar y Cancelar solo cuando se permiten", async () => {
-    mockApi(
-      signedIn({
-        upcoming: [
-          monday,
-          { ...monday, id: "a6", date: "2026-11-21", canReschedule: false },
-          { ...monday, id: "a7", date: "2026-11-20", canCancel: false, canReschedule: false },
-        ],
-        history: [],
-      }),
+    const show = async (over: object) => {
+      cleanup();
+      mockApi(signedIn({ upcoming: [{ ...monday, ...over }], history: [] }));
+      render(<MyAppointments />);
+      return within(await card());
+    };
+
+    const both = await show({});
+    expect(both.getByRole("button", { name: "Reprogramar" })).toBeTruthy();
+    expect(both.getByRole("button", { name: "Cancelar" })).toBeTruthy();
+    expect(both.queryByText(/Para cambios/)).toBeNull();
+
+    const cancelOnly = await show({ canReschedule: false });
+    expect(cancelOnly.queryByRole("button", { name: "Reprogramar" })).toBeNull();
+    expect(cancelOnly.getByRole("button", { name: "Cancelar" })).toBeTruthy();
+    expect(cancelOnly.getByText(/Para cambios/)).toBeTruthy();
+
+    const none = await show({ canReschedule: false, canCancel: false });
+    expect(none.queryByRole("button")).toBeNull();
+    expect(none.getByRole("link", { name: "escríbele a Caro" }).getAttribute("href")).toMatch(
+      /^https:\/\/wa\.me\//,
     );
-    render(<MyAppointments />);
-
-    const upcoming = await screen.findByRole("region", { name: "Próximas" });
-    const [both, cancelOnly, none] = within(upcoming).getAllByRole("listitem");
-    if (!both || !cancelOnly || !none) throw new Error("Faltan citas en la lista.");
-
-    expect(within(both).getByRole("button", { name: "Reprogramar" })).toBeTruthy();
-    expect(within(both).getByRole("button", { name: "Cancelar" })).toBeTruthy();
-    expect(within(both).queryByText("Para cambios, escríbele a Caro.")).toBeNull();
-
-    expect(within(cancelOnly).queryByRole("button", { name: "Reprogramar" })).toBeNull();
-    expect(within(cancelOnly).getByRole("button", { name: "Cancelar" })).toBeTruthy();
-    expect(within(cancelOnly).getByText("Para cambios, escríbele a Caro.")).toBeTruthy();
-
-    expect(within(none).queryByRole("button")).toBeNull();
-    expect(within(none).getByText("Para cambios, escríbele a Caro.")).toBeTruthy();
   });
 
-  it("cancelar pide confirmación dentro de la página; «No» vuelve sin cancelar", async () => {
+  it("las que siguen también se cambian, desde su propia hoja", async () => {
+    const later = { ...monday, id: "a6", date: "2026-11-30", canReschedule: false };
+    const fetchMock = mockApi({
+      ...signedIn({ upcoming: [monday, later], history: [] }),
+      "POST /api/appointments/a6/cancel": () =>
+        json(200, { appointment: { ...later, state: "cancelled" }, caroWhatsapp: null }),
+    });
+    render(<MyAppointments />);
+
+    const after = within(await screen.findByRole("region", { name: "Después" }));
+    expect(after.getAllByRole("listitem")).toHaveLength(1);
+    await userEvent.click(after.getByRole("button", { name: "Cambiar" }));
+    const sheet = within(screen.getByRole("dialog", { name: "Tu cita" }));
+    expect(sheet.queryByRole("button", { name: "Reprogramar" })).toBeNull();
+    await userEvent.click(sheet.getByRole("button", { name: "Cancelar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sí, cancelar" }));
+
+    await vi.waitFor(() =>
+      expect(calls(fetchMock, "POST", "/api/appointments/a6/cancel")).toHaveLength(1),
+    );
+    expect((await screen.findByRole("status")).textContent).toContain("Tu cita quedó cancelada.");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("cancelar pide confirmación en una hoja; «No» vuelve sin cancelar", async () => {
     const fetchMock = mockApi(signedIn());
     render(<MyAppointments />);
 
     await userEvent.click(within(await card()).getByRole("button", { name: "Cancelar" }));
-    expect(screen.getByText("¿Seguro que quieres cancelar esta cita?")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "No" }));
+    expect(screen.getByRole("dialog", { name: "¿Cancelar tu cita?" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "No, la conservo" }));
 
-    expect(screen.queryByText("¿Seguro que quieres cancelar esta cita?")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls(fetchMock, "POST", "/api/appointments/a1/cancel")).toHaveLength(0);
   });
 
@@ -252,7 +266,7 @@ describe("MyAppointments: qué se puede cambiar", () => {
     expect(done.textContent).toContain("Si la agregaste a tu calendario, bórrala de ahí.");
     expect(within(done).queryByRole("link", { name: "Agregar a Google Calendar" })).toBeNull();
     expect(
-      within(done).getByRole("link", { name: "Avisar a Caro por WhatsApp" }).getAttribute("href"),
+      within(done).getByRole("link", { name: "Avisarle a Caro por WhatsApp" }).getAttribute("href"),
     ).toBe(
       "https://wa.me/573007445676?text=" +
         encodeURIComponent(
@@ -260,7 +274,7 @@ describe("MyAppointments: qué se puede cambiar", () => {
         ),
     );
     await vi.waitFor(() => expect(calls(fetchMock, "GET", "/api/appointments")).toHaveLength(2));
-    expect(await screen.findByText("No tienes citas próximas.")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "No tienes citas próximas" })).toBeTruthy();
   });
 
   it("si ya no se puede cancelar, lo avisa y recarga la lista", async () => {
@@ -318,7 +332,7 @@ describe("MyAppointments: qué se puede cambiar", () => {
       within(done).getByRole("link", { name: "Agregar a Google Calendar" }).getAttribute("href"),
     ).toBe(moved.googleCalendarUrl);
     expect(
-      within(done).getByRole("link", { name: "Avisar a Caro por WhatsApp" }).getAttribute("href"),
+      within(done).getByRole("link", { name: "Avisarle a Caro por WhatsApp" }).getAttribute("href"),
     ).toBe(
       "https://wa.me/573007445676?text=" +
         encodeURIComponent(
@@ -349,7 +363,7 @@ describe("MyAppointments: qué se puede cambiar", () => {
     const done = await screen.findByRole("status");
     expect(done.textContent).not.toContain("..");
     expect(within(await card()).getByRole("button", { name: "Reprogramar" })).toBeTruthy();
-    expect(screen.queryByText("Elige el día nuevo")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("si ya no se puede reprogramar, lo avisa y cierra el formulario", async () => {
@@ -366,7 +380,7 @@ describe("MyAppointments: qué se puede cambiar", () => {
     await userEvent.click(await screen.findByRole("button", { name: "martes 24 de noviembre" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(message);
-    expect(screen.queryByText("Elige el día nuevo")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("si la hora nueva ya no está, lo avisa y recarga las horas", async () => {
@@ -413,7 +427,7 @@ describe("MyAppointments: novedades", () => {
     notice("n1", "Caro te agendó una cita", false),
   ];
 
-  it("las nuevas van arriba y quedan como vistas; las anteriores, plegadas", async () => {
+  it("las nuevas se ven y quedan como vistas; las anteriores, plegadas", async () => {
     const fetchMock = mockApi({
       ...signedIn(),
       "GET /api/notices": () => json(200, { notices: news }),
@@ -424,8 +438,9 @@ describe("MyAppointments: novedades", () => {
     const region = await screen.findByRole("region", { name: "Novedades" });
     expect(within(region).getAllByRole("listitem")).toHaveLength(1);
     expect(region.textContent).toContain("Caro movió tu cita");
-    expect(region.textContent).toContain("Es el martes 24 de noviembre a las 10:00 a. m.");
+    expect(region.textContent).toMatch(/Es el martes 24 de noviembre a las 10:00\sa\.\sm\./);
     expect(region.textContent).toContain("vie 20 nov");
+    await vi.waitFor(() => expect(calls(fetchMock, "POST", "/api/notices/read")).toHaveLength(1));
     const [read] = calls(fetchMock, "POST", "/api/notices/read");
     expect(JSON.parse(String(read?.[1]?.body))).toEqual({ upTo: "n2" });
 
@@ -447,7 +462,7 @@ describe("MyAppointments: novedades", () => {
     cleanup();
     mockApi(signedIn());
     render(<MyAppointments />);
-    await screen.findByRole("region", { name: "Próximas" });
+    await screen.findByRole("region", { name: "Próxima cita" });
     expect(screen.queryByText("Novedades anteriores")).toBeNull();
   });
 
@@ -457,7 +472,7 @@ describe("MyAppointments: novedades", () => {
       "GET /api/notices": () => json(500, { error: "internal_error" }),
     });
     render(<MyAppointments />);
-    expect(await screen.findByRole("region", { name: "Próximas" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Próxima cita" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -473,20 +488,13 @@ describe("MyAppointments: novedades", () => {
       "POST /api/notices/read": () => json(200, null),
     });
     render(<MyAppointments />);
-    await screen.findByRole("region", { name: "Próximas" });
+    await screen.findByRole("region", { name: "Próxima cita" });
 
     serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "notice-opened" } }));
 
     expect(await screen.findByRole("region", { name: "Novedades" })).toBeTruthy();
     expect(calls(fetchMock, "GET", "/api/appointments")).toHaveLength(2);
     Reflect.deleteProperty(navigator, "serviceWorker");
-  });
-
-  it("ofrece activar los avisos", async () => {
-    vi.spyOn(browserPush, "support").mockReturnValue("ios-install");
-    mockApi(signedIn());
-    render(<MyAppointments />);
-    expect(await screen.findByRole("heading", { name: "Avisos de tus citas" })).toBeTruthy();
   });
 
   it("a Caro la lleva a su cuenta: ella no tiene citas propias", async () => {
@@ -497,6 +505,6 @@ describe("MyAppointments: novedades", () => {
     const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
     render(<MyAppointments />);
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/mi-cuenta"));
-    expect(screen.queryByRole("region", { name: "Próximas" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Próxima cita" })).toBeNull();
   });
 });

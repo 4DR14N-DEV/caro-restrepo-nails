@@ -2,10 +2,12 @@ import { changePasswordSchema, deleteAccountSchema } from "@caro/shared";
 import { useState, type SubmitEvent } from "react";
 import { api, formErrorMessage } from "../lib/api";
 import { browserPush, keepSubscribed } from "../lib/push";
+import { rememberSession } from "../lib/session";
+import { Icon } from "./Icon";
 import { TextField } from "./TextField";
 
-// Sin sesión se ingresa primero y después se vuelve a Mis citas.
-const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/mis-citas")}`;
+// Sin sesión se ingresa primero y después se vuelve aquí.
+const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/mi-cuenta")}`;
 
 const mismatchMessage = "Las contraseñas no coinciden.";
 
@@ -50,7 +52,11 @@ function ChangePasswordForm({ onDone, onCancel }: { onDone: () => void; onCancel
   }
 
   return (
-    <form onSubmit={(event) => void save(event)} noValidate className="flex flex-col gap-4">
+    <form
+      onSubmit={(event) => void save(event)}
+      noValidate
+      className="flex flex-col gap-5 border-t border-line py-6"
+    >
       <TextField
         label="Contraseña actual"
         type="password"
@@ -77,24 +83,15 @@ function ChangePasswordForm({ onDone, onCancel }: { onDone: () => void; onCancel
         error={errors.repeat}
       />
       {problem && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-danger">
           {problem}
         </p>
       )}
       <div className="flex gap-3">
-        <button
-          type="submit"
-          disabled={busy}
-          className="h-12 flex-1 rounded-xl bg-primary hover:bg-primary-hover px-4 text-base font-medium text-on-primary disabled:opacity-60"
-        >
+        <button type="submit" disabled={busy} className="btn min-h-12.5 flex-1 px-4 text-base">
           {busy ? "Guardando…" : "Guardar contraseña"}
         </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={busy}
-          className="h-12 rounded-xl border border-line px-4 text-base font-medium text-ink"
-        >
+        <button type="button" onClick={onCancel} disabled={busy} className="btn-line">
           Cancelar
         </button>
       </div>
@@ -120,7 +117,10 @@ function DeleteAccountForm({ onCancel }: { onCancel: () => void }) {
     const result = await api.deleteAccount(parsed.data);
     setBusy(false);
     // Ya no hay sesión: al inicio, con el aviso.
-    if (result.ok) return window.location.replace("/?cuenta=borrada");
+    if (result.ok) {
+      rememberSession(false);
+      return window.location.replace("/?cuenta=borrada");
+    }
     if (result.status === 401) return window.location.replace(LOGIN_URL);
     if (result.fields?.currentPassword) return setError(result.fields.currentPassword);
     setProblem(formErrorMessage(result));
@@ -130,9 +130,9 @@ function DeleteAccountForm({ onCancel }: { onCancel: () => void }) {
     <form
       onSubmit={(event) => void remove(event)}
       noValidate
-      className="flex flex-col gap-4 rounded-xl border border-danger/30 bg-danger-soft p-4"
+      className="mt-6 flex flex-col gap-4 rounded-lg bg-danger-soft p-5"
     >
-      <p className="text-sm text-danger">
+      <p className="text-danger">
         Se borran tu nombre y tu celular, y se cancelan tus citas próximas. Tus citas pasadas quedan
         sin tus datos. Esto no se puede deshacer.
       </p>
@@ -145,7 +145,7 @@ function DeleteAccountForm({ onCancel }: { onCancel: () => void }) {
         error={error}
       />
       {problem && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-danger">
           {problem}
         </p>
       )}
@@ -153,16 +153,11 @@ function DeleteAccountForm({ onCancel }: { onCancel: () => void }) {
         <button
           type="submit"
           disabled={busy}
-          className="h-12 rounded-xl bg-danger px-4 text-base font-medium text-on-danger disabled:opacity-60"
+          className="btn bg-danger text-base text-on-danger hover:bg-danger hover:opacity-90"
         >
           {busy ? "Borrando…" : "Borrar mi cuenta definitivamente"}
         </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={busy}
-          className="h-12 rounded-xl border border-line bg-surface px-4 text-base font-medium text-ink"
-        >
+        <button type="button" onClick={onCancel} disabled={busy} className="btn-line">
           Cancelar
         </button>
       </div>
@@ -170,22 +165,17 @@ function DeleteAccountForm({ onCancel }: { onCancel: () => void }) {
   );
 }
 
-// Mi cuenta, al final de Mis citas: cambiar la contraseña y, para las clientas, borrar la
-// cuenta (la de Caro no se borra).
-// `titled`: con su título, dentro de otra página.
-export function MyAccount({ canDelete, titled = true }: { canDelete: boolean; titled?: boolean }) {
+const row = "list-row min-h-18 text-lg";
+
+// Lo que se puede hacer con la cuenta: cambiar la contraseña, leer la política, salir y, las
+// clientas, borrarla (la de Caro no se borra).
+export function MyAccount({ canDelete, onLogout }: { canDelete: boolean; onLogout: () => void }) {
   const [changing, setChanging] = useState(false);
   const [changed, setChanged] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   return (
-    <section aria-label="Mi cuenta" className="flex flex-col gap-3">
-      {titled && <h2 className="text-2xl">Mi cuenta</h2>}
-      {changed && (
-        <p role="status" className="rounded-xl bg-success-soft px-4 py-3 text-sm text-success">
-          Tu contraseña cambió. Cerramos tus otras sesiones abiertas.
-        </p>
-      )}
+    <section aria-label="Tu cuenta">
       {changing ? (
         <ChangePasswordForm
           onDone={() => {
@@ -203,11 +193,24 @@ export function MyAccount({ canDelete, titled = true }: { canDelete: boolean; ti
             setChanging(true);
             setChanged(false);
           }}
-          className="h-12 rounded-xl border border-line px-6 text-base font-medium text-ink"
+          className={row}
         >
-          Cambiar contraseña
+          <span className="flex-1">Cambiar contraseña</span>
+          <Icon name="next" />
         </button>
       )}
+      {changed && (
+        <p role="status" className="mb-5 rounded-md bg-success-soft px-4 py-3 text-success">
+          Tu contraseña cambió. Cerramos tus otras sesiones abiertas.
+        </p>
+      )}
+      <a href="/politica-de-datos" className={row}>
+        <span className="flex-1">Política de datos</span>
+        <Icon name="next" />
+      </a>
+      <button type="button" onClick={onLogout} className={`${row} border-b border-line`}>
+        Salir
+      </button>
       {canDelete &&
         (deleting ? (
           <DeleteAccountForm onCancel={() => setDeleting(false)} />
@@ -215,7 +218,7 @@ export function MyAccount({ canDelete, titled = true }: { canDelete: boolean; ti
           <button
             type="button"
             onClick={() => setDeleting(true)}
-            className="h-12 rounded-xl border border-danger px-6 text-base font-medium text-danger"
+            className="btn-text mt-6 text-muted"
           >
             Borrar mi cuenta
           </button>

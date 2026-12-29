@@ -1,35 +1,37 @@
 import { formatDuration, formatPrice, type PublicService } from "@caro/shared";
+import { Nail } from "./Nail";
 
 interface Props {
-  services: PublicService[];
+  services: readonly PublicService[];
   selected: ReadonlySet<string>;
   onToggle: (id: string) => void;
 }
 
-// Lista de servicios para marcar uno o varios. Toda la fila es el área de toque.
+// Lista de servicios para marcar uno o varios: al elegir uno, su uña se pinta. Toda la fila es el
+// área de toque; la casilla sigue estando para el teclado y los lectores de pantalla.
 export function ServicePicker({ services, selected, onToggle }: Props) {
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="border-b border-line">
       {services.map((service) => {
         const checked = selected.has(service.id);
         return (
           <li key={service.id}>
-            <label
-              className={`flex min-h-16 cursor-pointer items-center gap-4 rounded-xl border px-4 py-3 ${
-                checked ? "border-accent bg-surface-alt" : "border-line"
-              }`}
-            >
+            <label className="list-row min-h-22 cursor-pointer gap-5 py-2.5 outline-accent has-focus-visible:outline-2">
               <input
                 type="checkbox"
                 checked={checked}
                 onChange={() => onToggle(service.id)}
-                className="size-6 shrink-0"
+                className="sr-only"
               />
-              <span className="flex flex-1 flex-col">
-                <span className="font-medium">{service.name}</span>
-                <span className="text-sm text-muted">
-                  {formatPrice(service.priceCop)} · {formatDuration(service.durationMinutes)}
+              <Nail service={service.name} painted={checked} />
+              <span className="flex-1 leading-snug">
+                <span className={`block text-lg ${checked ? "font-medium" : ""}`}>
+                  {service.name}
                 </span>
+                <span className="text-muted">{formatDuration(service.durationMinutes)}</span>
+              </span>
+              <span className={`text-lg tabular-nums ${checked ? "font-medium" : ""}`}>
+                {formatPrice(service.priceCop)}
               </span>
             </label>
           </li>

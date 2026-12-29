@@ -61,7 +61,7 @@ const calls = (fetchMock: ReturnType<typeof mockApi>, pathname: string) =>
 async function pickServicesAndDay() {
   await userEvent.click(await screen.findByRole("checkbox", { name: /Semipermanente manos/ }));
   await userEvent.click(screen.getByRole("checkbox", { name: /Retiro/ }));
-  await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
+  await userEvent.click(screen.getByRole("button", { name: "Elegir el día" }));
   await userEvent.click(screen.getByRole("button", { name: "lunes 23 de noviembre" }));
 }
 
@@ -69,6 +69,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  window.history.replaceState(null, "", "/");
 });
 
 describe("BookingFlow", () => {
@@ -78,6 +79,36 @@ describe("BookingFlow", () => {
     render(<BookingFlow />);
 
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/ingreso?next=%2Freservar"));
+  });
+
+  it("con servicios elegidos en el catálogo, arranca por el día; si hay que ingresar, no se pierden", async () => {
+    // El que ya no existe se ignora.
+    window.history.replaceState(null, "", "/reservar?servicios=s3,borrado");
+    mockApi(signedIn);
+    render(<BookingFlow />);
+    expect(await screen.findByRole("heading", { name: "¿Qué día vienes?" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("1 servicio, 30 min, $15.000");
+
+    cleanup();
+    mockApi({ "GET /api/auth/me": () => json(401, { error: "unauthorized" }) });
+    const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
+    render(<BookingFlow />);
+    await vi.waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(
+        `/ingreso?next=${encodeURIComponent("/reservar?servicios=s3,borrado")}`,
+      ),
+    );
+  });
+
+  it("a Caro la lleva a su agenda: ella no se agenda a sí misma", async () => {
+    mockApi({
+      ...signedIn,
+      "GET /api/auth/me": () => json(200, { user: { ...ana, role: "admin" } }),
+    });
+    const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
+    render(<BookingFlow />);
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/admin/agenda"));
+    expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
   it("servicios → día → hora → confirmar, y ofrece avisar a Caro por WhatsApp", async () => {
@@ -99,7 +130,7 @@ describe("BookingFlow", () => {
     expect(screen.getByRole("status").textContent).toContain(
       "lunes 23 de noviembre a las 10:00 a. m.",
     );
-    expect(screen.getByRole("status").textContent).toContain("2 servicios · 1 h 30 min · $55.000");
+    expect(screen.getByRole("status").textContent).toContain("2 servicios, 1 h 30 min, $55.000");
     await userEvent.click(screen.getByRole("button", { name: "Confirmar reserva" }));
 
     const [bookCall] = calls(fetchMock, "/api/appointments");
@@ -108,9 +139,7 @@ describe("BookingFlow", () => {
       date: "2026-11-23",
       time: "10:00",
     });
-    expect(
-      await screen.findByRole("heading", { name: "¡Listo! Tu cita quedó confirmada." }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Nos vemos pronto" })).toBeTruthy();
     await vi.waitFor(() => expect(document.querySelector(".celebration .bird-near")).toBeTruthy());
     expect(screen.getByRole("link", { name: "Ver mis citas" }).getAttribute("href")).toBe(
       "/mis-citas",
@@ -121,7 +150,7 @@ describe("BookingFlow", () => {
     expect(screen.getByRole("link", { name: "Otro calendario" }).getAttribute("href")).toBe(
       "/api/appointments/a1/calendar.ics",
     );
-    const whatsapp = screen.getByRole("link", { name: "Avisar a Caro por WhatsApp" });
+    const whatsapp = screen.getByRole("link", { name: "Avisarle a Caro por WhatsApp" });
     expect(whatsapp.getAttribute("href")).toBe(
       "https://wa.me/573007445676?text=" +
         encodeURIComponent(
@@ -155,28 +184,28 @@ describe("BookingFlow", () => {
   it("va de a un paso, y al volver no se pierde lo elegido", async () => {
     mockApi({ ...signedIn, "GET /api/booking/times": () => json(200, { times: ["10:00"] }) });
     render(<BookingFlow />);
-    const next = () => screen.getByRole<HTMLButtonElement>("button", { name: "Continuar" });
+    const next = () => screen.getByRole<HTMLButtonElement>("button", { name: "Elegir el día" });
     const title = (name: string) => screen.queryByRole("heading", { name });
 
-    await screen.findByRole("heading", { name: "Elige los servicios" });
+    await screen.findByRole("heading", { name: "¿Qué te quieres hacer?" });
     expect(screen.getByText("Paso 1 de 3")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Atrás" })).toBeNull();
     expect(next().disabled).toBe(true);
     await userEvent.click(screen.getByRole("checkbox", { name: /Retiro/ }));
     await userEvent.click(next());
 
-    expect(title("Elige los servicios")).toBeNull();
+    expect(title("¿Qué te quieres hacer?")).toBeNull();
     expect(screen.getByText("Paso 2 de 3")).toBeTruthy();
     // El foco va al título nuevo: quien usa lector de pantalla se entera del cambio.
-    expect(document.activeElement).toBe(title("Elige el día"));
+    expect(document.activeElement).toBe(title("¿Qué día vienes?"));
     // Elegir el día ya pasa a la hora.
     await userEvent.click(screen.getByRole("button", { name: "lunes 23 de noviembre" }));
-    expect(title("Elige la hora")).toBeTruthy();
+    expect(title("¿A qué hora?")).toBeTruthy();
     expect(screen.getByText("Paso 3 de 3")).toBeTruthy();
 
     // El botón de volver del celular hace lo mismo que «Atrás».
     window.dispatchEvent(new PopStateEvent("popstate", { state: { bookingStep: "day" } }));
-    await screen.findByRole("heading", { name: "Elige el día" });
+    await screen.findByRole("heading", { name: "¿Qué día vienes?" });
     expect(
       screen.getByRole("button", { name: "lunes 23 de noviembre" }).getAttribute("aria-pressed"),
     ).toBe("true");
@@ -190,15 +219,15 @@ describe("BookingFlow", () => {
     const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
     render(<BookingFlow />);
     await userEvent.click(await screen.findByRole("checkbox", { name: /Retiro/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Elegir el día" }));
     await userEvent.click(screen.getByRole("button", { name: "Atrás" }));
     expect(back).toHaveBeenCalledTimes(1);
 
     cleanup();
     render(<BookingFlow />);
-    await screen.findByRole("heading", { name: "Elige los servicios" });
+    await screen.findByRole("heading", { name: "¿Qué te quieres hacer?" });
     window.dispatchEvent(new PopStateEvent("popstate", { state: { bookingStep: "time" } }));
-    expect(await screen.findByRole("heading", { name: "Elige los servicios" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "¿Qué te quieres hacer?" })).toBeTruthy();
   });
 
   it("sin cuenta de Caro confirma igual, sin el botón de WhatsApp", async () => {
@@ -213,10 +242,8 @@ describe("BookingFlow", () => {
     await userEvent.click(await screen.findByRole("button", { name: "10:00 a. m." }));
     await userEvent.click(screen.getByRole("button", { name: "Confirmar reserva" }));
 
-    expect(
-      await screen.findByRole("heading", { name: "¡Listo! Tu cita quedó confirmada." }),
-    ).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Avisar a Caro por WhatsApp" })).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Nos vemos pronto" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Avisarle a Caro por WhatsApp" })).toBeNull();
   });
 
   it("si otra clienta ganó la hora, avisa y recarga las horas", async () => {
@@ -293,7 +320,7 @@ describe("BookingFlow", () => {
 
     expect((await screen.findByRole("alert")).textContent).toBe(message);
     await vi.waitFor(() => expect(screen.queryByRole("checkbox", { name: /Retiro/ })).toBeNull());
-    expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Intentar de nuevo" })).toBeNull();
   });
 
   it("si se corta internet al confirmar, pide revisar Mis citas antes de reintentar", async () => {

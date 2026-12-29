@@ -14,9 +14,11 @@ interface Props {
   // Consultas a la API que la página hace al cargar: el navegador las pide apenas llega el
   // HTML, mientras baja el JavaScript, y el componente encuentra la respuesta lista.
   preload?: string[];
+  // true: una franja de seda detrás del encabezado.
+  silk?: boolean;
   // false si la página trae su propio pie (la portada) o no lleva.
   footer?: boolean;
-  // true en el panel de Caro: el encabezado acompaña el ancho del panel en tablet.
+  // true si en el computador la página va a dos columnas: el encabezado acompaña su ancho.
   wide?: boolean;
   // true si la página tiene una barra fija abajo (el total en /servicios).
   bottomBar?: boolean;
@@ -26,6 +28,7 @@ const {
   title,
   description,
   brand = true,
+  silk = false,
   footer = true,
   preload = [],
   wide = false,
@@ -74,6 +77,7 @@ const {
     <slot name="head" />
   </head>
   <body class="min-h-dvh bg-canvas font-sans leading-normal text-ink antialiased">
+    {silk && <div class="silk silk-band" aria-hidden="true" />}
     <SiteHeader brand={brand} wide={wide} />
     <slot />
     {footer && <SiteFooter bottomBar={bottomBar} />}

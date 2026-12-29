@@ -2,9 +2,9 @@
    reposo del colibrí (bird.css). */
 .celebration {
   position: relative;
-  height: 8.5rem;
+  height: 10rem;
   /* Entra desde afuera de la pantalla, a todo el ancho. */
-  margin-inline: -1rem;
+  margin-inline: -1.25rem;
   overflow-x: clip;
 }
 
@@ -12,8 +12,8 @@
   /* Por delante de las uñas que caen. */
   position: relative;
   z-index: 1;
-  width: 8rem;
-  height: 8rem;
+  width: 9.25rem;
+  height: 9.25rem;
   margin-inline: auto;
 }
 

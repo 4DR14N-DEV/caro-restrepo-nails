@@ -17,7 +17,7 @@ export interface PasswordReset {
 
 // Mensaje de WhatsApp para pasarle la clave nueva a la clienta.
 export function newPasswordMessage({ name, password }: { name: string; password: string }): string {
-  return `Hola ${name}, soy Caro. Tu nueva contraseña es ${password}. Ingresa con tu celular y esta contraseña; puedes cambiarla en "Mis citas".`;
+  return `Hola ${name}, soy Caro. Tu nueva contraseña es ${password}. Ingresa con tu celular y esta contraseña; puedes cambiarla en "Mi cuenta".`;
 }
 
 // "+573001234567" → "300 123 4567", como se dicta en Colombia. Uno de otro país queda completo.

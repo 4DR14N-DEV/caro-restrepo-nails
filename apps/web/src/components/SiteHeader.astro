@@ -5,7 +5,7 @@ import { ThemeToggle } from "./ThemeToggle";
 interface Props {
   // En la portada el letrero grande ya está en la página: el encabezado solo trae el botón de tema.
   brand?: boolean;
-  // En el panel de Caro, desde tablet, el encabezado toma el mismo ancho que el panel.
+  // En las páginas que en el computador van a dos columnas, el encabezado toma su ancho.
   wide?: boolean;
 }
 
@@ -17,7 +17,7 @@ const { brand = true, wide = false } = Astro.props;
     "mx-auto flex w-full max-w-md items-center justify-between px-5 pt-3.5 pb-1.5",
     // En la portada va encima de la seda.
     !brand && "absolute inset-x-0 top-0 z-10 max-w-none py-2.5 lg:px-8 lg:pt-5",
-    wide && "md:max-w-5xl md:px-8",
+    wide && "lg:max-w-5xl lg:pt-6",
   ]}
 >
   {

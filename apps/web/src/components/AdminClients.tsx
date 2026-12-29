@@ -8,7 +8,6 @@ import {
 } from "@caro/shared";
 import { useCallback, useEffect, useState } from "react";
 import { api, formErrorMessage, type ApiResult } from "../lib/api";
-import { BirdNote } from "./BirdNote";
 
 type Load =
   | { state: "loading" }
@@ -126,7 +125,7 @@ export function AdminClients() {
   }
 
   if (load.clients.length === 0) {
-    return <BirdNote>Todavía no hay clientas registradas.</BirdNote>;
+    return <p className="text-muted">Todavía no hay clientas registradas.</p>;
   }
 
   const shown = load.clients.filter((client) => matches(client, query));

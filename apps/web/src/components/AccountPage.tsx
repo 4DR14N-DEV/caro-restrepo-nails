@@ -1,58 +1,59 @@
-import type { PublicUser } from "@caro/shared";
+import { formatPhone, type PublicUser } from "@caro/shared";
 import { useCallback, useEffect, useState } from "react";
-import { api } from "../lib/api";
+import { api, logoutErrorMessage } from "../lib/api";
+import { browserPush, type PushBrowser } from "../lib/push";
+import { signOut } from "../lib/session";
+import { LoadProblem } from "./LoadProblem";
+import { Loading } from "./Loading";
 import { MyAccount } from "./MyAccount";
 import { PushToggle } from "./PushToggle";
 
 const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/mi-cuenta")}`;
 
 type Load =
-  { state: "loading" } | { state: "error"; message: string } | { state: "ready"; user: PublicUser };
+  { state: "loading" } | { state: "error"; error: string } | { state: "ready"; user: PublicUser };
 
-// "Mi cuenta" en su propia página, para Caro. Las clientas la tienen al final de "Mis citas".
-export function AccountPage() {
+// "Mi cuenta", para las clientas y para Caro: los avisos de este dispositivo, la contraseña, la
+// política de datos y salir. Las clientas también pueden borrar su cuenta.
+export function AccountPage({ browser = browserPush }: { browser?: PushBrowser }) {
   const [load, setLoad] = useState<Load>({ state: "loading" });
+  const [logoutError, setLogoutError] = useState<string>();
 
   const fetchMe = useCallback(async () => {
     setLoad({ state: "loading" });
     const me = await api.me();
     if (me.ok) return setLoad({ state: "ready", user: me.data.user });
     if (me.status === 401) return window.location.replace(LOGIN_URL);
-    setLoad({
-      state: "error",
-      message:
-        me.error === "network"
-          ? "No pudimos cargar tu cuenta. Revisa tu internet e inténtalo de nuevo."
-          : "No pudimos cargar tu cuenta. Inténtalo de nuevo en un momento.",
-    });
+    setLoad({ state: "error", error: me.error });
   }, []);
 
   useEffect(() => {
     void fetchMe();
   }, [fetchMe]);
 
-  if (load.state === "loading") return <p className="text-muted">Cargando tu cuenta…</p>;
+  if (load.state === "loading") return <Loading label="Cargando tu cuenta" />;
   if (load.state === "error") {
-    return (
-      <div className="flex flex-col items-start gap-3">
-        <p role="alert" className="text-danger">
-          {load.message}
-        </p>
-        <button
-          type="button"
-          onClick={() => void fetchMe()}
-          className="h-12 rounded-xl border border-line px-6 text-base font-medium text-ink"
-        >
-          Reintentar
-        </button>
-      </div>
-    );
+    return <LoadProblem what="tu cuenta" error={load.error} onRetry={() => void fetchMe()} />;
   }
-  const admin = load.user.role === "admin";
+
+  const { name, phone, role } = load.user;
+  async function logout() {
+    if (await signOut(role, browser)) window.location.assign("/");
+    else setLogoutError(logoutErrorMessage);
+  }
+
   return (
     <>
-      {admin && <PushToggle />}
-      <MyAccount canDelete={!admin} titled={false} />
+      <p className="mt-2 mb-6.5 text-muted">
+        {name}, {formatPhone(phone)}
+      </p>
+      <PushToggle audience={role} browser={browser} />
+      <MyAccount canDelete={role === "client"} onLogout={() => void logout()} />
+      {logoutError && (
+        <p role="alert" className="mt-4 text-danger">
+          {logoutError}
+        </p>
+      )}
     </>
   );
 }

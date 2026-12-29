@@ -24,16 +24,18 @@ export function DayPicker({ days, selected, onSelect }: Props) {
   const open = new Set(days);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-7">
       {months.map((month) => {
         const ofMonth = days.filter((day) => day.startsWith(month));
         const title = formatMonth(ofMonth[0] ?? "");
         return (
           <div key={month} role="group" aria-label={title} className="flex flex-col gap-2">
-            <p className="font-display text-xl first-letter:uppercase">{title}</p>
+            <p className="font-display text-2xl leading-tight font-medium first-letter:uppercase lining-nums">
+              {title}
+            </p>
             <div className="grid grid-cols-7 gap-1 text-center">
               {WEEKDAY_INITIALS.map((initial, index) => (
-                <span key={index} aria-hidden="true" className="text-sm text-muted">
+                <span key={index} aria-hidden="true" className="pb-1 text-sm text-muted">
                   {initial}
                 </span>
               ))}
@@ -47,7 +49,7 @@ export function DayPicker({ days, selected, onSelect }: Props) {
                       <span
                         key={day}
                         aria-hidden="true"
-                        className="flex h-12 items-center justify-center text-sm text-muted"
+                        className="flex h-12 items-center justify-center text-[0.9375rem] text-muted"
                       >
                         {number}
                       </span>
@@ -61,10 +63,10 @@ export function DayPicker({ days, selected, onSelect }: Props) {
                       aria-label={formatDay(day)}
                       aria-pressed={active}
                       onClick={() => onSelect(day)}
-                      className={`h-12 rounded-xl border font-medium ${
+                      className={`mx-auto h-12 w-full max-w-12 rounded-full text-[1.0625rem] font-medium ${
                         active
-                          ? "border-primary bg-primary text-on-primary"
-                          : "border-line bg-surface hover:border-accent"
+                          ? "bg-primary text-on-primary"
+                          : "bg-soft hover:outline-2 hover:-outline-offset-2 hover:outline-accent"
                       }`}
                     >
                       {number}
@@ -75,6 +77,7 @@ export function DayPicker({ days, selected, onSelect }: Props) {
           </div>
         );
       })}
+      <p className="-mt-2 text-muted">Los días en círculo tienen horas libres.</p>
     </div>
   );
 }
