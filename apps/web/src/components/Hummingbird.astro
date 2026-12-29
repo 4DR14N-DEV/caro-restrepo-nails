@@ -64,7 +64,7 @@ const { class: className } = Astro.props;
     visibility: hidden;
   }
 
-  .app-opened :is(header, footer, main > :not(h1, astro-island), main > astro-island > *) {
+  .app-opened :is(header, footer, .home-silk, main > :not(.home-logo, astro-island), main > astro-island > *) {
     animation: app-appear 0.7s ease-out 0.6s backwards;
   }
 

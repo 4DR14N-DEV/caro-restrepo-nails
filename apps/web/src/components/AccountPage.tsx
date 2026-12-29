@@ -2,6 +2,7 @@ import type { PublicUser } from "@caro/shared";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { MyAccount } from "./MyAccount";
+import { PushToggle } from "./PushToggle";
 
 const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/mi-cuenta")}`;
 
@@ -47,5 +48,11 @@ export function AccountPage() {
       </div>
     );
   }
-  return <MyAccount canDelete={load.user.role === "client"} titled={false} />;
+  const admin = load.user.role === "admin";
+  return (
+    <>
+      {admin && <PushToggle />}
+      <MyAccount canDelete={!admin} titled={false} />
+    </>
+  );
 }

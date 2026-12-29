@@ -14,6 +14,8 @@ interface Props {
   // Consultas a la API que la página hace al cargar: el navegador las pide apenas llega el
   // HTML, mientras baja el JavaScript, y el componente encuentra la respuesta lista.
   preload?: string[];
+  // false si la página trae su propio pie (la portada) o no lleva.
+  footer?: boolean;
   // true en el panel de Caro: el encabezado acompaña el ancho del panel en tablet.
   wide?: boolean;
   // true si la página tiene una barra fija abajo (el total en /servicios).
@@ -24,6 +26,7 @@ const {
   title,
   description,
   brand = true,
+  footer = true,
   preload = [],
   wide = false,
   bottomBar = false,
@@ -70,10 +73,10 @@ const {
     }
     <slot name="head" />
   </head>
-  <body class="min-h-dvh bg-canvas font-sans text-ink antialiased">
+  <body class="min-h-dvh bg-canvas font-sans leading-normal text-ink antialiased">
     <SiteHeader brand={brand} wide={wide} />
     <slot />
-    <SiteFooter bottomBar={bottomBar} />
+    {footer && <SiteFooter bottomBar={bottomBar} />}
     <script>
       import { trackInstall } from "../lib/opening";
       import { currentTheme } from "../lib/theme";

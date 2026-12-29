@@ -7,20 +7,30 @@
 @import "@fontsource/cormorant-garamond/500.css";
 
 /* Colores por función, no por color: los componentes usan estos nombres y el tema oscuro
-   cambia solo los valores. Claro: "Nude editorial"; oscuro: "Noche de salón". */
+   cambia solo los valores. Los dos temas se espejan: claro con acento vino y uñas nude en la
+   tarjeta; oscuro con acento nude y uñas carmesí. `--canvas` está también en el manifest, los
+   íconos y la apertura de la app: no se cambia solo acá. */
 :root {
   color-scheme: light;
   --canvas: #faf6f3;
   --surface: #ffffff;
-  --surface-alt: #efe1d8;
-  --ink: #33262a;
+  --surface-alt: #f0e6e0;
+  --ink: #2e2024;
   --muted: #6b585d;
-  --line: #d9c4ba;
-  --line-soft: #ece0d8;
-  --primary: #f2ccd7;
-  --primary-hover: #ebb9c8;
-  --on-primary: #33262a;
-  --accent: #9a4a62;
+  /* `line` separa filas; `edge` es el borde de lo que se toca. */
+  --line: #e0d2ca;
+  --edge: #b9a39b;
+  --primary: #7a1830;
+  --primary-hover: #651126;
+  --on-primary: #ffffff;
+  --accent: #7a1830;
+  --soft: #f1dedd;
+  /* La tarjeta de la próxima cita: color lleno, con sus propias letras y bordes. */
+  --card: #5f1229;
+  --on-card: #fbefea;
+  --on-card-muted: #e6c6c8;
+  --card-line: #99566a;
+  --card-shadow: rgb(20 2 8 / 0.45);
   --champagne: #c9ae7e;
   --danger: #a8323e;
   --danger-soft: #fbe9ea;
@@ -34,6 +44,17 @@
   --logo-2: #de4f92;
   --logo-3: #f3afcb;
   --logo-glow: none;
+  --silk: url("/img/silk-light.webp");
+  --silk-wide: url("/img/silk-light-wide.webp");
+  --silk-light: rgb(255 255 255 / 0.75);
+  --shine: rgb(255 255 255 / 0.5);
+  --nail-large: url("/img/nail-large-light.webp");
+  --square-bare: url("/img/nail-square-light-bare.webp");
+  --square-painted: url("/img/nail-square-light-painted.webp");
+  --almond-bare: url("/img/nail-almond-light-bare.webp");
+  --almond-painted: url("/img/nail-almond-light-painted.webp");
+  --ballerina-bare: url("/img/nail-ballerina-light-bare.webp");
+  --ballerina-painted: url("/img/nail-ballerina-light-painted.webp");
 }
 
 /* Oscuro: el que elige el celular, salvo que la persona haya elegido "claro" en el sitio. */
@@ -41,16 +62,22 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --canvas: #1e1419;
-    --surface: #2b1f25;
+    --surface: #2a1d23;
     --surface-alt: #33252c;
     --ink: #f6ecef;
     --muted: #cdbbc2;
-    --line: #5a4450;
-    --line-soft: #3a2a31;
-    --primary: #f2c4d2;
-    --primary-hover: #f7d6e0;
-    --on-primary: #1e1419;
-    --accent: #f2c4d2;
+    --line: #46343c;
+    --edge: #7d646d;
+    --primary: #ecc9be;
+    --primary-hover: #f5ddd4;
+    --on-primary: #2a0f18;
+    --accent: #ecc9be;
+    --soft: #4a2b35;
+    --card: #ecc9be;
+    --on-card: #35121d;
+    --on-card-muted: #6e3a47;
+    --card-line: #b98d86;
+    --card-shadow: rgb(90 30 40 / 0.4);
     --champagne: #d9be8c;
     --danger: #ffb3b8;
     --danger-soft: #3a1c22;
@@ -63,22 +90,39 @@
     --logo-2: #ff86ba;
     --logo-3: #ffd0e3;
     --logo-glow: drop-shadow(0 0 10px rgb(255 79 154 / 0.4));
+    --silk: url("/img/silk-dark.webp");
+    --silk-wide: url("/img/silk-dark-wide.webp");
+    --silk-light: rgb(255 190 190 / 0.2);
+    --shine: rgb(255 255 255 / 0.75);
+    --nail-large: url("/img/nail-large-dark.webp");
+    --square-bare: url("/img/nail-square-dark-bare.webp");
+    --square-painted: url("/img/nail-square-dark-painted.webp");
+    --almond-bare: url("/img/nail-almond-dark-bare.webp");
+    --almond-painted: url("/img/nail-almond-dark-painted.webp");
+    --ballerina-bare: url("/img/nail-ballerina-dark-bare.webp");
+    --ballerina-painted: url("/img/nail-ballerina-dark-painted.webp");
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
   --canvas: #1e1419;
-  --surface: #2b1f25;
+  --surface: #2a1d23;
   --surface-alt: #33252c;
   --ink: #f6ecef;
   --muted: #cdbbc2;
-  --line: #5a4450;
-  --line-soft: #3a2a31;
-  --primary: #f2c4d2;
-  --primary-hover: #f7d6e0;
-  --on-primary: #1e1419;
-  --accent: #f2c4d2;
+  --line: #46343c;
+  --edge: #7d646d;
+  --primary: #ecc9be;
+  --primary-hover: #f5ddd4;
+  --on-primary: #2a0f18;
+  --accent: #ecc9be;
+  --soft: #4a2b35;
+  --card: #ecc9be;
+  --on-card: #35121d;
+  --on-card-muted: #6e3a47;
+  --card-line: #b98d86;
+  --card-shadow: rgb(90 30 40 / 0.4);
   --champagne: #d9be8c;
   --danger: #ffb3b8;
   --danger-soft: #3a1c22;
@@ -91,6 +135,17 @@
   --logo-2: #ff86ba;
   --logo-3: #ffd0e3;
   --logo-glow: drop-shadow(0 0 10px rgb(255 79 154 / 0.4));
+  --silk: url("/img/silk-dark.webp");
+  --silk-wide: url("/img/silk-dark-wide.webp");
+  --silk-light: rgb(255 190 190 / 0.2);
+  --shine: rgb(255 255 255 / 0.75);
+  --nail-large: url("/img/nail-large-dark.webp");
+  --square-bare: url("/img/nail-square-dark-bare.webp");
+  --square-painted: url("/img/nail-square-dark-painted.webp");
+  --almond-bare: url("/img/nail-almond-dark-bare.webp");
+  --almond-painted: url("/img/nail-almond-dark-painted.webp");
+  --ballerina-bare: url("/img/nail-ballerina-dark-bare.webp");
+  --ballerina-painted: url("/img/nail-ballerina-dark-painted.webp");
 }
 
 @theme inline {
@@ -100,11 +155,17 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --color-line-soft: var(--line-soft);
+  --color-line-soft: var(--line);
+  --color-edge: var(--edge);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
   --color-accent: var(--accent);
+  --color-soft: var(--soft);
+  --color-card: var(--card);
+  --color-on-card: var(--on-card);
+  --color-on-card-muted: var(--on-card-muted);
+  --color-card-line: var(--card-line);
   --color-champagne: var(--champagne);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
@@ -125,13 +186,13 @@
   }
 
   h1,
-  h2 {
+  h2,
+  h3 {
     font-family: var(--font-display);
     font-weight: 500;
-  }
-
-  a {
-    color: var(--accent);
+    font-variant-numeric: lining-nums;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
   }
 
   /* Foco visible solo con teclado, en el color de acento. */
@@ -147,8 +208,8 @@
       display: grid;
       place-content: center;
       appearance: none;
-      border: 1.5px solid var(--muted);
-      border-radius: 0.45rem;
+      border: 1.5px solid var(--edge);
+      border-radius: 0.25rem;
       background-color: var(--surface);
       cursor: pointer;
     }
@@ -202,6 +263,250 @@
         bird-note-appear 0.3s ease-out 0.25s backwards,
         bird-note 3.2s ease-in-out infinite;
     }
+  }
+}
+
+/* Piezas que se repiten en todas las páginas. Son utilidades de Tailwind: cada lugar puede ajustar
+   el tamaño con las clases de siempre. */
+
+/* La acción principal de la pantalla. */
+@utility btn {
+  position: relative;
+  display: flex;
+  min-height: 3.375rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  background-color: var(--primary);
+  padding-inline: 1.5rem;
+  color: var(--on-primary);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+
+  &:hover {
+    background-color: var(--primary-hover);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+/* Las demás acciones: solo el borde. */
+@utility btn-line {
+  display: flex;
+  min-height: 3.125rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.375rem;
+  padding-inline: 1.25rem;
+  color: var(--ink);
+  line-height: 1.25;
+  text-align: center;
+
+  &:hover {
+    background-color: var(--surface-alt);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+/* Acciones de menos peso: texto subrayado, con el área de toque de un botón. */
+@utility btn-text {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+/* Botones sobre la tarjeta de color lleno. */
+@utility on-card {
+  background-color: var(--on-card);
+  color: var(--card);
+
+  &:hover {
+    background-color: var(--on-card-muted);
+  }
+}
+
+@utility on-card-line {
+  border-color: var(--card-line);
+  color: var(--on-card);
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--on-card) 10%, transparent);
+  }
+}
+
+@utility field {
+  width: 100%;
+  min-height: 3.25rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.375rem;
+  background-color: var(--surface);
+  padding-inline: 1rem;
+  color: var(--ink);
+  font-size: 1rem;
+
+  &:focus {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+  }
+
+  &[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+}
+
+/* Una fila de una lista, separada de la anterior por una línea. */
+@utility list-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 1rem;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+/* Seda de fondo, con una luz que la recorre despacio. */
+@utility silk {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--silk) center / cover;
+  pointer-events: none;
+
+  &::after {
+    position: absolute;
+    inset: 8% 0 30% 10%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--silk-light), transparent);
+    mix-blend-mode: soft-light;
+    content: "";
+  }
+}
+
+/* En la portada la seda cubre la primera pantalla y se desvanece hacia abajo. */
+.home-silk {
+  height: 100dvh;
+  mask-image: linear-gradient(#000 78%, transparent);
+}
+
+@media (min-width: 64rem) {
+  .home-silk {
+    background-image: var(--silk-wide);
+  }
+}
+
+/* Una uña por servicio: sin pintar y, al elegirlo, se pinta desde la base. */
+.nail {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 31px;
+  height: 65px;
+  background: var(--bare) center / 100% 100% no-repeat;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    background: var(--painted) center / 100% 100% no-repeat;
+    clip-path: inset(100% 0 0 0);
+    content: "";
+  }
+
+  &[data-painted="true"]::after {
+    clip-path: inset(0);
+  }
+
+  &[data-shape="square"] {
+    --bare: var(--square-bare);
+    --painted: var(--square-painted);
+  }
+
+  &[data-shape="almond"] {
+    --bare: var(--almond-bare);
+    --painted: var(--almond-painted);
+  }
+
+  &[data-shape="ballerina"] {
+    --bare: var(--ballerina-bare);
+    --painted: var(--ballerina-painted);
+  }
+}
+
+/* La uña grande de la próxima cita, recostada en el borde de la tarjeta. */
+.nail-large {
+  position: absolute;
+  aspect-ratio: 460 / 980;
+  background: var(--nail-large) center / contain no-repeat;
+  filter: drop-shadow(-12px 16px 18px var(--card-shadow));
+  rotate: 20deg;
+  pointer-events: none;
+}
+
+/* Con una sesión en este dispositivo (lib/session.ts), lo de quien no tiene cuenta no llega a
+   verse. */
+html[data-session] .visitor-only {
+  display: none;
+}
+
+html[data-session] .session-unknown {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .silk::after {
+    animation: silk-light 15s ease-in-out infinite alternate;
+  }
+
+  .nail::after {
+    transition: clip-path 0.7s cubic-bezier(0.5, 0, 0.2, 1);
+  }
+
+  /* Un brillo que cada tanto recorre el botón principal, como una luz sobre el esmalte. */
+  .shine::after {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 26%;
+    background: linear-gradient(90deg, transparent, var(--shine), transparent);
+    transform: translateX(-130%) skewX(-18deg);
+    animation: shine 5.2s ease-in-out 1.4s infinite;
+    content: "";
+  }
+}
+
+@keyframes silk-light {
+  from {
+    transform: translate(-28%, -12%);
+  }
+
+  to {
+    transform: translate(34%, 16%);
+  }
+}
+
+@keyframes shine {
+  30%,
+  100% {
+    transform: translateX(420%) skewX(-18deg);
   }
 }
 

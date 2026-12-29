@@ -1,10 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { askCaro, caroWhatsappNumber } from "../lib/contact";
 
 // Borrador pendiente de revisión por Caro.
 // Canal para que las clientas ejerzan sus derechos: el WhatsApp de Caro.
-const whatsappNumber = "+57 300 744 5676";
-const whatsappUrl = "https://wa.me/573007445676";
 const updatedAt = "28 de diciembre de 2026";
 ---
 
@@ -21,7 +20,7 @@ const updatedAt = "28 de diciembre de 2026";
       <p>
         Caro Restrepo Nails es responsable del tratamiento de tus datos personales, de acuerdo con la
         Ley 1581 de 2012 y el Decreto 1377 de 2013. Contacto: WhatsApp{" "}
-        <a href={whatsappUrl} class="font-medium underline">{whatsappNumber}</a>.
+        <a href={askCaro("Hola Caro, te escribo por mis datos personales.")} class="font-medium underline">{caroWhatsappNumber}</a>.
       </p>
     </section>
 
@@ -70,7 +69,7 @@ const updatedAt = "28 de diciembre de 2026";
       <h2 class="text-2xl">Cómo ejercer tus derechos</h2>
       <p>
         Escríbenos por WhatsApp al{" "}
-        <a href={whatsappUrl} class="font-medium underline">{whatsappNumber}</a>. Respondemos consultas en máximo 10 días hábiles y reclamos en máximo 15
+        <a href={askCaro("Hola Caro, te escribo por mis datos personales.")} class="font-medium underline">{caroWhatsappNumber}</a>. Respondemos consultas en máximo 10 días hábiles y reclamos en máximo 15
         días hábiles, como indica la ley.
       </p>
     </section>

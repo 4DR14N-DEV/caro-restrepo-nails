@@ -14,13 +14,15 @@ const { brand = true, wide = false } = Astro.props;
 
 <header
   class:list={[
-    "mx-auto flex w-full max-w-2xl items-center justify-between px-4 pt-3",
+    "mx-auto flex w-full max-w-md items-center justify-between px-5 pt-3.5 pb-1.5",
+    // En la portada va encima de la seda.
+    !brand && "absolute inset-x-0 top-0 z-10 max-w-none py-2.5 lg:px-8 lg:pt-5",
     wide && "md:max-w-5xl md:px-8",
   ]}
 >
   {
     brand ? (
-      <a href="/" aria-label="Caro Restrepo Nails, ir al inicio" class="flex min-h-11 items-center gap-2 no-underline">
+      <a href="/" aria-label="Caro Restrepo Nails, ir al inicio" class="flex min-h-11 items-center gap-2">
         <Logotype variant="compact" id="header-logo" class="h-8 w-auto" />
         <span class="text-xs tracking-[0.35em] text-muted">NAILS</span>
       </a>
