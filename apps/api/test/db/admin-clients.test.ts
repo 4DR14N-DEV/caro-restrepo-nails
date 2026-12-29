@@ -57,7 +57,7 @@ describe("GET /api/admin/clients/list", () => {
     expect((await list(client.cookie)).status).toBe(403);
   });
 
-  it("todas las clientas con cuenta, por nombre, con registro y citas próximas; sin admins ni borradas", async () => {
+  it("todas las clientas con cuenta, por nombre, con registro y citas próximas; próxima cita y última visita; sin admins ni borradas", async () => {
     const caro = await asCaro();
     const marta = await signedIn("+573105551234", "Marta");
     const ana = await signedIn("+573001234567", "Ana María");
@@ -92,6 +92,8 @@ describe("GET /api/admin/clients/list", () => {
           phone: "+573001234567",
           registeredOn: "2026-10-05",
           upcoming: 2,
+          next: { date: "2026-11-25", time: "10:00" },
+          lastVisit: "2026-11-23",
         },
         {
           id: marta.userId,
@@ -99,9 +101,69 @@ describe("GET /api/admin/clients/list", () => {
           phone: "+573105551234",
           registeredOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
           upcoming: 0,
+          next: null,
+          lastVisit: null,
         },
       ],
     });
+  });
+
+  it("la última visita no cuenta las canceladas ni las citas a las que faltó", async () => {
+    const caro = await asCaro();
+    const ana = await signedIn("+573001234567", "Ana María");
+    const manos = ["Semipermanente manos"];
+    await appointment(ana.userId, "2026-11-10T15:00:00Z", manos, { status: "completed" });
+    await appointment(ana.userId, "2026-11-17T15:00:00Z", manos, { status: "no_show" });
+    await appointment(ana.userId, "2026-11-19T15:00:00Z", manos, cancelledValues);
+
+    const [row] = (await list(caro.cookie)).body.clients;
+    expect(row).toMatchObject({ upcoming: 0, next: null, lastVisit: "2026-11-10" });
+  });
+});
+
+describe("GET /api/admin/clients/:id/appointments", () => {
+  const upcoming = (cookie: string, id: string) =>
+    request(app).get(`/api/admin/clients/${id}/appointments`).set("Cookie", cookie);
+
+  it("sin sesión 401; una clienta 403, también con la suya", async () => {
+    const ana = await signedIn("+573001234567");
+    const path = `/api/admin/clients/${ana.userId}/appointments`;
+    expect((await request(app).get(path)).status).toBe(401);
+    expect((await upcoming(ana.cookie, ana.userId)).status).toBe(403);
+  });
+
+  it("sus citas agendadas desde ahora, en orden; ni pasadas, ni canceladas, ni de otra", async () => {
+    const caro = await asCaro();
+    const ana = await signedIn("+573001234567", "Ana María");
+    const marta = await signedIn("+573105551234", "Marta");
+    const manos = ["Semipermanente manos"];
+    await appointment(ana.userId, "2027-03-02T15:00:00Z", ["Retiro"]);
+    await appointment(ana.userId, "2026-11-25T15:00:00Z", manos);
+    await appointment(ana.userId, "2026-11-20T15:00:00Z", manos);
+    await appointment(ana.userId, "2026-11-26T15:00:00Z", manos, cancelledValues);
+    await appointment(marta.userId, "2026-11-27T15:00:00Z", manos);
+
+    const response = await upcoming(caro.cookie, ana.userId);
+    expect(response.status).toBe(200);
+    expect(response.headers["cache-control"]).toBe("no-store");
+    expect(
+      response.body.appointments.map((item: { date: string; time: string; services: string[] }) => [
+        item.date,
+        item.time,
+        item.services,
+      ]),
+    ).toEqual([
+      ["2026-11-25", "10:00", manos],
+      ["2027-03-02", "10:00", ["Retiro"]],
+    ]);
+  });
+
+  it("un id que no es de una clienta da 404: ni admins ni cuentas borradas", async () => {
+    const caro = await asCaro();
+    const missing = "00000000-0000-4000-8000-000000000000";
+    for (const id of [missing, caro.userId, "no-es-un-id"]) {
+      expect((await upcoming(caro.cookie, id)).status).toBe(404);
+    }
   });
 });
 

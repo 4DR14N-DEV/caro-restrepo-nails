@@ -8,6 +8,7 @@ import type {
   ChangePasswordInput,
   ClientRow,
   ClientSummary,
+  ClientUpcoming,
   DeleteAccountInput,
   ExceptionRequest,
   ExceptionResult,
@@ -101,6 +102,8 @@ export const api = {
       `/api/admin/agenda?${new URLSearchParams({ from, to, ...(withCancelled ? { cancelled: "1" } : {}) })}`,
     ),
   adminClients: () => call<{ clients: ClientRow[] }>("GET", "/api/admin/clients/list"),
+  clientAppointments: (id: string) =>
+    call<ClientUpcoming>("GET", `/api/admin/clients/${encodeURIComponent(id)}/appointments`),
   resetClientPassword: (id: string) =>
     call<PasswordReset>("POST", `/api/admin/clients/${encodeURIComponent(id)}/password`),
   searchClients: (q: string) =>

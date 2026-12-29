@@ -1,12 +1,20 @@
-import type { ClientSummary } from "./agenda.js";
+import type { AgendaAppointment, ClientSummary } from "./agenda.js";
 
 // Clientas en el panel de Caro (RF17), compartido por la API y la web.
 
 export interface ClientRow extends ClientSummary {
   // Fecha de registro en Bogotá, "2026-10-05".
   registeredOn: string;
-  // Citas agendadas desde ahora.
+  // Citas agendadas desde ahora, y cuándo es la primera.
   upcoming: number;
+  next: { date: string; time: string } | null;
+  // El día de su última cita: ni las canceladas ni a las que faltó.
+  lastVisit: string | null;
+}
+
+// La ficha de una clienta: sus citas agendadas desde ahora, de la más cercana a la más lejana.
+export interface ClientUpcoming {
+  appointments: AgendaAppointment[];
 }
 
 // La clave nueva se muestra una sola vez: no se guarda en claro en ningún lado.

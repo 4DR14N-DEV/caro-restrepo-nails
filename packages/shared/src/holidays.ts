@@ -1,7 +1,7 @@
-import { addDays, isoWeekday } from "./dates.js";
+import { addDays, isoWeekday } from "./calendar.js";
 
 // Festivos de Colombia (Ley 51 de 1983), calculados para cualquier año: no hay que
-// cargarlos en la base cada año.
+// cargarlos en la base cada año. Los usa la API para decidir y el panel de Caro para dibujar.
 const FIXED = ["01-01", "05-01", "07-20", "08-07", "12-08", "12-25"];
 // Ley Emiliani: si no caen en lunes, pasan al lunes siguiente.
 const MOVED_TO_MONDAY = ["01-06", "03-19", "06-29", "08-15", "10-12", "11-01", "11-11"];

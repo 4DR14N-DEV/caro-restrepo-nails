@@ -5,6 +5,7 @@ import {
   type ScheduleSaved,
   type ScheduleSettings,
   type WeekdayHours,
+  isClosedDay,
 } from "@caro/shared";
 import { and, eq, gte } from "drizzle-orm";
 import { Router } from "express";
@@ -14,7 +15,6 @@ import { appointments, businessHours, settings } from "../db/schema.js";
 import { invalidInput } from "../http.js";
 import { loadAgenda } from "./admin-agenda-routes.js";
 import { isoWeekday } from "./dates.js";
-import { isClosedDay } from "./holidays.js";
 import { loadSettings } from "./schedule.js";
 
 type Reader = Pick<Database, "select">;
