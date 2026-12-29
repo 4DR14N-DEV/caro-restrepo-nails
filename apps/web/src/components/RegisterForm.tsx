@@ -77,24 +77,24 @@ export function RegisterForm() {
         error={fields.password}
       />
       <div className="flex flex-col gap-1.5 text-left">
-        <label className="flex items-start gap-3 text-sm">
+        <label className="flex min-h-13 items-center gap-3.5">
           <input
             type="checkbox"
             name="consent"
             aria-invalid={fields.consent ? true : undefined}
             aria-describedby={fields.consent ? "consent-error" : undefined}
-            className="mt-0.5 size-6 shrink-0"
+            className="size-6 shrink-0"
           />
           <span>
             Acepto la{" "}
-            <a href="/politica-de-datos" target="_blank" className="font-medium underline">
+            <a href="/politica-de-datos" target="_blank" className="link">
               política de tratamiento de datos
             </a>
             .
           </span>
         </label>
         {fields.consent && (
-          <p id="consent-error" className="text-sm text-danger">
+          <p id="consent-error" className="text-[0.9375rem] text-danger">
             {fields.consent}
           </p>
         )}

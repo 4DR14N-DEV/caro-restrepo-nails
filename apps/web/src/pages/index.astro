@@ -1,11 +1,22 @@
 ---
-import { AuthStatus } from "../components/AuthStatus";
+import { Home } from "../components/Home";
 import Hummingbird from "../components/Hummingbird.astro";
 import Logotype from "../components/Logotype.astro";
+import Veil from "../components/Veil.astro";
 import { OPENING_CLASS } from "../lib/bird-flight";
 import { INTRO_CLASS, isInstalledApp, shouldPlayIntro } from "../lib/logo-intro";
+import { askCaro } from "../lib/contact";
 import { matchOpening } from "../lib/opening";
+import { restoreSession } from "../lib/session";
 import BaseLayout from "../layouts/BaseLayout.astro";
+
+
+const steps = [
+  ["Eliges los servicios.", "Ves el precio y el tiempo antes de seguir."],
+  ["Escoges el día y la hora.", "Solo aparecen los que están libres."],
+  ["Queda confirmada.", "El día antes te la recordamos."],
+];
+
 // Se decide antes de pintar el letrero, para que no se vea armado y después se esconda. Las marcas
 // se quitan a los 4 s por si GSAP no llega (red lenta): entonces el letrero queda armado.
 const introScript = `(function (html) {
@@ -21,32 +32,50 @@ const introScript = `(function (html) {
 
 <BaseLayout
   brand={false}
+  preload={["/api/auth/me"]}
   title="Caro Restrepo Nails"
   description="Spa de uñas de Caro Restrepo: semipermanente, acrílico, press on y más."
 >
+  <script is:inline slot="head" set:html={`(${restoreSession.toString()})()`} />
   {/* El colibrí entra desde afuera de la pantalla: sin esto, la página se ensancharía. */}
-  <div class="overflow-x-clip">
-    <main class="mx-auto flex max-w-md flex-col gap-6 px-4 py-12 text-center">
-      <script is:inline set:html={introScript} />
-      <h1 class="relative -mx-2">
+  <div class="relative isolate overflow-x-clip">
+    <Veil />
+    <script is:inline set:html={introScript} />
+    <main
+      class="mx-auto flex min-h-[calc(100dvh-4.5rem)] max-w-md flex-col justify-center gap-8 px-6 pt-17 pb-8 md:gap-11 md:pt-24 lg:grid lg:min-h-dvh lg:max-w-7xl lg:grid-cols-[1.2fr_1fr] lg:content-center lg:items-center lg:gap-16 lg:px-20"
+    >
+      <div class="home-logo relative mx-auto w-full max-w-82 md:max-w-96 lg:mx-0 lg:max-w-140">
         <Logotype class="w-full" />
         <Hummingbird class="absolute top-[-9%] left-[84%] w-[17.4%]" />
-      </h1>
-      <p class="text-muted">Reserva tu cita en línea en pocos pasos.</p>
-      <a
-        href="/reservar"
-        class="flex h-12 items-center justify-center rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary"
-      >
-        Reservar cita
-      </a>
-      <a
-        href="/servicios"
-        class="flex h-12 items-center justify-center rounded-xl border border-line px-6 text-base font-medium text-ink"
-      >
-        Ver servicios y precios
-      </a>
-      <AuthStatus client:load />
+      </div>
+      <Home client:load />
     </main>
+    <section
+      aria-labelledby="como"
+      class="visitor-only mx-auto max-w-md px-6 pt-4 pb-8 lg:max-w-5xl lg:pb-12"
+    >
+      <h2 id="como" class="mb-5 text-center text-[2.125rem]">Cómo se reserva</h2>
+      <ol class="border-b border-line lg:grid lg:grid-cols-3 lg:gap-12 lg:border-0">
+        {
+          steps.map(([title, detail], index) => (
+            <li class="flex gap-5 border-t border-line py-5">
+              <span class="min-w-5 display text-4xl leading-none text-accent">{index + 1}</span>
+              <span>
+                <span class="font-medium">{title}</span>
+                <br />
+                <span class="text-muted">{detail}</span>
+              </span>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="mt-7 flex flex-wrap items-center justify-center gap-x-3 gap-y-2.5 text-center">
+        ¿Tienes una duda?
+        <a href={askCaro()} target="_blank" rel="noopener noreferrer" class="btn-text">
+          Escríbele a Caro por WhatsApp
+        </a>
+      </p>
+    </section>
   </div>
   <script>
     import { OPENING_CLASS, SIPPED_AT, startBirdFlight } from "../lib/bird-flight";

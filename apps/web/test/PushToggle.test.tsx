@@ -37,22 +37,20 @@ describe("PushToggle", () => {
     const browser = fakeBrowser();
     render(<PushToggle browser={browser} />);
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Activar avisos en este dispositivo" }),
-    );
+    await userEvent.click(await screen.findByRole("switch", { checked: false }));
 
     expect(browser.subscribe).toHaveBeenCalledWith("clave-publica");
     const [saved] = calls(fetchMock, "PUT /api/push/subscription");
     expect(JSON.parse(String(saved?.[1]?.body))).toEqual(device);
-    expect(await screen.findByText("Los avisos están activos en este dispositivo.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Desactivar avisos" })).toBeTruthy();
+    expect(await screen.findByText("Están activos en este dispositivo.")).toBeTruthy();
+    expect(screen.getByRole("switch", { checked: true })).toBeTruthy();
   });
 
   it("si ya estaban activos, lo muestra y vuelve a guardar la suscripción", async () => {
     const fetchMock = mockApi();
     render(<PushToggle browser={fakeBrowser({ permission: "granted", subscribed: true })} />);
 
-    expect(await screen.findByText("Los avisos están activos en este dispositivo.")).toBeTruthy();
+    expect(await screen.findByText("Están activos en este dispositivo.")).toBeTruthy();
     expect(calls(fetchMock, "PUT /api/push/subscription")).toHaveLength(1);
   });
 
@@ -63,8 +61,8 @@ describe("PushToggle", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "No pudimos confirmar los avisos en este dispositivo. Actívalos otra vez.",
     );
-    expect(screen.queryByText("Los avisos están activos en este dispositivo.")).toBeNull();
-    expect(screen.getByRole("button", { name: "Activar avisos en este dispositivo" })).toBeTruthy();
+    expect(screen.queryByText("Están activos en este dispositivo.")).toBeNull();
+    expect(screen.getByRole("switch", { checked: false })).toBeTruthy();
   });
 
   it("revisa la suscripción con la clave actual del servidor", async () => {
@@ -72,7 +70,7 @@ describe("PushToggle", () => {
     const browser = fakeBrowser({ permission: "granted", subscribed: true });
     render(<PushToggle browser={browser} />);
 
-    await screen.findByText("Los avisos están activos en este dispositivo.");
+    await screen.findByText("Están activos en este dispositivo.");
     expect(browser.subscription).toHaveBeenCalledWith("clave-publica");
   });
 
@@ -81,9 +79,7 @@ describe("PushToggle", () => {
     const browser = fakeBrowser({ permission: "granted", subscribed: true, otherKey: true });
     render(<PushToggle browser={browser} />);
 
-    expect(
-      await screen.findByRole("button", { name: "Activar avisos en este dispositivo" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("switch", { checked: false })).toBeTruthy();
     const [deleted] = calls(fetchMock, "POST /api/push/subscription/delete");
     expect(JSON.parse(String(deleted?.[1]?.body))).toEqual({ endpoint: device.endpoint });
     expect(browser.unsubscribe).toHaveBeenCalled();
@@ -95,14 +91,12 @@ describe("PushToggle", () => {
     const browser = fakeBrowser({ permission: "granted", subscribed: true });
     render(<PushToggle browser={browser} />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Desactivar avisos" }));
+    await userEvent.click(await screen.findByRole("switch", { checked: true }));
 
     const [deleted] = calls(fetchMock, "POST /api/push/subscription/delete");
     expect(JSON.parse(String(deleted?.[1]?.body))).toEqual({ endpoint: device.endpoint });
     expect(browser.unsubscribe).toHaveBeenCalled();
-    expect(
-      await screen.findByRole("button", { name: "Activar avisos en este dispositivo" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("switch", { checked: false })).toBeTruthy();
   });
 
   it("si el servidor no puede borrarla, avisa y la deja activa en el navegador", async () => {
@@ -110,7 +104,7 @@ describe("PushToggle", () => {
     const browser = fakeBrowser({ permission: "granted", subscribed: true });
     render(<PushToggle browser={browser} />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Desactivar avisos" }));
+    await userEvent.click(await screen.findByRole("switch", { checked: true }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(
       "No pudimos desactivar los avisos. Inténtalo de nuevo.",
@@ -122,30 +116,26 @@ describe("PushToggle", () => {
     mockApi({ "PUT /api/push/subscription": json(500, { error: "internal_error" }) });
     render(<PushToggle browser={fakeBrowser()} />);
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Activar avisos en este dispositivo" }),
-    );
+    await userEvent.click(await screen.findByRole("switch", { checked: false }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(
       "No pudimos activar los avisos. Inténtalo de nuevo.",
     );
-    expect(screen.getByRole("button", { name: "Activar avisos en este dispositivo" })).toBeTruthy();
+    expect(screen.getByRole("switch", { checked: false })).toBeTruthy();
   });
 
   it("si Caro no da permiso, explica cómo desbloquearlos", async () => {
     mockApi();
     render(<PushToggle browser={fakeBrowser({ subscribeFails: true })} />);
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Activar avisos en este dispositivo" }),
-    );
+    await userEvent.click(await screen.findByRole("switch", { checked: false }));
 
     expect(
       await screen.findByText(
         "Los avisos están bloqueados en este navegador. Permítelos en los ajustes del sitio para activarlos.",
       ),
     ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Activar avisos en este dispositivo" })).toBeNull();
+    expect(screen.queryByRole("switch", { checked: false })).toBeNull();
   });
 
   it("con el permiso ya bloqueado no ofrece el botón", async () => {
@@ -201,10 +191,8 @@ describe("PushToggle para una clienta", () => {
         "Te avisamos si Caro agenda, mueve o cancela una cita tuya, y el día antes te la recordamos.",
       ),
     ).toBeTruthy();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Activar avisos en este dispositivo" }),
-    );
-    expect(await screen.findByRole("button", { name: "Desactivar avisos" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("switch", { checked: false }));
+    expect(await screen.findByRole("switch", { checked: true })).toBeTruthy();
     expect(calls(fetchMock, "PUT /api/push/subscription")).toHaveLength(1);
   });
 
@@ -233,16 +221,14 @@ describe("PushToggle para una clienta", () => {
       await screen.findByRole("button", { name: "Activar avisos en este dispositivo" }),
     );
     // Después de tocarlo sí confirma que quedaron activos.
-    expect(await screen.findByText("Los avisos están activos en este dispositivo.")).toBeTruthy();
+    expect(await screen.findByText("Están activos en este dispositivo.")).toBeTruthy();
   });
 
   it("en el celular de Caro no los toma solo: los ofrece como apagados, sin error", async () => {
     mockApi({ "PUT /api/push/subscription": json(409, { error: "device_taken" }) });
     const caros = fakeBrowser({ permission: "granted", subscribed: true });
     render(<PushToggle audience="client" browser={caros} />);
-    expect(
-      await screen.findByRole("button", { name: "Activar avisos en este dispositivo" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("switch", { checked: false })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(caros.unsubscribe).not.toHaveBeenCalled();
   });

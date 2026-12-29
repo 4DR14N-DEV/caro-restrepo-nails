@@ -54,7 +54,20 @@ const outsideAppointment = (id: string, date: string, time: string) => ({
   canCancel: true,
 });
 
-const day = (name: string) => within(screen.getByRole("group", { name }));
+// Lo que dice cada fila de la semana: "Lunes a sábado9:00 a. m. a 7:00 p. m.".
+const week = () =>
+  within(screen.getByRole("region", { name: "Tu semana" }))
+    .getAllByRole("listitem")
+    .map((row) => row.textContent?.replace("Cambiar", ""));
+const loadedPage = () => screen.findByRole("region", { name: "Tu semana" });
+const change = (days: string) =>
+  userEvent.click(screen.getByRole("button", { name: `Cambiar ${days}` }));
+const sheet = () => within(screen.getByRole("dialog"));
+const stepper = (name: string) => within(sheet().getByRole("group", { name }));
+const click = (name: string) => userEvent.click(screen.getByRole("button", { name }));
+async function times(count: number, element: () => HTMLElement) {
+  for (let i = 0; i < count; i++) await userEvent.click(element());
+}
 
 afterEach(() => {
   cleanup();
@@ -66,10 +79,7 @@ describe("AdminSchedule: acceso", () => {
     mockApi({ "GET /api/admin/schedule": () => json(401, { error: "unauthorized" }) });
     render(<AdminSchedule />);
 
-    expect(
-      await screen.findByText("Ingresa con la cuenta de Caro para cambiar el horario."),
-    ).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Ingresar" }).getAttribute("href")).toBe(
+    expect((await screen.findByRole("link", { name: "Ingresar" })).getAttribute("href")).toBe(
       "/ingreso?next=%2Fadmin%2Fhorario",
     );
   });
@@ -89,94 +99,104 @@ describe("AdminSchedule: acceso", () => {
     });
     render(<AdminSchedule />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Reintentar" }));
-    expect(await screen.findByRole("group", { name: "Lunes" })).toBeTruthy();
+    await userEvent.click(await screen.findByRole("button", { name: "Intentar de nuevo" }));
+    expect(await loadedPage()).toBeTruthy();
   });
 });
 
-describe("AdminSchedule: horario y reglas", () => {
-  it("muestra cada día de lunes a sábado con sus horas, los cerrados sin horas, y las reglas", async () => {
-    mockApi({
-      "GET /api/admin/schedule": () =>
-        json(200, {
-          hours: hours.map((d) =>
-            d.weekday === 6 ? { weekday: 6, opensAt: null, closesAt: null } : d,
-          ),
-          rules,
-        }),
-    });
-    render(<AdminSchedule />);
+describe("AdminSchedule: horario", () => {
+  const saturdayClosed = hours.map((d) =>
+    d.weekday === 6 ? { weekday: 6, opensAt: null, closesAt: null } : d,
+  );
 
-    await screen.findByRole("group", { name: "Lunes" });
-    expect((day("Lunes").getByRole("checkbox", { name: "Abre" }) as HTMLInputElement).checked).toBe(
-      true,
-    );
-    expect((day("Lunes").getByLabelText("Desde") as HTMLSelectElement).value).toBe("09:00");
-    expect((day("Lunes").getByLabelText("Hasta") as HTMLSelectElement).value).toBe("19:00");
-    expect(
-      (day("Sábado").getByRole("checkbox", { name: "Abre" }) as HTMLInputElement).checked,
-    ).toBe(false);
-    expect(day("Sábado").queryByLabelText("Desde")).toBeNull();
-    expect((screen.getByLabelText("Margen entre citas (minutos)") as HTMLInputElement).value).toBe(
-      "10",
-    );
-    expect(screen.queryByRole("group", { name: "Domingo" })).toBeNull();
-    expect(screen.getByText("Domingos y festivos no se atiende.")).toBeTruthy();
+  it("junta los días con el mismo horario, y dice cuáles no se atienden", async () => {
+    mockApi({ "GET /api/admin/schedule": () => json(200, { hours: saturdayClosed, rules }) });
+    render(<AdminSchedule />);
+    await loadedPage();
+    expect(week()).toEqual([
+      "Lunes a viernes9:00 a. m. a 7:00 p. m.",
+      "SábadoCerrado",
+      "Domingos y festivosCerrado",
+    ]);
+    // Sin cambios no hay nada que guardar.
+    expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
   });
 
-  it("guarda los cambios: cerrar un día, cambiar horas y reglas", async () => {
+  it("cambia unos días y otros no; no se guarda hasta tocar Guardar", async () => {
     const sent = mockApi({
       "GET /api/admin/schedule": loaded,
       "PUT /api/admin/schedule": (body) => json(200, { ...(body as object), outside: [] }),
     });
     render(<AdminSchedule />);
-    await screen.findByRole("group", { name: "Lunes" });
+    await loadedPage();
 
-    await userEvent.click(day("Sábado").getByRole("checkbox", { name: "Abre" }));
-    await userEvent.selectOptions(day("Miércoles").getByLabelText("Hasta"), "18:00");
-    await userEvent.selectOptions(day("Lunes").getByLabelText("Desde"), "08:00");
-    const margin = screen.getByLabelText("Margen entre citas (minutos)");
-    await userEvent.clear(margin);
-    await userEvent.type(margin, "15");
-    const cancel = screen.getByLabelText("Cancelar hasta (horas antes de la cita)");
-    await userEvent.clear(cancel);
-    await userEvent.type(cancel, "24");
-    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    // De lunes a sábado: se dejan solo miércoles y sábado, de 8:45 a 6:30.
+    await change("lunes a sábado");
+    for (const name of ["Lunes", "Martes", "Jueves", "Viernes"]) {
+      await userEvent.click(sheet().getByRole("button", { name }));
+    }
+    expect(screen.getByRole("dialog", { name: "Miércoles y sábado" })).toBeTruthy();
+    await userEvent.click(stepper("Abres").getByRole("button", { name: "Más temprano" }));
+    await times(2, () => stepper("Cierras").getByRole("button", { name: "Más temprano" }));
+    await userEvent.click(sheet().getByRole("button", { name: "Listo" }));
+
+    expect(week()).toEqual([
+      "Lunes, martes, jueves y viernes9:00 a. m. a 7:00 p. m.",
+      "Miércoles y sábado8:45 a. m. a 6:30 p. m.",
+      "Domingos y festivosCerrado",
+    ]);
+    expect(sent).toHaveLength(1);
+    expect(screen.getByRole("status").textContent).toContain("Tienes cambios");
+    await click("Guardar");
 
     expect(await screen.findByText("Horario guardado.")).toBeTruthy();
     expect(sent.at(-1)).toEqual({
       route: "PUT /api/admin/schedule",
       body: {
         hours: hours.map((d) =>
-          d.weekday === 1
-            ? { ...d, opensAt: "08:00" }
-            : d.weekday === 3
-              ? { ...d, closesAt: "18:00" }
-              : d.weekday === 6
-                ? { weekday: 6, opensAt: null, closesAt: null }
-                : d,
+          [3, 6].includes(d.weekday) ? { ...d, opensAt: "08:45", closesAt: "18:30" } : d,
         ),
-        rules: { ...rules, bufferMinutes: 15, cancelMinHours: 24 },
+        rules,
       },
     });
+    expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
   });
 
-  it("al abrir un día cerrado propone de 9:00 a. m. a 7:00 p. m.", async () => {
+  it("cerrar unos días y abrir los cerrados, que proponen de 9:00 a. m. a 7:00 p. m.", async () => {
+    mockApi({ "GET /api/admin/schedule": () => json(200, { hours: saturdayClosed, rules }) });
+    render(<AdminSchedule />);
+    await loadedPage();
+    await change("sábado");
+    await userEvent.click(sheet().getByRole("button", { name: "Abrir estos días" }));
+    await userEvent.click(sheet().getByRole("button", { name: "Listo" }));
+    expect(week()[0]).toBe("Lunes a sábado9:00 a. m. a 7:00 p. m.");
+
+    await change("lunes a sábado");
+    await userEvent.click(sheet().getByRole("button", { name: "No atiendo estos días" }));
+    await userEvent.click(sheet().getByRole("button", { name: "Listo" }));
+    expect(week()[0]).toBe("Lunes a sábadoCerrado");
+  });
+
+  it("no deja cerrar antes de abrir, ni salir de los límites, ni quedarse sin días", async () => {
     mockApi({
       "GET /api/admin/schedule": () =>
         json(200, {
-          hours: hours.map((d) =>
-            d.weekday === 6 ? { weekday: 6, opensAt: null, closesAt: null } : d,
-          ),
+          hours: hours.map((d) => ({ ...d, opensAt: "08:00", closesAt: "08:15" })),
           rules,
         }),
     });
     render(<AdminSchedule />);
-    await screen.findByRole("group", { name: "Sábado" });
-
-    await userEvent.click(day("Sábado").getByRole("checkbox", { name: "Abre" }));
-    expect((day("Sábado").getByLabelText("Desde") as HTMLSelectElement).value).toBe("09:00");
-    expect((day("Sábado").getByLabelText("Hasta") as HTMLSelectElement).value).toBe("19:00");
+    await loadedPage();
+    await change("lunes a sábado");
+    const disabled = (group: string, name: string) =>
+      stepper(group).getByRole<HTMLButtonElement>("button", { name }).disabled;
+    expect(disabled("Abres", "Más temprano")).toBe(true);
+    expect(disabled("Abres", "Más tarde")).toBe(true);
+    expect(disabled("Cierras", "Más temprano")).toBe(true);
+    for (const name of ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"]) {
+      await userEvent.click(sheet().getByRole("button", { name }));
+    }
+    expect(sheet().getByRole<HTMLButtonElement>("button", { name: "Listo" }).disabled).toBe(true);
   });
 
   it("avisa las citas que quedan fuera del nuevo horario, con la lista", async () => {
@@ -192,44 +212,76 @@ describe("AdminSchedule: horario y reglas", () => {
         }),
     });
     render(<AdminSchedule />);
-    await screen.findByRole("group", { name: "Lunes" });
-    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await loadedPage();
+    await change("lunes a sábado");
+    await userEvent.click(stepper("Cierras").getByRole("button", { name: "Más temprano" }));
+    await userEvent.click(sheet().getByRole("button", { name: "Listo" }));
+    await click("Guardar");
 
-    const alert = await screen.findByRole("status");
-    expect(within(alert).getByText("Hay 2 citas agendadas fuera del nuevo horario.")).toBeTruthy();
-    const items = within(alert).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual([
-      "miércoles 25 de noviembre a las 6:00 p. m. · Ana María · Semipermanente manos",
-      "sábado 28 de noviembre a las 10:00 a. m. · Ana María · Semipermanente manos",
+    const saved = within(await screen.findByRole("status"));
+    expect(saved.getByText("Hay 2 citas agendadas fuera del nuevo horario.")).toBeTruthy();
+    expect(saved.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "miércoles 25 de noviembre a las 6:00 p. m., Ana María, Semipermanente manos",
+      "sábado 28 de noviembre a las 10:00 a. m., Ana María, Semipermanente manos",
     ]);
-    expect(within(alert).getByRole("link", { name: "Ver agenda" }).getAttribute("href")).toBe(
+    expect(saved.getByRole("link", { name: "Ver agenda" }).getAttribute("href")).toBe(
       "/admin/agenda",
     );
   });
+});
 
-  it("revisa los datos antes de enviar y muestra el mensaje junto al campo", async () => {
+describe("AdminSchedule: reglas", () => {
+  const rule = (text: RegExp) =>
+    within(screen.getByRole("region", { name: "Tus reglas" }))
+      .getAllByRole("listitem")
+      .find((item) => text.test(item.textContent ?? ""));
+
+  it("se leen como frases; al tocar el valor se cambia, y Descartar vuelve atrás", async () => {
+    const sent = mockApi({
+      "GET /api/admin/schedule": loaded,
+      "PUT /api/admin/schedule": (body) => json(200, { ...(body as object), outside: [] }),
+    });
+    render(<AdminSchedule />);
+    await loadedPage();
+    expect(rule(/reservan/)?.textContent).toBe("Tus clientas reservan con 2 días de anticipación.");
+    expect(rule(/reservar hasta/)?.textContent).toBe("Pueden reservar hasta 1 mes adelante.");
+
+    await click("2 horas");
+    await click("Menos: Pueden cancelar hasta");
+    expect(rule(/cancelar/)?.textContent).toContain("Pueden cancelar hasta 1 hora antes.");
+    await click("Descartar");
+    expect(rule(/cancelar/)?.textContent).toBe("Pueden cancelar hasta 2 horas antes.");
+    expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
+
+    await click("2 horas");
+    await click("Más: Pueden cancelar hasta");
+    await click("Guardar");
+    await screen.findByText("Horario guardado.");
+    expect(sent.at(-1)?.body).toEqual({ hours, rules: { ...rules, cancelMinHours: 3 } });
+  });
+
+  it("un número escrito a mano se revisa antes de enviar, con el mensaje junto al campo", async () => {
     const sent = mockApi({ "GET /api/admin/schedule": loaded });
     render(<AdminSchedule />);
-    await screen.findByRole("group", { name: "Lunes" });
-
-    await userEvent.selectOptions(day("Martes").getByLabelText("Desde"), "12:00");
-    await userEvent.selectOptions(day("Martes").getByLabelText("Hasta"), "11:00");
-    const margin = screen.getByLabelText("Margen entre citas (minutos)");
+    await loadedPage();
+    await click("10 minutos");
+    const margin = screen.getByLabelText("Entre cita y cita dejas");
     await userEvent.clear(margin);
     await userEvent.type(margin, "7");
-    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
-
-    expect(
-      day("Martes").getByText("La hora de cierre tiene que ser después de la de apertura."),
-    ).toBeTruthy();
-    expect(screen.getByText("El margen va de 0 a 60 minutos, en pasos de 5.")).toBeTruthy();
-    // Los lectores de pantalla los anuncian, no solo se ven.
-    expect(screen.getAllByRole("alert").map((alert) => alert.textContent)).toEqual([
-      "La hora de cierre tiene que ser después de la de apertura.",
+    await click("Guardar");
+    // Los lectores de pantalla lo anuncian, no solo se ve.
+    expect(screen.getByRole("alert").textContent).toBe(
       "El margen va de 0 a 60 minutos, en pasos de 5.",
-    ]);
+    );
     expect(sent.map((s) => s.route)).toEqual(["GET /api/admin/schedule"]);
   });
+
+  async function changeAndSave() {
+    await loadedPage();
+    await click("1 mes");
+    await click("Más: Pueden reservar hasta");
+    await click("Guardar");
+  }
 
   it("si la sesión venció al guardar, pide ingresar", async () => {
     mockApi({
@@ -237,27 +289,21 @@ describe("AdminSchedule: horario y reglas", () => {
       "PUT /api/admin/schedule": () => json(401, { error: "unauthorized" }),
     });
     render(<AdminSchedule />);
-    await screen.findByRole("group", { name: "Lunes" });
-    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
-
-    expect(
-      await screen.findByText("Ingresa con la cuenta de Caro para cambiar el horario."),
-    ).toBeTruthy();
+    await changeAndSave();
+    expect(await screen.findByRole("link", { name: "Ingresar" })).toBeTruthy();
   });
 
-  it("si falla al guardar, lo dice y deja los cambios en el formulario", async () => {
+  it("si falla al guardar, lo dice y deja los cambios", async () => {
     mockApi({
       "GET /api/admin/schedule": loaded,
       "PUT /api/admin/schedule": () => json(500, { error: "x" }),
     });
     render(<AdminSchedule />);
-    await screen.findByRole("group", { name: "Lunes" });
-    await userEvent.selectOptions(day("Lunes").getByLabelText("Desde"), "10:00");
-    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
-
+    await changeAndSave();
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Algo salió mal. Inténtalo de nuevo en un momento.",
     );
-    expect((day("Lunes").getByLabelText("Desde") as HTMLSelectElement).value).toBe("10:00");
+    expect(rule(/reservar hasta/)?.textContent).toContain("2 meses");
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeTruthy();
   });
 });

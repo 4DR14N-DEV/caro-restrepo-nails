@@ -111,8 +111,8 @@ export function summarize(
   );
 }
 
-// "2 servicios · 2 h 30 min · $100.000"
+// "2 servicios, 2 h 30 min, $100.000"
 export function selectionSummary({ count, durationMinutes, priceCop }: Selection): string {
   const services = `${count} ${count === 1 ? "servicio" : "servicios"}`;
-  return `${services} · ${formatDuration(durationMinutes)} · ${formatPrice(priceCop)}`;
+  return `${services}, ${formatDuration(durationMinutes)}, ${formatPrice(priceCop)}`;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { colombianHolidays, isClosedDay } from "../src/booking/holidays.js";
+import { colombianHolidays, isClosedDay } from "../src/holidays.js";
 
 // Listas oficiales de festivos de Colombia.
 describe("colombianHolidays", () => {

@@ -8,6 +8,7 @@ import {
   isUuid,
   pastDayMessage,
   type ExceptionResult,
+  isClosedDay,
 } from "@caro/shared";
 import { and, eq, gt, lt } from "drizzle-orm";
 import { Router, type Response } from "express";
@@ -19,7 +20,6 @@ import { invalidInput } from "../http.js";
 import { closingOf } from "./availability.js";
 import { addDays, bogotaDate, bogotaInstant, bogotaTime, isoWeekday } from "./dates.js";
 import { extendClosing, toAgendaException } from "./exceptions.js";
-import { isClosedDay } from "./holidays.js";
 import { limitLockWait, lockDay } from "./locks.js";
 import { loadDays } from "./schedule.js";
 

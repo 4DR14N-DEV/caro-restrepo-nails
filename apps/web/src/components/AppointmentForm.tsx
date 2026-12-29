@@ -1,30 +1,53 @@
 import {
   atTime,
+  formatDayShort,
+  formatDuration,
   formatPhone,
+  formatPrice,
+  formatTime,
+  isoWeekday,
+  isClosedDay,
+  summarize,
   type AdminAppointmentRequest,
   type AdminTimes,
   type AgendaAppointment,
-  type ClientSummary,
+  type ClientRow,
   type PublicService,
+  type ScheduleSettings,
 } from "@caro/shared";
-import { useEffect, useState, type SubmitEvent } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api, formErrorMessage } from "../lib/api";
+import { findClients, lastSeen } from "../lib/client-search";
+import { toMinutes } from "../lib/day-plan";
 import { AppointmentTimes, type TimeChoice } from "./AppointmentTimes";
+import { Initial } from "./Initial";
 import { ServicePicker } from "./ServicePicker";
+import { Sheet } from "./Sheet";
+import { WeekStrip } from "./WeekStrip";
 
-type Client = { id: string; name: string; phone: string | null };
+export type FormClient = { id: string; name: string; phone: string | null };
 
 interface Props {
-  // El día que se está viendo: por defecto, la cita nueva va ese día.
+  // El día y, si se tocó un hueco, la hora: ahí va la cita nueva.
   date: string;
+  time?: string | undefined;
   today: string;
+  settings: ScheduleSettings;
+  // La clienta, si se llega desde su ficha.
+  client?: FormClient | undefined;
   // Sin cita es una cita nueva; con cita, se edita.
-  appointment?: AgendaAppointment;
+  appointment?: AgendaAppointment | undefined;
   onSaved: (saved: AgendaAppointment) => void;
-  onCancel: () => void;
+  onClose: () => void;
 }
 
-const input = "h-11 rounded-xl border border-line px-3 text-base text-ink bg-surface";
+type Step = "client" | "services" | "time";
+
+const MISSING: Record<Step, string> = {
+  client: "Elige una clienta.",
+  services: "Elige al menos un servicio.",
+  time: "Elige la hora.",
+};
 
 // Las horas libres del día elegido, con lo que se pidió para no mostrar las de otro pedido.
 type Hours =
@@ -32,18 +55,29 @@ type Hours =
   | { state: "error"; message: string }
   | { state: "ready"; options: AdminTimes };
 
-// Crear o editar una cita a nombre de una clienta (RF11): clienta, servicios, día y hora libre.
-export function AppointmentForm({ date, today, appointment, onSaved, onCancel }: Props) {
-  const [client, setClient] = useState<Client | undefined>(appointment?.client);
+// Crear o editar una cita a nombre de una clienta (RF11), en una sola hoja: clienta, servicios, y
+// día y hora. Se abre una parte por vez, y las otras dicen lo que ya se eligió.
+export function AppointmentForm({
+  date,
+  time,
+  today,
+  settings,
+  client: known,
+  appointment,
+  onSaved,
+  onClose,
+}: Props) {
+  const [client, setClient] = useState<FormClient | undefined>(appointment?.client ?? known);
+  const [step, setStep] = useState<Step>(appointment ? "time" : known ? "services" : "client");
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<ClientSummary[]>([]);
+  const [clients, setClients] = useState<ClientRow[]>();
   const [services, setServices] = useState<PublicService[]>([]);
   const [selected, setSelected] = useState<ReadonlySet<string>>(
     new Set(appointment?.serviceIds ?? []),
   );
   const [day, setDay] = useState(appointment?.date ?? date);
   const [choice, setChoice] = useState<TimeChoice | undefined>(
-    appointment && { time: appointment.time },
+    appointment ? { time: appointment.time } : time ? { time } : undefined,
   );
   const [hours, setHours] = useState<Hours>();
   // Sube cada vez que hay que volver a pedir las horas libres.
@@ -57,20 +91,9 @@ export function AppointmentForm({ date, today, appointment, onSaved, onCancel }:
     });
   }, []);
 
-  // La búsqueda pide resultados desde 2 letras; una respuesta vieja no pisa a una nueva.
   useEffect(() => {
-    if (query.trim().length < 2) {
-      setResults([]);
-      return;
-    }
-    let current = true;
-    void api.searchClients(query.trim()).then((result) => {
-      if (current && result.ok) setResults(result.data.clients);
-    });
-    return () => {
-      current = false;
-    };
-  }, [query]);
+    void api.adminClients().then((result) => setClients(result.ok ? result.data.clients : []));
+  }, []);
 
   // En el orden del catálogo; los de la cita que ya no están activos se conservan al final.
   const serviceIds = [
@@ -102,13 +125,21 @@ export function AppointmentForm({ date, today, appointment, onSaved, onCancel }:
         const late = options.late.find(({ time }) => time === chosen.time);
         if (late) return late;
         const free = options.times.includes(chosen.time) || chosen.time === current;
-        return free ? { time: chosen.time } : undefined;
+        if (free) return { time: chosen.time };
+        // Se tocó un hueco que empieza ahora: la primera hora que se ofrece en él.
+        const inGap = options.times.find(
+          (option) =>
+            chosen.time === time &&
+            option > chosen.time &&
+            toMinutes(option) - toMinutes(chosen.time) < 60,
+        );
+        return inGap ? { time: inGap } : undefined;
       });
     });
     return () => {
       latest = false;
     };
-  }, [day, wanted, appointment?.id, current, attempt]);
+  }, [day, wanted, appointment?.id, current, attempt, time]);
 
   function toggle(id: string) {
     setSelected((now) => {
@@ -118,11 +149,28 @@ export function AppointmentForm({ date, today, appointment, onSaved, onCancel }:
     });
   }
 
-  async function save(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!client) return setProblem("Elige una clienta.");
-    if (serviceIds.length === 0) return setProblem("Elige al menos un servicio.");
-    if (!choice) return setProblem("Elige la hora.");
+  const missing: Step | undefined = !client
+    ? "client"
+    : serviceIds.length === 0
+      ? "services"
+      : !choice
+        ? "time"
+        : undefined;
+
+  // Va a lo que falta; si ya está ahí, dice qué es.
+  function next() {
+    if (!missing) return void save();
+    setProblem(missing === step ? MISSING[missing] : undefined);
+    setStep(missing);
+  }
+
+  function open(part: Step) {
+    setStep(part);
+    setProblem(undefined);
+  }
+
+  async function save() {
+    if (!client || !choice) return;
     const body: AdminAppointmentRequest = {
       clientId: client.id,
       serviceIds,
@@ -143,115 +191,189 @@ export function AppointmentForm({ date, today, appointment, onSaved, onCancel }:
     );
   }
 
-  return (
-    <form
-      aria-label="Cita"
-      onSubmit={(event) => void save(event)}
-      className="flex flex-col gap-4 rounded-xl border border-accent p-4"
-    >
-      <h3 className="font-medium">{appointment ? "Editar cita" : "Nueva cita"}</h3>
+  const totals = summarize(services.filter((service) => selected.has(service.id)));
+  const found = query.trim() ? findClients(clients ?? [], query).slice(0, 8) : [];
+  const recent = lastSeen(clients ?? [], 5);
+  const listed = query.trim() ? found : recent.length > 0 ? recent : (clients ?? []).slice(0, 5);
+  const verb = appointment ? "Guardar" : "Agendar";
 
-      {client ? (
-        <div className="flex items-center justify-between gap-3">
-          <p>
-            Clienta: {client.name}
-            {client.phone && ` · ${formatPhone(client.phone)}`}
+  return (
+    <Sheet
+      title={appointment ? "Editar cita" : "Nueva cita"}
+      onClose={onClose}
+      footer={
+        <div
+          className={`flex gap-3.5 ${choice?.until && !missing ? "flex-col" : "items-center justify-between"}`}
+        >
+          <p role="status" className="leading-tight">
+            {totals.count === 0
+              ? "Elige al menos un servicio"
+              : `${formatDuration(totals.durationMinutes)}, ${formatPrice(totals.priceCop)}`}
           </p>
-          <button
-            type="button"
-            onClick={() => setClient(undefined)}
-            className="h-11 rounded-xl border border-line px-4 text-sm text-ink"
-          >
-            Cambiar
+          <button type="button" onClick={next} disabled={busy} className="btn min-h-13 px-6">
+            {busy
+              ? "Guardando…"
+              : missing
+                ? "Seguir"
+                : choice?.until
+                  ? `Extender hasta ${atTime(choice.until).replace(/^a /, "")} y ${verb.toLowerCase()}`
+                  : verb}
           </button>
         </div>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <label className="flex flex-col gap-1 text-sm">
-            Buscar clienta
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Nombre o celular"
-              className={input}
-            />
-          </label>
-          {results.length > 0 && (
-            <ul className="flex flex-col gap-1">
-              {results.map((found) => (
-                <li key={found.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setClient(found);
-                      setQuery("");
-                    }}
-                    className="h-11 w-full rounded-xl border border-line px-3 text-left text-sm text-ink"
-                  >
-                    {found.name} · {formatPhone(found.phone)}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
-      <ServicePicker services={services} selected={selected} onToggle={toggle} />
-
-      <label className="flex flex-col gap-1 text-sm">
-        Día
-        <input
-          type="date"
-          value={day}
-          min={today}
-          onChange={(event) => setDay(event.target.value)}
-          className={input}
-        />
-      </label>
-
-      <section aria-label="Hora" className="flex flex-col gap-2">
-        <p className="text-sm">Hora</p>
-        {!hours && (
-          <p className="text-sm text-muted">Elige los servicios para ver las horas libres.</p>
-        )}
-        {hours?.state === "loading" && <p className="text-sm text-muted">Buscando horas libres…</p>}
-        {hours?.state === "error" && <p className="text-sm text-danger">{hours.message}</p>}
-        {hours?.state === "ready" && (
-          <AppointmentTimes
-            options={hours.options}
-            current={current}
-            selected={choice}
-            onSelect={setChoice}
+      }
+    >
+      <Part
+        title="Clienta"
+        value={client?.name ?? "Sin elegir"}
+        open={step === "client"}
+        onOpen={() => open("client")}
+      >
+        <label className="flex flex-col gap-1.5">
+          Nombre o celular
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="field"
           />
-        )}
-      </section>
+        </label>
+        <p className="mt-4 text-muted">
+          {clients === undefined
+            ? "Cargando tus clientas…"
+            : query.trim()
+              ? found.length === 0 && "Ninguna coincide. Primero tiene que crear su cuenta."
+              : recent.length > 0 && "Las últimas que vinieron"}
+        </p>
+        <ul>
+          {listed.map((option) => (
+            <li key={option.id}>
+              <button
+                type="button"
+                aria-pressed={option.id === client?.id}
+                onClick={() => {
+                  setClient(option);
+                  setQuery("");
+                  open(serviceIds.length > 0 ? "time" : "services");
+                }}
+                className="flex min-h-15.5 w-full items-center gap-3.5 rounded-md text-left hover:bg-surface-alt"
+              >
+                <Initial name={option.name} />
+                <span className="leading-snug">
+                  {option.name}
+                  <br />
+                  <span className="text-[0.9375rem] text-muted">
+                    {query.trim() || !option.lastVisit
+                      ? formatPhone(option.phone)
+                      : option.lastVisit === today
+                        ? "Vino hoy"
+                        : `Vino el ${formatDayShort(option.lastVisit)}`}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Part>
+
+      <Part
+        title="Servicios"
+        value={
+          serviceIds.length === 0
+            ? "Sin elegir"
+            : serviceIds.length === 1
+              ? (services.find(({ id }) => id === serviceIds[0])?.name ?? "1 servicio")
+              : `${serviceIds.length} servicios`
+        }
+        open={step === "services"}
+        onOpen={() => open("services")}
+      >
+        <ServicePicker services={services} selected={selected} onToggle={toggle} />
+      </Part>
+
+      <Part
+        title="Día y hora"
+        value={
+          choice
+            ? `${day === today ? "Hoy" : formatDayShort(day)}, ${formatTime(choice.time)}`
+            : "Sin elegir"
+        }
+        open={step === "time"}
+        onOpen={() => open("time")}
+      >
+        <WeekStrip
+          selected={day}
+          min={today}
+          onSelect={setDay}
+          about={(option) => ({
+            closed:
+              isClosedDay(option) ||
+              !settings.hours.find(({ weekday }) => weekday === isoWeekday(option))?.opensAt,
+          })}
+        />
+        <label className="mt-3 flex items-center justify-between gap-4">
+          Otra fecha
+          <input
+            type="date"
+            value={day}
+            min={today}
+            // Mientras se escribe la fecha queda vacía: se espera a que esté completa.
+            onChange={(event) => event.target.value && setDay(event.target.value)}
+            className="field w-auto"
+          />
+        </label>
+        <section aria-label="Hora" className="mt-5">
+          {!hours && <p className="text-muted">Elige los servicios para ver las horas libres.</p>}
+          {hours?.state === "loading" && <p className="text-muted">Buscando horas libres…</p>}
+          {hours?.state === "error" && <p className="text-danger">{hours.message}</p>}
+          {hours?.state === "ready" && (
+            <AppointmentTimes
+              options={hours.options}
+              current={current}
+              selected={choice}
+              onSelect={(option) => {
+                setChoice(option);
+                setProblem(undefined);
+              }}
+            />
+          )}
+        </section>
+      </Part>
 
       {problem && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="mt-4 text-danger">
           {problem}
         </p>
       )}
-      <div className={`flex gap-3 ${choice?.until ? "flex-col" : ""}`}>
-        <button
-          type="submit"
-          disabled={busy}
-          className="min-h-11 flex-1 rounded-xl bg-primary hover:bg-primary-hover px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-60"
-        >
-          {busy
-            ? "Guardando…"
-            : choice?.until
-              ? `Extender este día hasta ${atTime(choice.until).replace(/^a /, "")} y guardar`
-              : "Guardar"}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="min-h-11 flex-1 rounded-xl border border-line px-4 text-sm font-medium text-ink"
-        >
-          Cancelar
-        </button>
-      </div>
-    </form>
+    </Sheet>
+  );
+}
+
+// Una parte del formulario: su nombre y lo elegido, y el contenido cuando está abierta.
+function Part({
+  title,
+  value,
+  open,
+  onOpen,
+  children,
+}: {
+  title: string;
+  value: string;
+  open: boolean;
+  onOpen: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onOpen}
+        className="flex min-h-14 w-full items-center justify-between gap-4 border-b border-line text-left"
+      >
+        <strong className="font-semibold">{title}</strong>
+        <span className="text-right text-muted">{value}</span>
+      </button>
+      {open && <div className="step-in py-4 [&_li:first-child>label]:border-t-0">{children}</div>}
+    </>
   );
 }

@@ -12,21 +12,29 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, formErrorMessage } from "../lib/api";
 import { loadBirdArt } from "../lib/bird-art";
-import { BirdNote } from "./BirdNote";
+import { loginUrl } from "../lib/next";
+import { BirdScreen } from "./BirdScreen";
 import { BookingConfirmation } from "./BookingConfirmation";
 import { DayPicker } from "./DayPicker";
+import { Icon } from "./Icon";
+import { Loading } from "./Loading";
+import { LoadProblem } from "./LoadProblem";
 import { ServicePicker } from "./ServicePicker";
 import { TimePicker } from "./TimePicker";
 
 const UNCONFIRMED_MESSAGE =
   "No pudimos confirmar si tu cita quedó guardada. Revisa Mis citas antes de volver a intentarlo.";
 
-// Sin sesión se ingresa primero y después se vuelve aquí.
-const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/reservar")}`;
+// Sin sesión se ingresa primero y después se vuelve aquí, con lo que ya se había elegido.
+const toLogin = () => loginUrl(`/reservar${window.location.search}`);
+
+// Los servicios que ya vienen elegidos desde el catálogo: ?servicios=id1,id2.
+const fromCatalog = () =>
+  new URLSearchParams(window.location.search).get("servicios")?.split(",") ?? [];
 
 type Load =
   | { state: "loading" }
-  | { state: "error"; message: string }
+  | { state: "error"; error: string }
   | { state: "ready"; user: PublicUser; services: PublicService[]; days: string[] };
 
 type Times =
@@ -35,22 +43,14 @@ type Times =
   | { state: "error"; message: string }
   | { state: "ready"; times: string[] };
 
-const loadError = (error: string) =>
-  error === "network"
-    ? "No pudimos cargar la agenda. Revisa tu internet e inténtalo de nuevo."
-    : "No pudimos cargar la agenda. Inténtalo de nuevo en un momento.";
-
 const STEPS = ["services", "day", "time"] as const;
 type Step = (typeof STEPS)[number];
 
 const STEP_TITLES: Record<Step, string> = {
-  services: "Elige los servicios",
-  day: "Elige el día",
-  time: "Elige la hora",
+  services: "¿Qué te quieres hacer?",
+  day: "¿Qué día vienes?",
+  time: "¿A qué hora?",
 };
-
-const mainButton =
-  "h-12 rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary disabled:opacity-60";
 
 // Reservar (RF05, RF06), de a un paso: servicios → día → hora y confirmar.
 export function BookingFlow() {
@@ -90,24 +90,33 @@ export function BookingFlow() {
     setLoad({ state: "loading" });
     const me = await api.me();
     if (!me.ok && me.status === 401) {
-      window.location.replace(LOGIN_URL);
+      window.location.replace(toLogin());
       return;
     }
-    if (!me.ok) return setLoad({ state: "error", message: loadError(me.error) });
+    if (!me.ok) return setLoad({ state: "error", error: me.error });
+    // Caro no se agenda a sí misma: las citas las carga desde su agenda.
+    if (me.data.user.role === "admin") return window.location.replace("/admin/agenda");
 
     const [services, days] = await Promise.all([api.services(), api.bookingDays()]);
-    if (!services.ok) return setLoad({ state: "error", message: loadError(services.error) });
-    if (!days.ok) return setLoad({ state: "error", message: loadError(days.error) });
+    if (!services.ok) return setLoad({ state: "error", error: services.error });
+    if (!days.ok) return setLoad({ state: "error", error: days.error });
     setLoad({
       state: "ready",
       user: me.data.user,
       services: services.data.services,
       days: days.data.days,
     });
+    return services.data.services;
   }, []);
 
   useEffect(() => {
-    void fetchAll();
+    void fetchAll().then((services) => {
+      // Lo que se eligió en el catálogo ya está elegido: se sigue por el día.
+      const chosen = fromCatalog().filter((id) => services?.some((service) => service.id === id));
+      if (chosen.length === 0) return;
+      setSelected(new Set(chosen));
+      goTo("day");
+    });
   }, [fetchAll]);
 
   // En el orden del catálogo, que es el que la clienta ve.
@@ -190,7 +199,7 @@ export function BookingFlow() {
       window.scrollTo(0, 0);
       return setBooked(result.data);
     }
-    if (result.status === 401) return window.location.replace(LOGIN_URL);
+    if (result.status === 401) return window.location.replace(toLogin());
 
     setTime(undefined);
     if (result.error === "slot_taken") {
@@ -207,35 +216,15 @@ export function BookingFlow() {
     }
   }
 
-  if (load.state === "loading") {
-    return <BirdNote waiting>Cargando la agenda…</BirdNote>;
-  }
-
+  if (load.state === "loading") return <Loading label="Cargando la agenda" />;
   if (load.state === "error") {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <p role="alert" className="text-danger">
-          {load.message}
-        </p>
-        <button
-          type="button"
-          onClick={() => void fetchAll()}
-          className="h-12 rounded-xl border border-line px-6 text-base font-medium text-ink"
-        >
-          Reintentar
-        </button>
-      </div>
+      <LoadProblem what="la agenda" error={load.error} onRetry={() => void fetchAll()} contact />
     );
   }
 
   if (booked) {
-    return (
-      <BookingConfirmation
-        result={booked}
-        clientName={load.user.name}
-        offerPush={load.user.role === "client"}
-      />
-    );
+    return <BookingConfirmation result={booked} clientName={load.user.name} />;
   }
 
   // Nunca un paso sin lo que necesita del anterior (por ejemplo, al volver después de recargar).
@@ -243,107 +232,109 @@ export function BookingFlow() {
   const number = STEPS.indexOf(current) + 1;
 
   return (
-    <div className="flex min-h-[calc(100dvh-13rem)] flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <div className="flex min-h-11 items-center justify-between">
-          <p className="text-sm text-muted">{`Paso ${number} de ${STEPS.length}`}</p>
-          {current !== "services" && (
-            <button
-              type="button"
-              onClick={() => window.history.back()}
-              className="min-h-11 text-sm text-muted underline"
-            >
-              Atrás
-            </button>
-          )}
-        </div>
-        <div aria-hidden="true" className="flex gap-2">
-          {STEPS.map((name, index) => (
+    <div className="flex min-h-[calc(100dvh-4.5rem)] flex-col">
+      <div className="flex min-h-12 items-center justify-between">
+        <p className="text-muted">{`Paso ${number} de ${STEPS.length}`}</p>
+        {current !== "services" && (
+          <button type="button" onClick={() => window.history.back()} className="btn-text pl-2">
+            <Icon name="previous" size={18} weight={2.2} />
+            Atrás
+          </button>
+        )}
+      </div>
+      <div aria-hidden="true" className="mt-0.5 mb-6.5 flex gap-1.5">
+        {STEPS.map((name, index) => (
+          <span key={name} className="h-0.75 flex-1 overflow-hidden rounded-full bg-line">
             <span
-              key={name}
-              className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${index < number ? "bg-accent" : "bg-line-soft"}`}
+              className={`block h-full origin-left bg-accent transition-transform duration-500 motion-reduce:transition-none ${index < number ? "" : "scale-x-0"}`}
             />
+          </span>
+        ))}
+      </div>
+      <StepTitle key={current} focused={moved}>
+        {STEP_TITLES[current]}
+      </StepTitle>
+
+      <div key={`${current}-body`} className={`pb-8 ${moved ? "step-in" : ""}`}>
+        {current === "services" && (
+          <div className="mt-5">
+            {notice?.at === "services" && (
+              <p role="alert" className="mb-4 text-danger">
+                {notice.text}
+              </p>
+            )}
+            <ServicePicker services={load.services} selected={selected} onToggle={toggle} />
+          </div>
+        )}
+
+        {current === "day" &&
+          (load.days.length === 0 ? (
+            <BirdScreen compact title="No hay días por ahora">
+              Escríbele a Caro para que te avise cuando abra la agenda.
+            </BirdScreen>
+          ) : (
+            <div className="mt-5.5">
+              <DayPicker days={load.days} selected={date} onSelect={chooseDate} />
+            </div>
           ))}
-        </div>
-        <StepTitle key={current} focused={moved}>
-          {STEP_TITLES[current]}
-        </StepTitle>
+
+        {current === "time" && date && (
+          <>
+            <p className="mt-1.5 mb-5 text-muted first-letter:uppercase">{formatDay(date)}</p>
+            {notice?.at === "times" && (
+              <p role="alert" className="mb-4 text-danger">
+                {notice.text}
+                {notice.checkMine && (
+                  <>
+                    {" "}
+                    <a href="/mis-citas" className="link">
+                      Ir a Mis citas
+                    </a>
+                  </>
+                )}
+              </p>
+            )}
+            {times.state === "loading" && <p className="text-muted">Buscando horas…</p>}
+            {times.state === "error" && (
+              <div className="flex flex-col items-start gap-3">
+                <p role="alert" className="text-danger">
+                  {times.message}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setTimesRequest((count) => count + 1)}
+                  className="btn-line"
+                >
+                  Intentar de nuevo
+                </button>
+              </div>
+            )}
+            {times.state === "ready" &&
+              (times.times.length === 0 ? (
+                <p className="text-muted">No quedan horas libres este día. Prueba con otro.</p>
+              ) : (
+                <TimePicker
+                  times={times.times}
+                  selected={time}
+                  onSelect={(value) => {
+                    setTime(value);
+                    setNotice(undefined);
+                  }}
+                />
+              ))}
+          </>
+        )}
       </div>
 
-      {current === "services" && (
-        <div className="flex flex-col gap-3">
-          {notice?.at === "services" && (
-            <p role="alert" className="text-danger">
-              {notice.text}
-            </p>
-          )}
-          <ServicePicker services={load.services} selected={selected} onToggle={toggle} />
-        </div>
-      )}
-
-      {current === "day" &&
-        (load.days.length === 0 ? (
-          <p className="text-muted">No hay días disponibles por ahora.</p>
-        ) : (
-          <DayPicker days={load.days} selected={date} onSelect={chooseDate} />
-        ))}
-
-      {current === "time" && date && (
-        <div className="flex flex-col gap-4">
-          <p className="-mt-3 text-muted">{formatDay(date)}</p>
-          {notice?.at === "times" && (
-            <p role="alert" className="text-danger">
-              {notice.text}
-              {notice.checkMine && (
-                <>
-                  {" "}
-                  <a href="/mis-citas" className="font-medium underline">
-                    Ir a Mis citas
-                  </a>
-                </>
-              )}
-            </p>
-          )}
-          {times.state === "loading" && <p className="text-muted">Buscando horas…</p>}
-          {times.state === "error" && (
-            <div className="flex flex-col items-start gap-3">
-              <p role="alert" className="text-danger">
-                {times.message}
-              </p>
-              <button
-                type="button"
-                onClick={() => setTimesRequest((count) => count + 1)}
-                className="h-12 rounded-xl border border-line px-6 text-base font-medium text-ink"
-              >
-                Reintentar
-              </button>
-            </div>
-          )}
-          {times.state === "ready" &&
-            (times.times.length === 0 ? (
-              <p className="text-muted">No quedan horas libres este día. Prueba con otro.</p>
-            ) : (
-              <TimePicker
-                times={times.times}
-                selected={time}
-                onSelect={(value) => {
-                  setTime(value);
-                  setNotice(undefined);
-                }}
-              />
-            ))}
-        </div>
-      )}
-
       {/* El resumen queda a la vista mientras se elige, con el botón para seguir. */}
-      <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t border-line-soft bg-canvas px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div role="status" className="text-center">
+      <div className="sticky bottom-0 z-10 -mx-5 mt-auto border-t border-line bg-canvas px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div role="status" className="mb-3 text-center">
           {current === "time" && date && time && (
-            <p className="font-medium">{formatWhen(date, time)}</p>
+            <p className="font-medium first-letter:uppercase">{formatWhen(date, time)}</p>
           )}
-          <p className="text-sm text-muted">
+          <p>
             {chosen.length === 0
-              ? "Elige uno o varios servicios."
+              ? "Todavía no eliges ninguno"
               : selectionSummary(summarize(chosen))}
           </p>
         </div>
@@ -352,7 +343,7 @@ export function BookingFlow() {
             type="button"
             onClick={() => void confirm()}
             disabled={!time || submitting}
-            className={mainButton}
+            className="btn w-full"
           >
             {submitting ? "Confirmando…" : "Confirmar reserva"}
           </button>
@@ -361,9 +352,9 @@ export function BookingFlow() {
             type="button"
             onClick={() => goTo(current === "services" ? "day" : "time")}
             disabled={current === "services" ? chosen.length === 0 : !date}
-            className={mainButton}
+            className="btn w-full"
           >
-            Continuar
+            {current === "services" ? "Elegir el día" : "Ver horas"}
           </button>
         )}
       </div>
@@ -381,8 +372,8 @@ function StepTitle({ focused, children }: { focused: boolean; children: string }
     window.scrollTo(0, 0);
   }, [focused]);
   return (
-    <h2 ref={title} tabIndex={-1} className="text-2xl outline-none">
+    <h1 ref={title} tabIndex={-1} className="text-[2.5rem] outline-none">
       {children}
-    </h2>
+    </h1>
   );
 }

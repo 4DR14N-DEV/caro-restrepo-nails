@@ -1,39 +1,66 @@
 @import "tailwindcss";
 
-/* Fuentes alojadas en el sitio (Fontsource): Jost para texto y botones, Cormorant Garamond
-   para títulos. Allura no se carga: el letrero ya viene convertido a trazos SVG. */
-@import "@fontsource-variable/jost";
-@import "@fontsource/cormorant-garamond/400.css";
-@import "@fontsource/cormorant-garamond/500.css";
+/* Fuentes alojadas en el sitio (Fontsource): Bodoni Moda para títulos y números, con el dibujo que
+   se ajusta solo al tamaño (`opsz`), y Figtree para textos y botones. El letrero de Caro no usa
+   ninguna: va convertido a trazos SVG. */
+@import "@fontsource-variable/bodoni-moda/standard.css";
+@import "@fontsource-variable/figtree";
 
-/* Colores por función, no por color: los componentes usan estos nombres y el tema oscuro
-   cambia solo los valores. Claro: "Nude editorial"; oscuro: "Noche de salón". */
+/* Colores por función, no por color: los componentes usan estos nombres y el tema oscuro cambia
+   solo los valores. Claro: vino sobre marfil. Oscuro: frambuesa y rosa sobre ciruela, con las
+   letras casi blancas. `--canvas` está también en el manifest, los íconos y la apertura de la app:
+   no se cambia solo acá. */
 :root {
   color-scheme: light;
   --canvas: #faf6f3;
   --surface: #ffffff;
-  --surface-alt: #efe1d8;
-  --ink: #33262a;
+  --surface-alt: #f3e9e5;
+  --ink: #2e2024;
   --muted: #6b585d;
-  --line: #d9c4ba;
-  --line-soft: #ece0d8;
-  --primary: #f2ccd7;
-  --primary-hover: #ebb9c8;
-  --on-primary: #33262a;
-  --accent: #9a4a62;
+  /* `line` separa filas; `edge` es el borde de los campos. */
+  --line: #e6d8d1;
+  --edge: #b39a93;
+  --primary: #7a1830;
+  --primary-hover: #8f1f3b;
+  --on-primary: #ffffff;
+  --accent: #7a1830;
+  --soft: #f5dfe1;
+  --gold: #a8782f;
+  /* La tarjeta de la próxima cita: color lleno, con sus propias letras y bordes. */
+  --card: linear-gradient(150deg, #7b1a36, #560f25);
+  --card-solid: #5f1229;
+  --on-card: #fff3ef;
+  --on-card-muted: #eccbcd;
+  --card-line: #a9657a;
+  --card-shadow: rgb(20 2 8 / 0.45);
+  /* Cómo va una cita en la agenda: completada, a la que faltó o cancelada, y sin marcar. */
+  --done: #dcefdd;
+  --done-line: #9fcaa5;
+  --on-done: #234a30;
+  --missed: #f9d9d4;
+  --missed-line: #e3a198;
+  --on-missed: #7d2018;
+  --unknown: #ebe7e6;
+  --unknown-line: #cbc2c1;
   --champagne: #c9ae7e;
-  --danger: #a8323e;
-  --danger-soft: #fbe9ea;
+  --danger: #b3202f;
+  --danger-hover: #951826;
+  --danger-soft: #fbe6e6;
   --on-danger: #ffffff;
   --success: #2f6b45;
-  --success-soft: #e7f3ea;
-  --on-success: #ffffff;
-  --warning: #7a5a12;
+  --success-soft: #e2f1e4;
   /* Degradé del letrero (el fucsia solo vive aquí) y su brillo. */
   --logo-1: #b0185a;
   --logo-2: #de4f92;
   --logo-3: #f3afcb;
   --logo-glow: none;
+  --shine: rgb(255 255 255 / 0.5);
+  --glint: rgb(200 150 70 / 0.22);
+  --lift: rgb(90 20 40 / 0.35);
+  --bird: url("/img/bird-light.webp");
+  --square-painted: url("/img/nail-square-painted-light.webp");
+  --almond-painted: url("/img/nail-almond-painted-light.webp");
+  --ballerina-painted: url("/img/nail-ballerina-painted-light.webp");
 }
 
 /* Oscuro: el que elige el celular, salvo que la persona haya elegido "claro" en el sitio. */
@@ -41,56 +68,100 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --canvas: #1e1419;
-    --surface: #2b1f25;
-    --surface-alt: #33252c;
-    --ink: #f6ecef;
-    --muted: #cdbbc2;
-    --line: #5a4450;
-    --line-soft: #3a2a31;
-    --primary: #f2c4d2;
-    --primary-hover: #f7d6e0;
-    --on-primary: #1e1419;
-    --accent: #f2c4d2;
-    --champagne: #d9be8c;
-    --danger: #ffb3b8;
-    --danger-soft: #3a1c22;
-    --on-danger: #1e1419;
-    --success: #a8ddb5;
-    --success-soft: #1c2e24;
-    --on-success: #1e1419;
-    --warning: #f3d28a;
+    --surface: #2d1d26;
+    --surface-alt: #3b2733;
+    --ink: #fff4f6;
+    --muted: #dfc8d0;
+    --line: #513643;
+    --edge: #a47787;
+    --primary: #cf2a63;
+    --primary-hover: #d9336c;
+    --on-primary: #ffffff;
+    --accent: #ffa6c1;
+    --soft: #532438;
+    --gold: #f0cf94;
+    --card: linear-gradient(150deg, #a12453, #62143a);
+    --card-solid: #82193f;
+    --on-card: #fff3f4;
+    --on-card-muted: #f8d3dc;
+    --card-line: #d48aa2;
+    --card-shadow: rgb(20 2 10 / 0.5);
+    --done: #21493a;
+    --done-line: #4f8f73;
+    --on-done: #d9f7e4;
+    --missed: #642a2a;
+    --missed-line: #b4645f;
+    --on-missed: #ffe1dc;
+    --unknown: #433b40;
+    --unknown-line: #6e6269;
+    --champagne: #e3c794;
+    --danger: #ff9a9f;
+    --danger-hover: #ffb3b6;
+    --danger-soft: #4b1d25;
+    --on-danger: #2a0a0f;
+    --success: #a8e6bd;
+    --success-soft: #1d3a2c;
     --logo-1: #ff4f9a;
     --logo-2: #ff86ba;
     --logo-3: #ffd0e3;
     --logo-glow: drop-shadow(0 0 10px rgb(255 79 154 / 0.4));
+    --shine: rgb(255 255 255 / 0.4);
+    --glint: rgb(255 214 150 / 0.2);
+    --lift: rgb(255 90 140 / 0.3);
+    --bird: url("/img/bird-dark.webp");
+    --square-painted: url("/img/nail-square-painted-dark.webp");
+    --almond-painted: url("/img/nail-almond-painted-dark.webp");
+    --ballerina-painted: url("/img/nail-ballerina-painted-dark.webp");
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
   --canvas: #1e1419;
-  --surface: #2b1f25;
-  --surface-alt: #33252c;
-  --ink: #f6ecef;
-  --muted: #cdbbc2;
-  --line: #5a4450;
-  --line-soft: #3a2a31;
-  --primary: #f2c4d2;
-  --primary-hover: #f7d6e0;
-  --on-primary: #1e1419;
-  --accent: #f2c4d2;
-  --champagne: #d9be8c;
-  --danger: #ffb3b8;
-  --danger-soft: #3a1c22;
-  --on-danger: #1e1419;
-  --success: #a8ddb5;
-  --success-soft: #1c2e24;
-  --on-success: #1e1419;
-  --warning: #f3d28a;
+  --surface: #2d1d26;
+  --surface-alt: #3b2733;
+  --ink: #fff4f6;
+  --muted: #dfc8d0;
+  --line: #513643;
+  --edge: #a47787;
+  --primary: #cf2a63;
+  --primary-hover: #d9336c;
+  --on-primary: #ffffff;
+  --accent: #ffa6c1;
+  --soft: #532438;
+  --gold: #f0cf94;
+  --card: linear-gradient(150deg, #a12453, #62143a);
+  --card-solid: #82193f;
+  --on-card: #fff3f4;
+  --on-card-muted: #f8d3dc;
+  --card-line: #d48aa2;
+  --card-shadow: rgb(20 2 10 / 0.5);
+  --done: #21493a;
+  --done-line: #4f8f73;
+  --on-done: #d9f7e4;
+  --missed: #642a2a;
+  --missed-line: #b4645f;
+  --on-missed: #ffe1dc;
+  --unknown: #433b40;
+  --unknown-line: #6e6269;
+  --champagne: #e3c794;
+  --danger: #ff9a9f;
+  --danger-hover: #ffb3b6;
+  --danger-soft: #4b1d25;
+  --on-danger: #2a0a0f;
+  --success: #a8e6bd;
+  --success-soft: #1d3a2c;
   --logo-1: #ff4f9a;
   --logo-2: #ff86ba;
   --logo-3: #ffd0e3;
   --logo-glow: drop-shadow(0 0 10px rgb(255 79 154 / 0.4));
+  --shine: rgb(255 255 255 / 0.4);
+  --glint: rgb(255 214 150 / 0.2);
+  --lift: rgb(255 90 140 / 0.3);
+  --bird: url("/img/bird-dark.webp");
+  --square-painted: url("/img/nail-square-painted-dark.webp");
+  --almond-painted: url("/img/nail-almond-painted-dark.webp");
+  --ballerina-painted: url("/img/nail-ballerina-painted-dark.webp");
 }
 
 @theme inline {
@@ -100,22 +171,32 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --color-line-soft: var(--line-soft);
+  --color-edge: var(--edge);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
   --color-accent: var(--accent);
+  --color-soft: var(--soft);
+  --color-gold: var(--gold);
+  --color-on-card: var(--on-card);
+  --color-on-card-muted: var(--on-card-muted);
+  --color-card-line: var(--card-line);
+  --color-done: var(--done);
+  --color-done-line: var(--done-line);
+  --color-on-done: var(--on-done);
+  --color-missed: var(--missed);
+  --color-missed-line: var(--missed-line);
+  --color-on-missed: var(--on-missed);
+  --color-unknown: var(--unknown);
+  --color-unknown-line: var(--unknown-line);
   --color-champagne: var(--champagne);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --color-on-danger: var(--on-danger);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
-  --color-on-success: var(--on-success);
-  --color-warning: var(--warning);
 
-  --font-sans: "Jost Variable", "Jost", system-ui, sans-serif;
-  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Figtree Variable", "Figtree", system-ui, sans-serif;
+  --font-display: "Bodoni Moda Variable", "Bodoni Moda", Didot, Georgia, serif;
 }
 
 @layer base {
@@ -125,13 +206,23 @@
   }
 
   h1,
-  h2 {
+  h2,
+  h3 {
     font-family: var(--font-display);
-    font-weight: 500;
+    font-weight: 460;
+    /* En grande, Bodoni afina tanto los trazos que se pierden en la pantalla: se deja el dibujo de un
+       tamaño medio. */
+    font-variation-settings: "opsz" 17;
+    line-height: 1.12;
+    letter-spacing: -0.012em;
   }
 
-  a {
-    color: var(--accent);
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
   }
 
   /* Foco visible solo con teclado, en el color de acento. */
@@ -147,8 +238,8 @@
       display: grid;
       place-content: center;
       appearance: none;
-      border: 1.5px solid var(--muted);
-      border-radius: 0.45rem;
+      border: 1.5px solid var(--edge);
+      border-radius: 0.25rem;
       background-color: var(--surface);
       cursor: pointer;
     }
@@ -157,14 +248,14 @@
       content: "";
       width: 0.85rem;
       height: 0.85rem;
-      background-color: var(--canvas);
+      background-color: var(--on-primary);
       clip-path: polygon(14% 44%, 0 60%, 40% 96%, 100% 22%, 85% 8%, 39% 66%);
       scale: 0;
     }
 
     input[type="checkbox"]:checked {
-      border-color: var(--accent);
-      background-color: var(--accent);
+      border-color: var(--primary);
+      background-color: var(--primary);
     }
 
     input[type="checkbox"]:checked::before {
@@ -172,16 +263,7 @@
     }
   }
 
-  /* Transiciones suaves de color en botones y enlaces; nada si se pide menos movimiento. */
   @media (prefers-reduced-motion: no-preference) {
-    a,
-    button {
-      transition:
-        background-color 150ms ease,
-        border-color 150ms ease,
-        color 150ms ease;
-    }
-
     input[type="checkbox"] {
       transition:
         background-color 150ms ease,
@@ -191,17 +273,577 @@
     input[type="checkbox"]::before {
       transition: scale 180ms cubic-bezier(0.3, 1.6, 0.6, 1);
     }
+  }
+}
 
-    /* El colibrí de las esperas y las listas vacías (BirdNote.tsx). */
-    .bird-note {
-      animation: bird-note 3.2s ease-in-out infinite;
+/* La letra de los títulos, para lo que no es un título: números, días, iniciales. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 460;
+  font-variation-settings: "opsz" 17;
+}
+
+/* Botones. Los tres son de la misma familia: un brillo los recorre cada tanto, se levantan al pasar
+   el mouse y se hunden al tocarlos. Cambia el peso: color lleno para la acción principal, borde
+   para las demás, y un fondo suave para las de menos importancia. Ninguno va subrayado.
+   Son utilidades de Tailwind: cada lugar puede ajustar el tamaño con las clases de siempre. */
+@utility btn {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 3.375rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--primary), white 9%),
+    var(--primary) 60%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 8px 18px -10px var(--lift);
+  padding-inline: 1.5rem;
+  color: var(--on-primary);
+  font-size: 1.0625rem;
+  font-weight: 550;
+  line-height: 1.2;
+  text-align: center;
+  --sweep: var(--shine);
+  --pace: 5.2s;
+
+  &:hover {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--primary-hover), white 12%),
+      var(--primary-hover) 60%
+    );
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.3),
+      0 14px 26px -12px var(--lift);
+  }
+}
+
+@utility btn-line {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 3.125rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  border-radius: 0.5rem;
+  background: linear-gradient(
+    180deg,
+    var(--surface),
+    color-mix(in srgb, var(--soft) 70%, var(--surface))
+  );
+  box-shadow: 0 6px 14px -11px var(--lift);
+  padding-inline: 1.25rem;
+  color: var(--accent);
+  font-weight: 550;
+  line-height: 1.2;
+  text-align: center;
+  --sweep: var(--glint);
+  --pace: 7.4s;
+
+  &:hover {
+    border-color: var(--accent);
+    background: linear-gradient(180deg, var(--surface), var(--soft));
+    box-shadow: 0 12px 22px -13px var(--lift);
+  }
+}
+
+@utility btn-text {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background-color: color-mix(in srgb, var(--soft) 62%, transparent);
+  padding-inline: 0.875rem;
+  color: var(--accent);
+  font-weight: 550;
+  line-height: 1.2;
+  --sweep: var(--glint);
+  --pace: 9s;
+
+  &:hover {
+    background-color: var(--soft);
+  }
+}
+
+/* Peligro: borrar la cuenta. */
+@utility btn-danger {
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  background: var(--danger-soft);
+  color: var(--danger);
+
+  &:hover {
+    border-color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 16%, var(--danger-soft));
+  }
+}
+
+@utility btn-danger-solid {
+  background: var(--danger);
+  color: var(--on-danger);
+
+  &:hover {
+    background: var(--danger-hover);
+  }
+}
+
+/* Botones sobre la tarjeta de color lleno. */
+@utility on-card {
+  background: var(--on-card);
+  color: var(--card-solid);
+  --sweep: rgb(200 120 130 / 0.28);
+
+  &:hover {
+    background: white;
+  }
+}
+
+@utility on-card-line {
+  border-color: var(--card-line);
+  background: rgb(255 255 255 / 0.07);
+  color: var(--on-card);
+  --sweep: rgb(255 255 255 / 0.22);
+
+  &:hover {
+    border-color: var(--on-card);
+    background: rgb(255 255 255 / 0.16);
+  }
+}
+
+/* Un enlace dentro de un texto: la palabra pintada, como una etiqueta. */
+@utility link {
+  border-radius: 0.3rem;
+  background-color: var(--soft);
+  padding: 0.05em 0.35em;
+  color: var(--accent);
+  font-weight: 600;
+  box-decoration-break: clone;
+
+  &:hover {
+    background-color: var(--primary);
+    color: var(--on-primary);
+  }
+}
+
+@utility field {
+  width: 100%;
+  min-height: 3.25rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  background-color: var(--surface);
+  padding-inline: 1rem;
+  color: var(--ink);
+  font-size: 1rem;
+
+  &:hover {
+    border-color: var(--accent);
+  }
+
+  &:focus {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+  }
+
+  &[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+}
+
+/* Una fila de una lista, separada de la anterior por una línea. */
+@utility list-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 1rem;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+/* Una fila que lleva a otro lado: al pasar el mouse se pinta y su flecha avanza. */
+@utility tap-row {
+  background: linear-gradient(90deg, transparent, var(--soft) 12% 88%, transparent) no-repeat;
+  background-size: 0 100%;
+
+  & .go {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background-color: var(--soft);
+    color: var(--accent);
+  }
+
+  &:hover {
+    background-size: 100% 100%;
+  }
+
+  &:hover .go {
+    background-color: var(--primary);
+    color: var(--on-primary);
+  }
+}
+
+/* Lo que se elige de a uno (un día, una hora): sin brillo, que serían muchos a la vez, pero con la
+   misma respuesta al pasar el mouse y al tocar. */
+@utility pick {
+  &:hover:not(:disabled) {
+    box-shadow:
+      0 0 0 1.5px var(--accent),
+      0 8px 14px -9px var(--lift);
+  }
+}
+
+@utility card-fill {
+  background: var(--card);
+  color: var(--on-card);
+
+  & .link {
+    background-color: rgb(255 255 255 / 0.18);
+    color: inherit;
+  }
+}
+
+@layer components {
+  /* Una franja con el velo detrás del encabezado: entrar, crear la cuenta, la reserva confirmada. */
+  .veil {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    width: 100%;
+    height: 100dvh;
+    mask-image: linear-gradient(#000 76%, transparent);
+    pointer-events: none;
+  }
+
+  .veil-band {
+    height: 24rem;
+    mask-image: linear-gradient(#000 45%, transparent);
+  }
+
+  /* Una uña por servicio, con su dedo: natural y, al elegirlo, se pinta desde la cutícula hasta la
+     punta. */
+  .nail {
+    position: relative;
+    display: block;
+    flex: none;
+    width: 2.5rem;
+    aspect-ratio: 1 / 2;
+    background: var(--bare) center / 100% 100% no-repeat;
+
+    &::after {
+      position: absolute;
+      inset: 0;
+      background: var(--painted) center / 100% 100% no-repeat;
+      clip-path: inset(var(--cuticle) 0 0 0);
+      opacity: 0;
+      content: "";
     }
 
-    .bird-waits {
-      animation:
-        bird-note-appear 0.3s ease-out 0.25s backwards,
-        bird-note 3.2s ease-in-out infinite;
+    &[data-painted="true"]::after {
+      clip-path: inset(0);
+      opacity: 1;
     }
+
+    &[data-shape="square"] {
+      --cuticle: 49%;
+      --bare: url("/img/nail-square-bare.webp");
+      --painted: var(--square-painted);
+    }
+
+    &[data-shape="almond"] {
+      --cuticle: 66%;
+      --bare: url("/img/nail-almond-bare.webp");
+      --painted: var(--almond-painted);
+    }
+
+    &[data-shape="ballerina"] {
+      --cuticle: 66%;
+      --bare: url("/img/nail-ballerina-bare.webp");
+      --painted: var(--ballerina-painted);
+    }
+  }
+
+  /* Un descanso o una franja bloqueada, en la agenda. */
+  .stripes {
+    background: repeating-linear-gradient(
+      135deg,
+      var(--surface-alt) 0 8px,
+      color-mix(in srgb, var(--surface-alt) 45%, var(--canvas)) 8px 16px
+    );
+  }
+
+  /* La invitación de la cita confirmada: una tarjeta con marco dorado y, abajo, el talón que se
+     corta, con sus dos muescas. */
+  .invitation {
+    position: relative;
+    margin: 1.75rem 0 2rem;
+    overflow: hidden;
+    border-radius: 1rem;
+    box-shadow: 0 22px 40px -22px var(--card-shadow);
+    text-align: left;
+    mask:
+      radial-gradient(circle 0.7rem at 0 calc(100% - 6.25rem), transparent 97%, #000) 0 0 / 51% 100%
+        no-repeat,
+      radial-gradient(circle 0.7rem at 100% calc(100% - 6.25rem), transparent 97%, #000) 100% 0 /
+        51% 100% no-repeat;
+  }
+
+  .invitation::before {
+    position: absolute;
+    inset: 0.625rem;
+    border: 1px solid color-mix(in srgb, var(--champagne) 75%, transparent);
+    border-radius: 0.625rem;
+    pointer-events: none;
+    content: "";
+  }
+
+  .invitation-body {
+    position: relative;
+    padding: 2rem 2rem 1.5rem;
+  }
+
+  .invitation-stub {
+    position: relative;
+    display: flex;
+    min-height: 6.25rem;
+    align-items: center;
+    border-top: 2px dashed color-mix(in srgb, var(--champagne) 70%, transparent);
+    background: rgb(20 2 8 / 0.24);
+    padding: 1rem 2rem 1.375rem;
+  }
+
+  /* Una cita en curso: el esmalte que baja con el tiempo (PolishCoat.tsx). */
+  .polish-coat {
+    --polish: var(--primary);
+
+    position: absolute;
+    inset: 0 0 auto;
+    border-radius: inherit;
+    color: var(--on-primary);
+  }
+
+  /* El esmalte y las letras claras se recortan juntos con la misma ola: así lo que dice la cita se
+     lee siempre, también justo en el borde. */
+  .polish-paint {
+    position: absolute;
+    inset: 0 0 -0.75rem;
+    border-radius: inherit;
+    background:
+      linear-gradient(
+        100deg,
+        transparent 4%,
+        rgb(255 255 255 / 0.34) 7% 9%,
+        transparent 14% 82%,
+        rgb(255 255 255 / 0.12) 90%,
+        transparent
+      ),
+      var(--polish);
+    mask-image:
+      linear-gradient(#000, #000),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 14' preserveAspectRatio='none'%3E%3Cpath d='M0 0H240V5C228 13 216 13 204 6S180 1 168 7 144 14 132 6 108 0 96 6 72 13 60 6 36 0 24 6 6 12 0 5Z'/%3E%3C/svg%3E");
+    mask-position:
+      0 0,
+      0 100%;
+    mask-size:
+      100% calc(100% - 0.75rem),
+      15rem 0.8125rem;
+    mask-repeat: no-repeat, repeat-x;
+  }
+
+  .polish-brush {
+    position: absolute;
+    top: calc(100% - 4.25rem);
+    left: 72%;
+    width: 1.5rem;
+    rotate: 22deg;
+    transform-origin: 50% 100%;
+    filter: drop-shadow(0 4px 5px var(--card-shadow));
+  }
+
+  /* La uña grande de la próxima cita: el dedo entra por el borde de la tarjeta. */
+  .nail-large {
+    position: absolute;
+    aspect-ratio: 520 / 1164;
+    background: url("/img/nail-large.webp") center / contain no-repeat;
+    filter: drop-shadow(-8px 12px 16px var(--card-shadow));
+    rotate: -24deg;
+    pointer-events: none;
+  }
+
+  /* El colibrí quieto, para lo que no es la portada: el dibujo con las alas sueltas pesa el
+     triple. */
+  .bird-image {
+    display: block;
+    background: var(--bird) center / contain no-repeat;
+  }
+
+  /* Hoja que sube desde abajo (Sheet.tsx); en pantallas grandes, un cuadro en el centro. */
+  .sheet {
+    width: 100%;
+    max-width: 34rem;
+    max-height: 92dvh;
+    margin: auto auto 0;
+    overflow: hidden;
+    border-radius: 1rem 1rem 0 0;
+    background-color: var(--canvas);
+    color: var(--ink);
+
+    &::backdrop {
+      background-color: rgb(30 20 25 / 0.6);
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .sheet {
+      margin: auto;
+      border-radius: 1rem;
+    }
+  }
+}
+
+/* Lo plegado ("Ver citas anteriores") es un botón más: su flecha gira al abrirlo. */
+summary {
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  & svg {
+    transition: rotate 200ms ease;
+  }
+
+  details[open] > & svg {
+    rotate: 90deg;
+  }
+}
+
+/* Con una hoja abierta, la página de atrás no se desplaza. */
+html:has(.sheet[open]) {
+  overflow: hidden;
+}
+
+/* Con una sesión en este dispositivo (lib/session.ts), lo de quien no tiene cuenta no llega a
+   verse. */
+html[data-session] .visitor-only {
+  display: none;
+}
+
+html[data-session] .session-unknown {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.btn, .btn-line, .btn-text, .link, .tap-row, .tap-row .go, .pick, .field, a, button) {
+    transition:
+      background-color 180ms ease,
+      background-size 260ms ease,
+      border-color 180ms ease,
+      box-shadow 220ms ease,
+      color 180ms ease,
+      transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  :is(.btn, .btn-line, .btn-text):not(:disabled):hover {
+    transform: translateY(-2px);
+  }
+
+  .tap-row:hover .go {
+    transform: translateX(3px);
+  }
+
+  :is(.btn, .btn-line, .btn-text, .pick, .tap-row .go):not(:disabled):active {
+    transform: scale(0.97);
+  }
+
+  /* El brillo que los recorre, como una luz sobre el esmalte. Cada uno arranca a su tiempo, para que
+     no parpadeen todos juntos; al pasar el mouse pasa enseguida. */
+  :is(.btn, .btn-line, .btn-text):not(:disabled)::after {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 1;
+    width: 26%;
+    background: linear-gradient(90deg, transparent, var(--sweep), transparent);
+    transform: translateX(-130%) skewX(-18deg);
+    animation: shine var(--pace) ease-in-out 1.4s infinite;
+    pointer-events: none;
+    content: "";
+  }
+
+  :is(.btn, .btn-line, .btn-text):nth-child(2n)::after {
+    animation-delay: 2.6s;
+  }
+
+  :is(.btn, .btn-line, .btn-text):nth-child(3n)::after {
+    animation-delay: 3.9s;
+  }
+
+  :is(.btn, .btn-line, .btn-text):not(:disabled):hover::after {
+    animation: shine-once 0.9s ease-out;
+  }
+
+  .nail::after {
+    transition:
+      clip-path 0.9s cubic-bezier(0.5, 0, 0.2, 1),
+      opacity 0.15s ease;
+  }
+
+  /* La invitación cae sobre la mesa. */
+  .invitation {
+    animation: invitation 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.15) 0.7s backwards;
+  }
+
+  .polish-coat {
+    transition: height 1s linear;
+  }
+
+  .polish-brush {
+    animation: brush 5.2s ease-in-out infinite alternate;
+  }
+
+  /* La ola corre despacio, a unos 12 cuadros por segundo: no hace falta más y cuida la batería. */
+  .polish-paint {
+    animation: drip 16s steps(192) infinite;
+  }
+
+  .bird-image {
+    animation: bird-image 3.2s ease-in-out infinite;
+  }
+
+  /* Las esperas aparecen recién si tardan, para que no parpadeen en las cargas rápidas. */
+  .loading {
+    animation: appear 0.3s ease-out 0.25s backwards;
+  }
+
+  /* Cada paso de la reserva entra suave. */
+  .step-in {
+    animation: step-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .sheet {
+    animation: sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .sheet::backdrop {
+    animation: appear 0.25s ease-out;
   }
 }
 
@@ -217,13 +859,71 @@
   opacity: 0;
 }
 
-@keyframes bird-note {
+@keyframes shine {
+  30%,
+  100% {
+    transform: translateX(420%) skewX(-18deg);
+  }
+}
+
+@keyframes shine-once {
+  to {
+    transform: translateX(420%) skewX(-18deg);
+  }
+}
+
+@keyframes invitation {
+  from {
+    opacity: 0;
+    transform: translateY(3rem) rotate(-5deg) scale(0.94);
+  }
+}
+
+@keyframes brush {
+  0% {
+    left: 48%;
+    transform: rotate(-5deg);
+  }
+
+  50% {
+    transform: translateY(2px) rotate(4deg);
+  }
+
+  100% {
+    left: 84%;
+    transform: rotate(-3deg);
+  }
+}
+
+@keyframes drip {
+  to {
+    mask-position:
+      0 0,
+      15rem 100%;
+  }
+}
+
+@keyframes bird-image {
   50% {
     transform: translateY(-6px) rotate(-2deg);
   }
 }
 
-@keyframes bird-note-appear {
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(4rem);
+  }
+}
+
+@keyframes appear {
   from {
     opacity: 0;
   }

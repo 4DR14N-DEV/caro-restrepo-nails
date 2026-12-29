@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { api } from "../lib/api";
 import { browserPush, type PushBrowser } from "../lib/push";
+import { Switch } from "./Switch";
 
 type State =
   | { kind: "loading" }
@@ -42,6 +43,7 @@ export function PushToggle({ audience = "admin", offer = false, browser = browse
   const [state, setState] = useState<State>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
+  const detailId = useId();
 
   useEffect(() => {
     let active = true;
@@ -157,51 +159,73 @@ export function PushToggle({ audience = "admin", offer = false, browser = browse
   if (offer && !touched && state.kind !== "off" && !installable) return null;
   if (audience === "client" && state.kind === "message" && !state.useful) return null;
 
-  return (
-    <section className="flex w-full flex-col items-center gap-3 rounded-xl border border-line-soft p-4 text-center">
-      <h2 className="font-medium">{COPY[audience].title}</h2>
-      {state.kind === "loading" && <p className="text-sm text-muted">Cargando…</p>}
-      {state.kind === "message" && <p className="text-sm text-muted">{state.text}</p>}
-      {state.kind === "error" && (
-        <p role="alert" className="text-sm text-danger">
-          {state.text}
-        </p>
-      )}
-      {state.kind === "off" && (
-        <>
-          <p className="text-sm text-muted">{COPY[audience].offer}</p>
+  const { title, offer: pitch } = COPY[audience];
+  const on = state.kind === "on";
+  const problem =
+    state.kind === "error"
+      ? state.text
+      : state.kind === "off" || state.kind === "on"
+        ? state.error
+        : undefined;
+  const detail =
+    state.kind === "message"
+      ? state.text
+      : on
+        ? "Están activos en este dispositivo."
+        : state.kind === "loading"
+          ? "Cargando…"
+          : pitch;
+  const alert = problem && (
+    <p role="alert" className="mt-2 text-[0.9375rem] text-danger">
+      {problem}
+    </p>
+  );
+
+  // Después de reservar: una invitación, con su botón.
+  if (offer) {
+    return (
+      <section className="rounded-lg border border-line px-5 py-5 text-center">
+        <h2 className="text-2xl">{title}</h2>
+        <p className="mt-1.5 text-muted">{detail}</p>
+        {state.kind === "off" && (
           <button
             type="button"
             disabled={busy}
             onClick={() => turnOn(state.publicKey)}
-            className="h-12 rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary disabled:opacity-50"
+            className="btn-line mt-4 w-full"
           >
             Activar avisos en este dispositivo
           </button>
-        </>
-      )}
-      {state.kind === "on" && (
-        <>
-          <p className="text-sm text-muted">Los avisos están activos en este dispositivo.</p>
-          <button
-            type="button"
+        )}
+        {alert}
+      </section>
+    );
+  }
+
+  return (
+    <section className="border-t border-line py-5">
+      <div className="flex items-center gap-4">
+        <div className="flex-1">
+          <h2 className="font-sans text-lg leading-snug font-normal tracking-normal">{title}</h2>
+          <p id={detailId} className="mt-0.5 text-muted">
+            {detail}
+          </p>
+        </div>
+        {(state.kind === "off" || state.kind === "on") && (
+          <Switch
+            label={title}
+            checked={on}
             disabled={busy}
-            onClick={() => turnOff(state.publicKey, state.endpoint)}
-            className={
-              audience === "admin"
-                ? "h-12 rounded-xl border border-line px-6 text-base font-medium disabled:opacity-50 text-ink"
-                : "min-h-11 text-sm text-muted underline disabled:opacity-50"
+            describedBy={detailId}
+            onChange={() =>
+              void (state.kind === "on"
+                ? turnOff(state.publicKey, state.endpoint)
+                : turnOn(state.publicKey))
             }
-          >
-            Desactivar avisos
-          </button>
-        </>
-      )}
-      {(state.kind === "off" || state.kind === "on") && state.error && (
-        <p role="alert" className="text-sm text-danger">
-          {state.error}
-        </p>
-      )}
+          />
+        )}
+      </div>
+      {alert}
     </section>
   );
 }

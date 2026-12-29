@@ -35,9 +35,16 @@ const list =
     json(200, { services });
 
 function row(name: string) {
-  const item = screen.getByText(name).closest("li");
+  const item = screen.getByRole("button", { name: new RegExp(`^Editar ${name}`) }).closest("li");
   if (!item) throw new Error(`No está el servicio ${name}`);
   return within(item);
+}
+const toggle = (name: string) => screen.getByRole("switch", { name: `Mostrar ${name}` });
+
+// Borra lo que trae un campo y escribe otra cosa.
+async function retype(label: string, text: string) {
+  await userEvent.clear(screen.getByLabelText(label));
+  await userEvent.type(screen.getByLabelText(label), text);
 }
 
 afterEach(() => {
@@ -50,10 +57,9 @@ describe("AdminServices: acceso", () => {
     mockApi({ "GET /api/admin/services": () => json(401, { error: "unauthorized" }) });
     render(<AdminServices />);
 
-    expect(
-      await screen.findByText("Ingresa con la cuenta de Caro para administrar los servicios."),
-    ).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Ingresar" }).getAttribute("href")).toBe("/ingreso");
+    expect((await screen.findByRole("link", { name: "Ingresar" })).getAttribute("href")).toBe(
+      "/ingreso?next=%2Fadmin%2Fservicios",
+    );
   });
 
   it("con una cuenta que no es admin avisa que es solo para Caro", async () => {
@@ -74,22 +80,29 @@ describe("AdminServices: acceso", () => {
     });
     render(<AdminServices />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Reintentar" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Intentar de nuevo" }));
     expect(await screen.findByText("Retiro")).toBeTruthy();
   });
 });
 
 describe("AdminServices: lista", () => {
-  it("muestra todos los servicios, marcando los inactivos", async () => {
+  it("muestra todos los servicios con su uña; los apagados dicen «Oculto»", async () => {
     mockApi({ "GET /api/admin/services": list(retiro, retoque) });
     render(<AdminServices />);
 
     expect(await screen.findByText("Retiro")).toBeTruthy();
-    expect(row("Retiro").getByText("$15.000 · 30 min")).toBeTruthy();
-    expect(row("Retiro").queryByText("Inactivo")).toBeNull();
-    expect(row("Retoque").getByText("Inactivo")).toBeTruthy();
-    expect(row("Retiro").getByRole("button", { name: "Desactivar" })).toBeTruthy();
-    expect(row("Retoque").getByRole("button", { name: "Activar" })).toBeTruthy();
+    expect(row("Retiro").getByText("30 min, $15.000")).toBeTruthy();
+    expect(row("Retiro").queryByText("Oculto")).toBeNull();
+    expect(row("Retoque").getByText("Oculto")).toBeTruthy();
+    expect(toggle("Retiro").getAttribute("aria-checked")).toBe("true");
+    expect(toggle("Retoque").getAttribute("aria-checked")).toBe("false");
+    const painted = [...document.querySelectorAll(".nail")].map((nail) =>
+      nail.getAttribute("data-painted"),
+    );
+    expect(painted).toEqual(["true", "false"]);
+    expect(screen.getByRole("link", { name: "Ver como clienta" }).getAttribute("href")).toBe(
+      "/servicios",
+    );
   });
 });
 
@@ -111,7 +124,7 @@ describe("AdminServices: crear", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Agregar servicio" }));
     await userEvent.type(screen.getByLabelText("Nombre"), "Manicure");
     await userEvent.type(screen.getByLabelText("Precio (pesos)"), "25000");
-    await userEvent.type(screen.getByLabelText("Duración (minutos)"), "45");
+    await retype("Duración (minutos)", "45");
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
     expect(await screen.findByText("Manicure")).toBeTruthy();
@@ -132,7 +145,7 @@ describe("AdminServices: crear", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Agregar servicio" }));
     await userEvent.type(screen.getByLabelText("Nombre"), "Manicure");
-    await userEvent.type(screen.getByLabelText("Duración (minutos)"), "32");
+    await retype("Duración (minutos)", "32");
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
     expect(await screen.findByText("La duración debe ser múltiplo de 5 minutos.")).toBeTruthy();
@@ -156,19 +169,19 @@ describe("AdminServices: crear", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Agregar servicio" }));
     await userEvent.type(screen.getByLabelText("Nombre"), "Retiro");
     await userEvent.type(screen.getByLabelText("Precio (pesos)"), "15000");
-    await userEvent.type(screen.getByLabelText("Duración (minutos)"), "30");
+    await retype("Duración (minutos)", "30");
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
     expect(await screen.findByText("Ya existe un servicio con ese nombre.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Guardar" })).toBeTruthy();
   });
 
-  it("cancelar cierra el formulario sin enviar", async () => {
+  it("cerrar la hoja no envía nada", async () => {
     const sent = mockApi({ "GET /api/admin/services": list(retiro) });
     render(<AdminServices />);
 
     await userEvent.click(await screen.findByRole("button", { name: "Agregar servicio" }));
-    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cerrar" }));
 
     expect(screen.queryByLabelText("Nombre")).toBeNull();
     expect(sent).toHaveLength(1);
@@ -183,14 +196,12 @@ describe("AdminServices: editar y activar", () => {
     });
     render(<AdminServices />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Editar" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Editar Retiro/ }));
     expect((screen.getByLabelText("Nombre") as HTMLInputElement).value).toBe("Retiro");
-    const price = screen.getByLabelText("Precio (pesos)");
-    await userEvent.clear(price);
-    await userEvent.type(price, "18000");
+    await retype("Precio (pesos)", "18000");
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
-    expect(await screen.findByText("$18.000 · 30 min")).toBeTruthy();
+    expect(await screen.findByText("30 min, $18.000")).toBeTruthy();
     expect(sent.at(-1)).toEqual({
       route: "PATCH /api/admin/services/s1",
       body: { name: "Retiro", priceCop: 18000, durationMinutes: 30 },
@@ -205,12 +216,12 @@ describe("AdminServices: editar y activar", () => {
     });
     render(<AdminServices />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Desactivar" }));
-    expect(await row("Retiro").findByText("Inactivo")).toBeTruthy();
+    await userEvent.click(await screen.findByRole("switch", { name: "Mostrar Retiro" }));
+    expect(await row("Retiro").findByText("Oculto")).toBeTruthy();
     expect(sent.at(-1)?.body).toEqual({ active: false });
 
-    await userEvent.click(row("Retiro").getByRole("button", { name: "Activar" }));
-    expect(await row("Retiro").findByRole("button", { name: "Desactivar" })).toBeTruthy();
+    await userEvent.click(toggle("Retiro"));
+    expect(await row("Retiro").findByText("30 min, $15.000")).toBeTruthy();
     expect(sent.at(-1)?.body).toEqual({ active: true });
   });
 
@@ -221,16 +232,16 @@ describe("AdminServices: editar y activar", () => {
     });
     render(<AdminServices />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Desactivar" }));
+    await userEvent.click(await screen.findByRole("switch", { name: "Mostrar Retiro" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(
       "No pudimos guardar el cambio de Retiro. Inténtalo de nuevo.",
     );
-    expect(row("Retiro").queryByText("Inactivo")).toBeNull();
+    expect(row("Retiro").queryByText("Oculto")).toBeNull();
   });
 
   it.each([
-    [401, "unauthorized", "Ingresa con la cuenta de Caro para administrar los servicios."],
+    [401, "unauthorized", "Ingresa con la cuenta de Caro para verlo."],
     [403, "forbidden", "Esta página es solo para Caro."],
   ])(
     "si al activar o desactivar responde %i, muestra ese estado en vez de pedir reintentar",
@@ -241,10 +252,10 @@ describe("AdminServices: editar y activar", () => {
       });
       render(<AdminServices />);
 
-      await userEvent.click(await screen.findByRole("button", { name: "Desactivar" }));
+      await userEvent.click(await screen.findByRole("switch", { name: "Mostrar Retiro" }));
 
       expect(await screen.findByText(message)).toBeTruthy();
-      expect(screen.queryByRole("button", { name: "Desactivar" })).toBeNull();
+      expect(screen.queryByRole("switch")).toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();
     },
   );
@@ -256,11 +267,9 @@ describe("AdminServices: editar y activar", () => {
     });
     render(<AdminServices />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Editar" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Editar Retiro/ }));
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
-    expect(
-      await screen.findByText("Ingresa con la cuenta de Caro para administrar los servicios."),
-    ).toBeTruthy();
+    expect(await screen.findByText("Ingresa con la cuenta de Caro para verlo.")).toBeTruthy();
   });
 });

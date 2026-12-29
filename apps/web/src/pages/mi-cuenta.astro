@@ -4,12 +4,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
 <BaseLayout
+  wide
   preload={["/api/auth/me"]}
   title="Mi cuenta · Caro Restrepo Nails"
-  description="Cambia tu contraseña en Caro Restrepo Nails."
+  description="Tus avisos, tu contraseña y tus datos en Caro Restrepo Nails."
 >
-  <main class="mx-auto flex max-w-md flex-col gap-6 px-4 py-10">
-    <h1 class="text-3xl">Mi cuenta</h1>
+  <main class="mx-auto max-w-md px-5 pt-5 pb-10 lg:max-w-4xl lg:pt-9">
+    <h1 class="mb-5 text-[2.75rem] lg:mb-8">Mi cuenta</h1>
     <AccountPage client:load />
   </main>
 </BaseLayout>

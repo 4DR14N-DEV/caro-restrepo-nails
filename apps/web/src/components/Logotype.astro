@@ -1,6 +1,6 @@
 ---
 import flower from "../assets/hibiscus.svg?raw";
-import { LOGO_GLYPHS, LOGO_VIEWBOX } from "../lib/logo-paths";
+import { LOGO_GLYPHS, LOGO_NAILS, LOGO_VIEWBOX } from "../lib/logo-paths";
 
 interface Props {
   // "hero": letrero completo de la portada (nombre, líneas y NAILS).
@@ -46,19 +46,7 @@ const gradient = `${id}-gradient`;
       <g class="logo-nails">
         <line class="logo-line logo-line-left" x1="232" y1="186" x2="92" y2="186" stroke="var(--champagne)" stroke-width="1.5" />
         <line class="logo-line logo-line-right" x1="380" y1="186" x2="520" y2="186" stroke="var(--champagne)" stroke-width="1.5" />
-        <text
-          class="logo-word"
-          x="306"
-          y="197"
-          text-anchor="middle"
-          font-family="Jost Variable, Jost, sans-serif"
-          font-weight="300"
-          font-size="30"
-          letter-spacing="12"
-          fill="var(--champagne)"
-        >
-          NAILS
-        </text>
+        <path class="logo-word" d={LOGO_NAILS} fill="var(--champagne)" />
       </g>
       {/* Solo en la animación de entrada: una cayena en el lugar de la última letra. */}
       <g class="logo-flower" transform="translate(546 92) scale(0.66)" style="display: none" set:html={flower} />

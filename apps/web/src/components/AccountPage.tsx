@@ -1,51 +1,83 @@
-import type { PublicUser } from "@caro/shared";
+import { formatPhone, type PublicUser } from "@caro/shared";
 import { useCallback, useEffect, useState } from "react";
-import { api } from "../lib/api";
+import { api, logoutErrorMessage } from "../lib/api";
+import { loginUrl } from "../lib/next";
+import { browserPush, type PushBrowser } from "../lib/push";
+import { signOut } from "../lib/session";
+import { LoadProblem } from "./LoadProblem";
+import { Loading } from "./Loading";
 import { MyAccount } from "./MyAccount";
-
-const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/mi-cuenta")}`;
+import { PushToggle } from "./PushToggle";
 
 type Load =
-  { state: "loading" } | { state: "error"; message: string } | { state: "ready"; user: PublicUser };
+  { state: "loading" } | { state: "error"; error: string } | { state: "ready"; user: PublicUser };
 
-// "Mi cuenta" en su propia página, para Caro. Las clientas la tienen al final de "Mis citas".
-export function AccountPage() {
+// "Mi cuenta", para las clientas y para Caro: los avisos de este dispositivo, la contraseña, la
+// política de datos y salir. Las clientas también pueden borrar su cuenta. La de Caro vive en su
+// panel (`panel`), con el menú al lado: si llega a la otra, se la lleva ahí.
+export function AccountPage({
+  browser = browserPush,
+  panel = false,
+}: {
+  browser?: PushBrowser;
+  panel?: boolean;
+}) {
   const [load, setLoad] = useState<Load>({ state: "loading" });
+  const [logoutError, setLogoutError] = useState<string>();
 
   const fetchMe = useCallback(async () => {
     setLoad({ state: "loading" });
     const me = await api.me();
-    if (me.ok) return setLoad({ state: "ready", user: me.data.user });
-    if (me.status === 401) return window.location.replace(LOGIN_URL);
-    setLoad({
-      state: "error",
-      message:
-        me.error === "network"
-          ? "No pudimos cargar tu cuenta. Revisa tu internet e inténtalo de nuevo."
-          : "No pudimos cargar tu cuenta. Inténtalo de nuevo en un momento.",
-    });
-  }, []);
+    if (me.ok) {
+      const { user } = me.data;
+      if (panel !== (user.role === "admin")) {
+        return window.location.replace(user.role === "admin" ? "/admin/cuenta" : "/mi-cuenta");
+      }
+      return setLoad({ state: "ready", user });
+    }
+    if (me.status === 401) return window.location.replace(loginUrl("/mi-cuenta"));
+    setLoad({ state: "error", error: me.error });
+  }, [panel]);
 
   useEffect(() => {
     void fetchMe();
   }, [fetchMe]);
 
-  if (load.state === "loading") return <p className="text-muted">Cargando tu cuenta…</p>;
+  if (load.state === "loading") return <Loading label="Cargando tu cuenta" />;
   if (load.state === "error") {
-    return (
-      <div className="flex flex-col items-start gap-3">
-        <p role="alert" className="text-danger">
-          {load.message}
-        </p>
-        <button
-          type="button"
-          onClick={() => void fetchMe()}
-          className="h-12 rounded-xl border border-line px-6 text-base font-medium text-ink"
-        >
-          Reintentar
-        </button>
-      </div>
-    );
+    return <LoadProblem what="tu cuenta" error={load.error} onRetry={() => void fetchMe()} />;
   }
-  return <MyAccount canDelete={load.user.role === "client"} titled={false} />;
+
+  const { name, phone, role } = load.user;
+  async function logout() {
+    if (await signOut(role, browser)) window.location.assign("/");
+    else setLogoutError(logoutErrorMessage);
+  }
+
+  return (
+    <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-16">
+      <div className="mb-6 flex items-center gap-4 rounded-xl bg-soft/60 px-5 py-4.5 lg:mb-0 lg:flex-col lg:py-9 lg:text-center">
+        <span
+          aria-hidden="true"
+          className="display grid size-15 shrink-0 place-items-center rounded-full bg-primary text-3xl leading-none text-on-primary lg:size-22 lg:text-5xl"
+        >
+          {name.trim()[0]?.toUpperCase()}
+        </span>
+        <p className="leading-snug">
+          <span className="display text-2xl leading-tight">{name}</span>
+          <br />
+          <span className="text-muted">{formatPhone(phone)}</span>
+        </p>
+      </div>
+      <div>
+        <PushToggle audience={role} browser={browser} />
+        <MyAccount phone={phone} canDelete={role === "client"} onLogout={() => void logout()} />
+        {logoutError && (
+          <p role="alert" className="mt-4 text-danger">
+            {logoutError}
+          </p>
+        )}
+      </div>
+    </div>
+  );
 }

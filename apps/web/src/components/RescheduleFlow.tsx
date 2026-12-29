@@ -1,11 +1,16 @@
-import { rescheduleTooLateMessage, slotTakenMessage, type MyAppointment } from "@caro/shared";
+import {
+  formatDay,
+  rescheduleTooLateMessage,
+  slotTakenMessage,
+  type MyAppointment,
+} from "@caro/shared";
 import { useEffect, useState } from "react";
 import { api, formErrorMessage } from "../lib/api";
+import { loginUrl } from "../lib/next";
 import type { Change } from "./ChangeDone";
 import { DayPicker } from "./DayPicker";
+import { Sheet } from "./Sheet";
 import { TimePicker } from "./TimePicker";
-
-const LOGIN_URL = `/ingreso?next=${encodeURIComponent("/mis-citas")}`;
 
 interface Props {
   appointment: MyAppointment;
@@ -21,7 +26,8 @@ type List =
   | { state: "ready"; items: string[] };
 
 // Reprogramar (RF09): los mismos días que al reservar y las horas en las que entra esta cita,
-// sin que su propio horario cuente como ocupado. Los servicios no cambian.
+// sin que su propio horario cuente como ocupado. Los servicios no cambian. Elegido el día, la hoja
+// muestra las horas; se puede volver a cambiar.
 export function RescheduleFlow({ appointment, onDone, onProblem, onBack }: Props) {
   const [days, setDays] = useState<List>({ state: "loading" });
   const [date, setDate] = useState<string>();
@@ -79,7 +85,7 @@ export function RescheduleFlow({ appointment, onDone, onProblem, onBack }: Props
         caroWhatsapp: result.data.caroWhatsapp,
       });
     }
-    if (result.status === 401) return window.location.replace(LOGIN_URL);
+    if (result.status === 401) return window.location.replace(loginUrl("/mis-citas"));
     if (result.error === "reschedule_too_late") {
       return onProblem(result.fields?.form ?? rescheduleTooLateMessage);
     }
@@ -93,31 +99,50 @@ export function RescheduleFlow({ appointment, onDone, onProblem, onBack }: Props
   }
 
   return (
-    <div className="flex flex-col gap-3 border-t border-line-soft pt-3">
-      <p className="font-medium">Elige el día nuevo</p>
-      {days.state === "loading" && <p className="text-muted">Cargando días…</p>}
-      {days.state === "error" && (
+    <Sheet
+      title={date ? "¿A qué hora?" : "¿Qué día vienes?"}
+      onClose={onBack}
+      footer={
+        date && (
+          <button
+            type="button"
+            onClick={() => void confirm()}
+            disabled={!time || submitting}
+            className="btn w-full"
+          >
+            {submitting ? "Guardando…" : "Confirmar cambio"}
+          </button>
+        )
+      }
+    >
+      {!date && days.state === "loading" && <p className="text-muted">Cargando días…</p>}
+      {!date && days.state === "error" && (
         <p role="alert" className="text-danger">
           {days.message}
         </p>
       )}
-      {days.state === "ready" && (
-        <DayPicker
-          days={days.items}
-          selected={date}
-          onSelect={(value) => {
-            setDate(value);
-            setTime(undefined);
-            setNotice(undefined);
-          }}
-        />
+      {!date && days.state === "ready" && (
+        <DayPicker days={days.items} selected={date} onSelect={setDate} />
       )}
 
       {date && (
         <>
-          <p className="font-medium">Elige la hora nueva</p>
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <p className="text-muted first-letter:uppercase">{formatDay(date)}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setDate(undefined);
+                setTime(undefined);
+                setNotice(undefined);
+              }}
+              className="btn-text"
+            >
+              Cambiar día
+            </button>
+          </div>
           {notice && (
-            <p role="alert" className="text-danger">
+            <p role="alert" className="mb-4 text-danger">
               {notice}
             </p>
           )}
@@ -142,24 +167,6 @@ export function RescheduleFlow({ appointment, onDone, onProblem, onBack }: Props
             ))}
         </>
       )}
-
-      {date && time && (
-        <button
-          type="button"
-          onClick={() => void confirm()}
-          disabled={submitting}
-          className="h-12 rounded-xl bg-primary hover:bg-primary-hover px-6 text-base font-medium text-on-primary disabled:opacity-60"
-        >
-          {submitting ? "Guardando…" : "Confirmar cambio"}
-        </button>
-      )}
-      <button
-        type="button"
-        onClick={onBack}
-        className="h-12 rounded-xl border border-line px-6 text-base font-medium text-ink"
-      >
-        Volver
-      </button>
-    </div>
+    </Sheet>
   );
 }

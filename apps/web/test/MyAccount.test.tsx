@@ -7,6 +7,8 @@ import { MyAccount } from "../src/components/MyAccount";
 const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(status === 204 ? null : JSON.stringify(body), { status }));
 
+const PHONE = "+573001234567";
+
 type Handler = (body: unknown) => Promise<Response>;
 
 // Responde según método y ruta; guarda cada cuerpo enviado para revisarlo.
@@ -33,7 +35,7 @@ afterEach(() => {
 });
 
 async function openChange() {
-  render(<MyAccount canDelete />);
+  render(<MyAccount phone={PHONE} canDelete onLogout={() => {}} />);
   await userEvent.click(screen.getByRole("button", { name: "Cambiar contraseña" }));
 }
 
@@ -45,10 +47,10 @@ async function fill(current: string, next: string, repeat = next) {
 }
 
 describe("MyAccount: cambiar contraseña", () => {
-  it("está en la sección Mi cuenta y el formulario se abre y se cierra", async () => {
+  it("está en la sección de la cuenta y el formulario se abre y se cierra", async () => {
     mockApi({});
-    render(<MyAccount canDelete />);
-    const section = screen.getByRole("region", { name: "Mi cuenta" });
+    render(<MyAccount phone={PHONE} canDelete onLogout={() => {}} />);
+    const section = screen.getByRole("region", { name: "Tu cuenta" });
     await userEvent.click(within(section).getByRole("button", { name: "Cambiar contraseña" }));
     expect(screen.getByLabelText("Contraseña actual")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
@@ -116,23 +118,27 @@ describe("MyAccount: cambiar contraseña", () => {
     );
   });
 
-  it("si la sesión venció, lleva a ingresar y vuelve a Mis citas", async () => {
+  it("si la sesión venció, lleva a ingresar y vuelve a Mi cuenta", async () => {
     mockApi({ "POST /api/auth/password": () => json(401, { error: "unauthorized" }) });
     const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
     await openChange();
     await fill("clave-actual-1", "nueva-clave-2");
 
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/ingreso?next=%2Fmis-citas"));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/ingreso?next=%2Fmi-cuenta"));
   });
 });
 
 describe("MyAccount: borrar mi cuenta", () => {
   async function openDelete() {
-    render(<MyAccount canDelete />);
+    render(<MyAccount phone={PHONE} canDelete onLogout={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: "Borrar mi cuenta" }));
   }
+  const confirmPhone = (text: string) =>
+    userEvent.type(screen.getByLabelText("Escribe tu celular para confirmar"), text);
+  const erase = () =>
+    screen.getByRole<HTMLButtonElement>("button", { name: "Borrar mi cuenta para siempre" });
 
-  it("explica qué se borra y pide la contraseña; Cancelar vuelve sin borrar", async () => {
+  it("explica qué se borra en una hoja; «No, la conservo» vuelve sin borrar", async () => {
     const sent = mockApi({});
     await openDelete();
 
@@ -141,18 +147,30 @@ describe("MyAccount: borrar mi cuenta", () => {
         "Se borran tu nombre y tu celular, y se cancelan tus citas próximas. Tus citas pasadas quedan sin tus datos. Esto no se puede deshacer.",
       ),
     ).toBeTruthy();
-    expect(screen.getByLabelText("Tu contraseña")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
-    expect(screen.queryByLabelText("Tu contraseña")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "No, la conservo" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(sent).toEqual([]);
   });
 
-  it("con la contraseña borra la cuenta y vuelve al inicio con el aviso", async () => {
+  it("no deja borrar hasta escribir el celular de la cuenta, con o sin espacios", async () => {
+    const sent = mockApi({});
+    await openDelete();
+    expect(erase().disabled).toBe(true);
+    await confirmPhone("300 123 4568");
+    expect(erase().disabled).toBe(true);
+    await userEvent.clear(screen.getByLabelText("Escribe tu celular para confirmar"));
+    await confirmPhone("300 123 4567");
+    expect(erase().disabled).toBe(false);
+    expect(sent).toEqual([]);
+  });
+
+  it("con el celular y la contraseña borra la cuenta y vuelve al inicio con el aviso", async () => {
     const sent = mockApi({ "POST /api/auth/account/delete": () => json(204, null) });
     const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
     await openDelete();
+    await confirmPhone("3001234567");
     await userEvent.type(screen.getByLabelText("Tu contraseña"), "clave-actual-1");
-    await userEvent.click(screen.getByRole("button", { name: "Borrar mi cuenta definitivamente" }));
+    await userEvent.click(erase());
 
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/?cuenta=borrada"));
     expect(sent).toEqual([
@@ -163,8 +181,8 @@ describe("MyAccount: borrar mi cuenta", () => {
   it("sin contraseña no envía nada", async () => {
     const sent = mockApi({});
     await openDelete();
-    await userEvent.click(screen.getByRole("button", { name: "Borrar mi cuenta definitivamente" }));
-
+    await confirmPhone("3001234567");
+    await userEvent.click(erase());
     expect(screen.getByText("Escribe tu contraseña actual.")).toBeTruthy();
     expect(sent).toEqual([]);
   });
@@ -179,8 +197,9 @@ describe("MyAccount: borrar mi cuenta", () => {
     });
     const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
     await openDelete();
+    await confirmPhone("3001234567");
     await userEvent.type(screen.getByLabelText("Tu contraseña"), "mala-clave");
-    await userEvent.click(screen.getByRole("button", { name: "Borrar mi cuenta definitivamente" }));
+    await userEvent.click(erase());
 
     expect(await screen.findByText("La contraseña actual no es correcta.")).toBeTruthy();
     expect(replace).not.toHaveBeenCalled();
@@ -188,7 +207,7 @@ describe("MyAccount: borrar mi cuenta", () => {
 
   it("la cuenta de Caro no muestra Borrar mi cuenta", () => {
     mockApi({});
-    render(<MyAccount canDelete={false} />);
+    render(<MyAccount phone={PHONE} canDelete={false} onLogout={() => {}} />);
     expect(screen.getByRole("button", { name: "Cambiar contraseña" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Borrar mi cuenta" })).toBeNull();
   });

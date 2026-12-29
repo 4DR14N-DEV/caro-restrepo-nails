@@ -1,5 +1,5 @@
+import { isClosedDay } from "@caro/shared";
 import { addDays, addMonths, bogotaInstant, bogotaTime, MINUTE } from "./dates.js";
-import { isClosedDay } from "./holidays.js";
 
 // Motor de disponibilidad (RF05): qué horas de inicio se ofrecen un día para un bloque
 // de cierta duración. Es puro: recibe el día ya cargado de la base.

@@ -15,8 +15,8 @@ const year = new Date().getFullYear();
 -->
 <footer
   class:list={[
-    "sticky top-[100dvh] mx-auto max-w-md px-4 pt-6 text-center text-xs text-muted",
-    bottomBar ? "pb-28" : "pb-4",
+    "sticky top-[100dvh] mx-auto max-w-md px-4 pt-6 text-center text-[0.8125rem] text-muted",
+    bottomBar ? "pb-40" : "pb-4",
   ]}
 >
   <p>
@@ -26,10 +26,10 @@ const year = new Date().getFullYear();
       href="https://github.com/4DR14N-DEV"
       target="_blank"
       rel="noopener noreferrer"
-      class="inline-flex min-h-11 items-center underline underline-offset-2"
+      class="link"
     >
       4DR14N-DEV
     </a>
   </p>
-  <p>© {year} Caro Restrepo Nails. Todos los derechos reservados.</p>
+  <p class="mt-1.5">© {year} Caro Restrepo Nails. Todos los derechos reservados.</p>
 </footer>

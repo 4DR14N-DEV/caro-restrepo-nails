@@ -61,11 +61,6 @@ export type DeleteAccountInput = z.input<typeof deleteAccountSchema>;
 // El nombre que queda en una cuenta borrada: sus citas pasadas se conservan sin sus datos.
 export const DELETED_CLIENT_NAME = "Clienta eliminada";
 
-export type RegisterInput = z.input<typeof registerSchema>;
-export type RegisterData = z.output<typeof registerSchema>;
-export type LoginInput = z.input<typeof loginSchema>;
-export type LoginData = z.output<typeof loginSchema>;
-
 // Usuario tal como lo devuelve la API.
 export interface PublicUser {
   id: string;

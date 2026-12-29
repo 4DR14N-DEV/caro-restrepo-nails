@@ -1,4 +1,6 @@
 import {
+  formatDuration,
+  formatPrice,
   serviceInputSchema,
   SERVICE_LIMITS,
   type AdminService,
@@ -7,7 +9,9 @@ import {
 import { useState, type SubmitEvent } from "react";
 import { formErrorMessage, type ApiResult } from "../lib/api";
 import { fieldErrors } from "../lib/forms";
-import { FormShell } from "./FormShell";
+import { Nail } from "./Nail";
+import { NumberStepper } from "./NumberStepper";
+import { Sheet } from "./Sheet";
 import { TextField } from "./TextField";
 
 interface Props {
@@ -18,30 +22,19 @@ interface Props {
   onCancel: () => void;
 }
 
-// Caro puede escribir "25.000" o "$25000". Los puntos solo se quitan si son de miles
-// ("1.500.000"); "25.5" queda como decimal y el esquema lo rechaza, en vez de guardar
-// 255 sin avisar. Vacío no es 0.
-function toNumber(value: FormDataEntryValue | null): number {
-  const text = String(value ?? "").replace(/[$\s]/g, "");
-  const digits = /^\d{1,3}(\.\d{3})+$/.test(text) ? text.replaceAll(".", "") : text;
-  return digits === "" ? Number.NaN : Number(digits);
-}
-
+// Crear o editar un servicio en una hoja, viendo cómo le queda a la clienta.
 export function ServiceForm({ service, save, onSaved, onCancel }: Props) {
+  const [name, setName] = useState(service?.name ?? "");
+  const [priceCop, setPrice] = useState(service?.priceCop ?? Number.NaN);
+  const [durationMinutes, setDuration] = useState(service?.durationMinutes ?? 60);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-
     // Se valida en el navegador con el mismo esquema que usa la API.
-    const parsed = serviceInputSchema.safeParse({
-      name: String(form.get("name") ?? ""),
-      priceCop: toNumber(form.get("priceCop")),
-      durationMinutes: toNumber(form.get("durationMinutes")),
-    });
+    const parsed = serviceInputSchema.safeParse({ name, priceCop, durationMinutes });
     if (!parsed.success) {
       setFields(fieldErrors(parsed.error.issues));
       setFormError(undefined);
@@ -63,52 +56,78 @@ export function ServiceForm({ service, save, onSaved, onCancel }: Props) {
     }
   }
 
-  const { durationMinutes } = SERVICE_LIMITS;
+  const { priceCop: price, durationMinutes: duration } = SERVICE_LIMITS;
+  const detail = [
+    Number.isFinite(durationMinutes) && formatDuration(durationMinutes),
+    Number.isFinite(priceCop) && formatPrice(priceCop),
+  ].filter(Boolean);
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-line p-4">
-      <h2 className="text-2xl">{service ? `Editar ${service.name}` : "Nuevo servicio"}</h2>
-      <FormShell
-        onSubmit={handleSubmit}
-        submitLabel="Guardar"
-        submitting={submitting}
-        error={formError}
+    <Sheet
+      title={service ? "Editar servicio" : "Nuevo servicio"}
+      onClose={onCancel}
+      footer={
+        <button type="submit" form="servicio" disabled={submitting} className="btn w-full">
+          {submitting ? "Guardando…" : "Guardar"}
+        </button>
+      }
+    >
+      <div className="mb-5 flex items-center gap-4.5">
+        <Nail service={name} painted className="w-12" />
+        <p className="leading-snug text-muted">
+          Así lo ve tu clienta:
+          <br />
+          <span className="text-lg text-ink">{name.trim() || "El nombre del servicio"}</span>
+          <br />
+          {detail.join(", ")}
+        </p>
+      </div>
+      <form
+        id="servicio"
+        noValidate
+        onSubmit={(event) => void handleSubmit(event)}
+        className="flex flex-col gap-4.5"
       >
+        {formError && (
+          <p role="alert" className="rounded-md bg-danger-soft px-4 py-3 text-danger">
+            {formError}
+          </p>
+        )}
         <TextField
           label="Nombre"
           name="name"
-          defaultValue={service?.name}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
           maxLength={SERVICE_LIMITS.name.max}
           required
           error={fields.name}
         />
-        <TextField
+        <NumberStepper
           label="Precio (pesos)"
-          name="priceCop"
-          inputMode="numeric"
-          placeholder="40000"
-          defaultValue={service?.priceCop}
-          required
+          value={priceCop}
+          onChange={setPrice}
+          format={formatPrice}
+          step={5000}
+          min={price.min}
+          max={price.max}
           error={fields.priceCop}
         />
-        <TextField
+        <NumberStepper
           label="Duración (minutos)"
-          name="durationMinutes"
-          inputMode="numeric"
-          placeholder="60"
-          hint={`De ${durationMinutes.min} a ${durationMinutes.max} minutos, en saltos de ${durationMinutes.step}.`}
-          defaultValue={service?.durationMinutes}
-          required
+          value={durationMinutes}
+          onChange={setDuration}
+          format={formatDuration}
+          step={15}
+          min={duration.min}
+          max={duration.max}
           error={fields.durationMinutes}
         />
-      </FormShell>
-      <button
-        type="button"
-        onClick={onCancel}
-        className="h-12 rounded-xl border border-line text-base font-medium text-ink"
-      >
-        Cancelar
-      </button>
-    </div>
+        {service && (
+          <p className="text-[0.9375rem] text-muted">
+            Las citas ya reservadas conservan su precio y su hora.
+          </p>
+        )}
+      </form>
+    </Sheet>
   );
 }

@@ -5,17 +5,16 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
 <BaseLayout
+  veil
   title="Crear cuenta · Caro Restrepo Nails"
   description="Crea tu cuenta para reservar tus citas en Caro Restrepo Nails."
 >
-  <main class="mx-auto flex max-w-md flex-col gap-6 px-4 py-10">
-    <div class="flex flex-col gap-2">
-      <h1 class="text-3xl">Crear cuenta</h1>
-      <p class="text-muted">Solo te pedimos tu nombre y tu celular.</p>
-    </div>
+  <main class="mx-auto max-w-md px-6 pt-10 pb-10 sm:pt-20">
+    <h1 class="text-5xl">Crea tu cuenta</h1>
+    <p class="mt-2.5 mb-7 text-balance text-muted">Tu nombre, tu celular y una contraseña. Nada más.</p>
     <RegisterForm client:load />
-    <p class="text-center text-sm text-muted">
-      ¿Ya tienes cuenta? <a href="/ingreso" data-keep-next class="font-medium underline">Ingresa</a>
+    <p class="mt-4">
+      ¿Ya tienes cuenta? <a href="/ingreso" data-keep-next class="btn-text ml-1.5">Ingresa</a>
     </p>
   </main>
   <KeepNext />

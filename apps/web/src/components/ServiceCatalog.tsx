@@ -1,16 +1,18 @@
 import { selectionSummary, summarize, type PublicService } from "@caro/shared";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
-import { BirdNote } from "./BirdNote";
+import { BirdScreen } from "./BirdScreen";
+import { Loading } from "./Loading";
+import { LoadProblem } from "./LoadProblem";
 import { ServicePicker } from "./ServicePicker";
 
 type Load =
   | { state: "loading" }
-  | { state: "error"; message: string }
+  | { state: "error"; error: string }
   | { state: "ready"; services: PublicService[] };
 
-// Catálogo público: carga los servicios activos y suma los que la clienta marca.
-// La selección todavía no se guarda; se usará al reservar.
+// Catálogo público: los servicios activos, y cuánto suman los que se marcan. Con ellos se sigue a
+// reservar, ya elegidos.
 export function ServiceCatalog() {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -18,17 +20,11 @@ export function ServiceCatalog() {
   const fetchServices = useCallback(async () => {
     setLoad({ state: "loading" });
     const result = await api.services();
-    if (result.ok) {
-      setLoad({ state: "ready", services: result.data.services });
-    } else {
-      setLoad({
-        state: "error",
-        message:
-          result.error === "network"
-            ? "No pudimos cargar los servicios. Revisa tu internet e inténtalo de nuevo."
-            : "No pudimos cargar los servicios. Inténtalo de nuevo en un momento.",
-      });
-    }
+    setLoad(
+      result.ok
+        ? { state: "ready", services: result.data.services }
+        : { state: "error", error: result.error },
+    );
   }, []);
 
   useEffect(() => {
@@ -43,42 +39,38 @@ export function ServiceCatalog() {
     });
   }
 
-  if (load.state === "loading") {
-    return <BirdNote waiting>Cargando servicios…</BirdNote>;
-  }
-
+  if (load.state === "loading") return <Loading label="Cargando los servicios" rows={6} />;
   if (load.state === "error") {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <p role="alert" className="text-danger">
-          {load.message}
-        </p>
-        <button
-          type="button"
-          onClick={() => void fetchServices()}
-          className="h-12 rounded-xl border border-line px-6 text-base font-medium text-ink"
-        >
-          Reintentar
-        </button>
-      </div>
+      <LoadProblem
+        what="los servicios"
+        error={load.error}
+        onRetry={() => void fetchServices()}
+        contact
+      />
     );
   }
-
   if (load.services.length === 0) {
-    return <BirdNote>Pronto publicaremos los servicios.</BirdNote>;
+    return <BirdScreen title="Muy pronto">Pronto publicaremos los servicios.</BirdScreen>;
   }
 
-  const chosen = summarize(load.services.filter((service) => selected.has(service.id)));
+  const chosen = load.services.filter((service) => selected.has(service.id));
+  const query = new URLSearchParams({ servicios: chosen.map(({ id }) => id).join(",") });
 
   return (
     <>
       <ServicePicker services={load.services} selected={selected} onToggle={toggle} />
-      <div className="fixed inset-x-0 bottom-0 border-t border-line-soft bg-surface px-4 py-4">
-        <p role="status" aria-live="polite" className="mx-auto max-w-md text-center font-medium">
-          {chosen.count === 0
-            ? "Elige uno o varios servicios para ver el total."
-            : selectionSummary(chosen)}
-        </p>
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-canvas pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto max-w-md px-5">
+          <p role="status" className="mb-3 text-center">
+            {chosen.length === 0
+              ? "Todavía no eliges ninguno"
+              : selectionSummary(summarize(chosen))}
+          </p>
+          <a href={chosen.length === 0 ? "/reservar" : `/reservar?${query}`} className="btn">
+            Elegir día y hora
+          </a>
+        </div>
       </div>
     </>
   );

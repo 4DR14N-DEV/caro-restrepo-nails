@@ -50,13 +50,13 @@ describe("summarize", () => {
 describe("selectionSummary", () => {
   it("resume la selección en una línea", () => {
     expect(selectionSummary({ count: 2, durationMinutes: 150, priceCop: 100000 })).toBe(
-      "2 servicios · 2 h 30 min · $100.000",
+      "2 servicios, 2 h 30 min, $100.000",
     );
   });
 
   it("usa singular con un solo servicio", () => {
     expect(selectionSummary({ count: 1, durationMinutes: 30, priceCop: 15000 })).toBe(
-      "1 servicio · 30 min · $15.000",
+      "1 servicio, 30 min, $15.000",
     );
   });
 });

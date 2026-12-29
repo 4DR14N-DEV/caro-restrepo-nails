@@ -5,14 +5,16 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
 <BaseLayout
+  veil
   title="Ingresar · Caro Restrepo Nails"
   description="Ingresa con tu celular para ver y reservar tus citas en Caro Restrepo Nails."
 >
-  <main class="mx-auto flex max-w-md flex-col gap-6 px-4 py-10">
-    <h1 class="text-3xl">Ingresar</h1>
+  <main class="mx-auto max-w-md px-6 pt-14 pb-10 sm:pt-20">
+    <h1 class="text-5xl">Qué bueno verte</h1>
+    <p class="mt-2.5 mb-8 text-muted">Ingresa para ver y reservar tus citas.</p>
     <LoginForm client:load />
-    <p class="text-center text-sm text-muted">
-      ¿No tienes cuenta? <a href="/registro" data-keep-next class="font-medium underline">Créala aquí</a>
+    <p class="mt-6 border-t border-line pt-3">
+      ¿Primera vez aquí? <a href="/registro" data-keep-next class="btn-text ml-1.5">Crea tu cuenta</a>
     </p>
   </main>
   <KeepNext />

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { nextPath } from "../src/lib/next";
+import { loginUrl, nextPath } from "../src/lib/next";
+
+describe("loginUrl", () => {
+  it("lleva a ingresar y vuelve a la misma página, con su consulta", () => {
+    expect(loginUrl("/mis-citas")).toBe("/ingreso?next=%2Fmis-citas");
+    const url = new URL(loginUrl("/reservar?servicios=s1,s2"), "https://caro.test");
+    expect(nextPath(url.search)).toBe("/reservar?servicios=s1,s2");
+  });
+});
 
 describe("nextPath", () => {
   it("vuelve a una ruta interna, con su consulta", () => {

@@ -1,10 +1,31 @@
-import { isUuid, type ClientRow, type ClientSummary, type PasswordReset } from "@caro/shared";
-import { and, asc, count, eq, gte, ilike, isNull, like, or } from "drizzle-orm";
+import {
+  isUuid,
+  type ClientRow,
+  type ClientSummary,
+  type ClientUpcoming,
+  type PasswordReset,
+} from "@caro/shared";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  like,
+  lt,
+  max,
+  min,
+  or,
+} from "drizzle-orm";
 import { Router, type Response } from "express";
 import { generatePassword, hashPassword } from "../auth/password.js";
 import { clearAttempts, limitKey, loginPhoneLimit } from "../auth/rate-limit.js";
 import { requireAdmin } from "../auth/require-admin.js";
-import { bogotaDate } from "../booking/dates.js";
+import { loadAgenda } from "../booking/admin-agenda-routes.js";
+import { bogotaDate, bogotaTime } from "../booking/dates.js";
 import type { Database } from "../db/client.js";
 import { appointments, sessions, users } from "../db/schema.js";
 import { saveNotices, type NewNotice } from "../notices/save.js";
@@ -57,10 +78,12 @@ export function adminClientsRouter(
     res.set("Cache-Control", "no-store").json({ clients });
   });
 
-  // Todas las clientas con cuenta, por nombre: cuándo se registraron y cuántas citas
-  // agendadas tienen desde ahora. Las admins y las cuentas borradas no aparecen.
+  // Todas las clientas con cuenta, por nombre: cuándo se registraron, cuántas citas agendadas
+  // tienen desde ahora, cuándo es la primera y cuándo vinieron por última vez. Las admins y las
+  // cuentas borradas no aparecen.
   router.get("/list", async (_req, res) => {
-    const [rows, counts] = await Promise.all([
+    const current = now();
+    const [rows, scheduled, visits] = await Promise.all([
       db
         .select({
           id: users.id,
@@ -72,26 +95,69 @@ export function adminClientsRouter(
         .where(and(eq(users.role, "client"), isNull(users.anonymizedAt)))
         .orderBy(asc(users.name), asc(users.id)),
       db
-        .select({ clientId: appointments.clientId, upcoming: count() })
+        .select({
+          clientId: appointments.clientId,
+          upcoming: count(),
+          next: min(appointments.startAt),
+        })
         .from(appointments)
-        .where(and(eq(appointments.status, "scheduled"), gte(appointments.startAt, now())))
+        .where(and(eq(appointments.status, "scheduled"), gte(appointments.startAt, current)))
+        .groupBy(appointments.clientId),
+      // Una agendada que ya pasó también es una visita: Caro no siempre las marca.
+      db
+        .select({ clientId: appointments.clientId, last: max(appointments.startAt) })
+        .from(appointments)
+        .where(
+          and(
+            inArray(appointments.status, ["scheduled", "completed"]),
+            lt(appointments.startAt, current),
+          ),
+        )
         .groupBy(appointments.clientId),
     ]);
-    const upcoming = new Map(counts.map((row) => [row.clientId, row.upcoming]));
-    const clients: ClientRow[] = rows.flatMap((row) =>
-      row.phone
-        ? [
-            {
-              id: row.id,
-              name: row.name,
-              phone: row.phone,
-              registeredOn: bogotaDate(row.createdAt),
-              upcoming: upcoming.get(row.id) ?? 0,
-            },
-          ]
-        : [],
-    );
+    const byClient = new Map(scheduled.map((row) => [row.clientId, row]));
+    const lastVisits = new Map(visits.map((row) => [row.clientId, row.last]));
+    const clients: ClientRow[] = rows.flatMap((row) => {
+      if (!row.phone) return [];
+      const next = byClient.get(row.id)?.next;
+      const last = lastVisits.get(row.id);
+      return [
+        {
+          id: row.id,
+          name: row.name,
+          phone: row.phone,
+          registeredOn: bogotaDate(row.createdAt),
+          upcoming: byClient.get(row.id)?.upcoming ?? 0,
+          next: next ? { date: bogotaDate(next), time: bogotaTime(next) } : null,
+          lastVisit: last ? bogotaDate(last) : null,
+        },
+      ];
+    });
     res.set("Cache-Control", "no-store").json({ clients });
+  });
+
+  // Las citas agendadas de una clienta desde ahora, para su ficha.
+  router.get("/:id/appointments", async (req, res) => {
+    const id = req.params.id;
+    if (!isUuid(id)) return notFound(res);
+    const [client] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.id, id), eq(users.role, "client"), isNull(users.anonymizedAt)));
+    if (!client) return notFound(res);
+    const current = now();
+    const result: ClientUpcoming = {
+      appointments: await loadAgenda(
+        db,
+        and(
+          eq(appointments.clientId, id),
+          eq(appointments.status, "scheduled"),
+          gte(appointments.startAt, current),
+        ),
+        current,
+      ),
+    };
+    res.set("Cache-Control", "no-store").json(result);
   });
 
   // Clave nueva para una clienta que olvidó la suya (RF17). Se muestra una sola vez; cierra

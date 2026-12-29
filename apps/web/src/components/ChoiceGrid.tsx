@@ -4,10 +4,12 @@ interface Props {
   options: { value: string; label: string }[];
   selected: string | undefined;
   onSelect: (value: string) => void;
+  // Con borde de rayas: se pueden elegir, pero piden algo más (cerrar más tarde).
+  dashed?: boolean;
 }
 
 // Botones grandes para elegir una sola opción (un día, una hora).
-export function ChoiceGrid({ label, options, selected, onSelect }: Props) {
+export function ChoiceGrid({ label, options, selected, onSelect, dashed = false }: Props) {
   return (
     <div role="group" aria-label={label} className="grid grid-cols-3 gap-2">
       {options.map((option) => {
@@ -18,10 +20,10 @@ export function ChoiceGrid({ label, options, selected, onSelect }: Props) {
             type="button"
             aria-pressed={active}
             onClick={() => onSelect(option.value)}
-            className={`h-12 rounded-xl border text-base font-medium ${
+            className={`min-h-12.5 pick rounded-md border px-1 font-medium tabular-nums ${dashed ? "border-dashed" : ""} ${
               active
                 ? "border-primary bg-primary text-on-primary"
-                : "border-line bg-surface hover:border-accent"
+                : `${dashed ? "border-edge" : "border-line"} bg-surface`
             }`}
           >
             {option.label}
