@@ -87,7 +87,7 @@ export function RegisterForm() {
           />
           <span>
             Acepto la{" "}
-            <a href="/politica-de-datos" target="_blank" className="underline underline-offset-3">
+            <a href="/politica-de-datos" target="_blank" className="link">
               política de tratamiento de datos
             </a>
             .

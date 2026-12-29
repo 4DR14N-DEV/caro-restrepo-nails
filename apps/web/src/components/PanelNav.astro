@@ -3,7 +3,7 @@ import { Icon, type IconName } from "./Icon";
 import Logotype from "./Logotype.astro";
 import { ThemeToggle } from "./ThemeToggle";
 
-export type PanelSection = "agenda" | "clientas" | "servicios" | "horario";
+export type PanelSection = "agenda" | "clientas" | "servicios" | "horario" | "cuenta";
 
 interface Props {
   active: PanelSection;
@@ -16,6 +16,7 @@ const sections: { id: PanelSection; label: string; icon: IconName }[] = [
   { id: "clientas", label: "Clientas", icon: "clients" },
   { id: "servicios", label: "Servicios", icon: "services" },
   { id: "horario", label: "Horario", icon: "schedule" },
+  { id: "cuenta", label: "Cuenta", icon: "account" },
 ];
 ---
 
@@ -26,7 +27,7 @@ const sections: { id: PanelSection; label: string; icon: IconName }[] = [
 }
 <nav
   aria-label="Panel"
-  class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-[1fr_1fr_4.5rem_1fr_1fr] items-center border-t border-line bg-surface px-2 pt-2 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:sticky md:inset-auto md:top-0 md:flex md:h-dvh md:flex-col md:gap-2 md:border-t-0 md:border-r md:py-5.5 lg:items-stretch lg:gap-1.5 lg:px-3.5"
+  class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-[1fr_1fr_3.75rem_1fr_1fr_1fr] items-center border-t border-line bg-surface px-1.5 pt-2 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:sticky md:inset-auto md:top-0 md:flex md:h-dvh md:flex-col md:gap-2 md:border-t-0 md:border-r md:py-5.5 lg:items-stretch lg:gap-1.5 lg:px-3.5"
 >
   <a
     href="/"
@@ -39,7 +40,7 @@ const sections: { id: PanelSection; label: string; icon: IconName }[] = [
   <a
     href="/admin/agenda?nueva=1"
     data-new-appointment
-    class="order-3 flex h-13 w-14.5 items-center justify-center gap-2 justify-self-center rounded-lg bg-primary font-medium text-on-primary hover:bg-primary-hover md:order-none md:mb-3.5 md:h-14.5 lg:h-12.5 lg:w-full lg:rounded-md"
+    class="order-3 h-13 w-13 justify-self-center btn min-h-0 px-0 md:order-none md:mb-3.5 md:h-14.5 md:w-14.5 lg:h-12.5 lg:w-full"
   >
     <Icon name="plus" size={26} weight={2} />
     <span class="sr-only lg:not-sr-only">Nueva cita</span>
@@ -50,13 +51,13 @@ const sections: { id: PanelSection; label: string; icon: IconName }[] = [
         href={`/admin/${id}`}
         aria-current={id === active ? "page" : undefined}
         class:list={[
-          "flex min-h-14 flex-col items-center justify-center gap-0.75 rounded-md text-[0.8125rem] md:h-17 md:w-19 md:text-sm md:text-ink lg:h-12 lg:min-h-12 lg:w-full lg:flex-row lg:justify-start lg:gap-3 lg:px-3.5 lg:text-base",
+          "flex min-h-14 flex-col items-center justify-center gap-0.75 rounded-lg text-xs md:h-17 md:w-19 md:text-sm md:text-ink lg:h-12 lg:min-h-12 lg:w-full lg:flex-row lg:justify-start lg:gap-3 lg:px-3.5 lg:text-base",
           // En el celular, "Nueva cita" va en el medio.
-          ["order-1", "order-2", "order-4", "order-5"][index],
+          ["order-1", "order-2", "order-4", "order-5", "order-6"][index],
           "md:order-none",
           id === active
-            ? "font-medium text-accent md:bg-surface-alt"
-            : "text-muted hover:text-ink md:hover:bg-surface-alt",
+            ? "font-semibold text-accent md:bg-soft"
+            : "text-muted hover:text-accent md:hover:bg-soft/60",
         ]}
       >
         <Icon name={icon} size={23} weight={1.8} />
@@ -67,10 +68,5 @@ const sections: { id: PanelSection; label: string; icon: IconName }[] = [
   <span
     aria-hidden="true"
     class="bird-image mx-auto mt-auto hidden size-19 md:block lg:size-26"></span>
-  <div class="hidden items-center justify-center md:flex md:flex-col lg:flex-row lg:justify-between lg:pl-3.5">
-    <a href="/mi-cuenta" class="flex min-h-12 items-center text-sm text-muted hover:text-ink lg:text-base">
-      Mi cuenta
-    </a>
-    <span class="md:[&_button]:mr-0"><ThemeToggle client:idle /></span>
-  </div>
+  <span class="hidden justify-center md:flex md:[&_button]:mr-0"><ThemeToggle client:idle /></span>
 </nav>

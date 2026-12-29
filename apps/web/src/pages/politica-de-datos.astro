@@ -1,9 +1,13 @@
 ---
+import flower from "../assets/hibiscus.svg?raw";
+import WaxSeal from "../components/WaxSeal.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { askCaro, caroWhatsappNumber } from "../lib/contact";
 
-// Borrador pendiente de revisión por Caro.
+// Borrador pendiente de revisión por Caro. Cada dato que se menciona sale del código: si cambia qué
+// se guarda o por cuánto tiempo, se cambia también acá.
 // Canal para que las clientas ejerzan sus derechos: el WhatsApp de Caro.
+const whatsappUrl = askCaro("Hola Caro, te escribo por mis datos personales.");
 const updatedAt = "29 de diciembre de 2026";
 ---
 
@@ -11,75 +15,311 @@ const updatedAt = "29 de diciembre de 2026";
   title="Política de tratamiento de datos · Caro Restrepo Nails"
   description="Cómo Caro Restrepo Nails trata tus datos personales (Ley 1581 de 2012)."
 >
-  <main class="mx-auto flex max-w-2xl flex-col gap-6 px-5 pt-5 pb-10 leading-relaxed">
-    <h1 class="text-[2.75rem] text-balance">Política de tratamiento de datos personales</h1>
-    <p class="text-sm text-muted">Última actualización: {updatedAt}</p>
+  <main class="mx-auto max-w-3xl px-3 pt-4 pb-12 sm:px-6 lg:pt-8">
+    <article class="parchment">
+      <span class="flower flower-top" aria-hidden="true" set:html={flower} />
+      <span class="flower flower-bottom" aria-hidden="true" set:html={flower} />
+      <header>
+        <p class="dateline">Última actualización: <span>{updatedAt}</span></p>
+        <h1>Política de tratamiento de datos personales</h1>
+        <p class="lead">Qué sabemos de ti, para qué lo usamos y cómo lo cuidamos.</p>
+      </header>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="mt-3 text-3xl">Quién es responsable de tus datos</h2>
-      <p>
-        Caro Restrepo Nails es responsable del tratamiento de tus datos personales, de acuerdo con la
-        Ley 1581 de 2012 y el Decreto 1377 de 2013. Contacto: WhatsApp{" "}
-        <a href={askCaro("Hola Caro, te escribo por mis datos personales.")} class="underline underline-offset-3">{caroWhatsappNumber}</a>.
-      </p>
-    </section>
+      <section>
+        <h2>Quién es responsable de tus datos</h2>
+        <p>
+          Caro Restrepo Nails es responsable del tratamiento de tus datos personales, de acuerdo con
+          la Ley 1581 de 2012 y el Decreto 1377 de 2013. Contacto: WhatsApp{" "}
+          <a href={whatsappUrl}>{caroWhatsappNumber}</a>.
+        </p>
+      </section>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="mt-3 text-3xl">Qué datos recogemos</h2>
-      <p>
-        Solo tu nombre, tu número de celular y las citas que reservas. Tu contraseña se guarda cifrada:
-        nadie puede leerla, ni siquiera Caro.
-      </p>
-      <p>
-        Si activas los avisos, guardamos también la dirección que tu navegador crea para recibirlos
-        en ese dispositivo. Los avisos pasan por el servicio de tu navegador (Google, Apple, Mozilla
-        o Microsoft), cifrados. Puedes desactivarlos cuando quieras en "Mi cuenta".
-      </p>
-    </section>
+      <section>
+        <h2>Qué datos guardamos</h2>
+        <ul>
+          <li>Tu nombre y tu número de celular.</li>
+          <li>
+            Tu contraseña, cifrada: nadie puede leerla, ni siquiera Caro. Si la olvidas, ella solo
+            puede darte una nueva.
+          </li>
+          <li>
+            Tus citas: los servicios, el día, la hora, el precio y si viniste. Caro las ve junto con
+            tu nombre y tu celular.
+          </li>
+          <li>La fecha en la que aceptaste esta política.</li>
+          <li>
+            Las novedades de tus citas y de tu cuenta, por 90 días, para mostrártelas en la app.
+          </li>
+          <li>
+            Si activas los avisos, la dirección que tu navegador crea para recibirlos en ese
+            dispositivo. Los avisos viajan cifrados por el servicio de tu navegador (Google, Apple,
+            Mozilla o Microsoft) y los apagas cuando quieras en "Mi cuenta".
+          </li>
+          <li>
+            Para proteger las cuentas, cuántos intentos de ingreso hubo desde un celular o una
+            conexión a internet.
+          </li>
+        </ul>
+      </section>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="mt-3 text-3xl">Para qué los usamos</h2>
-      <ul class="list-disc pl-5">
-        <li>Crear tu cuenta y permitirte ingresar.</li>
-        <li>Agendar, cambiar y cancelar tus citas.</li>
-        <li>Recordarte tus citas y comunicarnos contigo por WhatsApp sobre ellas.</li>
-        <li>Avisarte dentro de la app los cambios en tus citas y en tu cuenta.</li>
-      </ul>
-      <p>No vendemos ni compartimos tus datos con terceros para publicidad.</p>
-    </section>
+      <section>
+        <h2>Qué queda en tu dispositivo</h2>
+        <p>
+          Una cookie que mantiene tu sesión abierta hasta por 30 días, y el tema que elegiste, claro u
+          oscuro. No usamos cookies de publicidad ni programas que sigan lo que haces.
+        </p>
+      </section>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="mt-3 text-3xl">Tus derechos</h2>
-      <p>Como titular de los datos puedes:</p>
-      <ul class="list-disc pl-5">
-        <li>Conocer, actualizar y corregir tus datos.</li>
-        <li>Pedir prueba de la autorización que nos diste.</li>
-        <li>Saber cómo hemos usado tus datos.</li>
-        <li>Revocar la autorización y pedir que borremos tus datos.</li>
-        <li>Presentar quejas ante la Superintendencia de Industria y Comercio.</li>
-      </ul>
-      <p>
-        Puedes borrar tu cuenta cuando quieras, desde "Mi cuenta". Al hacerlo, eliminamos tu nombre
-        y tu celular, cancelamos tus citas próximas y conservamos solo el registro anónimo de las
-        citas pasadas.
-      </p>
-    </section>
+      <section>
+        <h2>Para qué los usamos</h2>
+        <ul>
+          <li>Crear tu cuenta y permitirte ingresar.</li>
+          <li>Agendar, cambiar y cancelar tus citas.</li>
+          <li>Recordarte tus citas y comunicarnos contigo por WhatsApp sobre ellas.</li>
+          <li>Avisarte dentro de la app los cambios en tus citas y en tu cuenta.</li>
+        </ul>
+        <p>No vendemos ni compartimos tus datos con terceros para publicidad.</p>
+      </section>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="mt-3 text-3xl">Cómo ejercer tus derechos</h2>
-      <p>
-        Escríbenos por WhatsApp al{" "}
-        <a href={askCaro("Hola Caro, te escribo por mis datos personales.")} class="underline underline-offset-3">{caroWhatsappNumber}</a>. Respondemos consultas en máximo 10 días hábiles y reclamos en máximo 15
-        días hábiles, como indica la ley.
-      </p>
-    </section>
+      <section>
+        <h2>Dónde se guardan</h2>
+        <p>
+          En los servicios que hacen funcionar esta página: Netlify, que la publica, y Supabase, que
+          guarda la base de datos. Sus servidores pueden estar fuera de Colombia, y la información
+          viaja cifrada. También hacemos copias de respaldo privadas, por si algo falla.
+        </p>
+        <p>
+          Cuando abres WhatsApp o Google Calendar desde aquí, tú decides qué envías, y lo tratan según
+          sus propias políticas.
+        </p>
+      </section>
 
-    <section class="flex flex-col gap-2">
-      <h2 class="mt-3 text-3xl">Vigencia</h2>
-      <p>
-        Esta política rige desde su publicación. Guardamos tus datos mientras tengas una cuenta activa.
-        Si la cambiamos, te lo avisaremos en este sitio.
-      </p>
-    </section>
+      <section>
+        <h2>Tus derechos</h2>
+        <p>Como titular de los datos puedes:</p>
+        <ul>
+          <li>Conocer, actualizar y corregir tus datos.</li>
+          <li>Pedir prueba de la autorización que nos diste.</li>
+          <li>Saber cómo hemos usado tus datos.</li>
+          <li>Revocar la autorización y pedir que borremos tus datos.</li>
+          <li>Presentar quejas ante la Superintendencia de Industria y Comercio.</li>
+        </ul>
+        <p>
+          Puedes borrar tu cuenta cuando quieras, desde "Mi cuenta", confirmando con tu celular y tu
+          contraseña. Al hacerlo eliminamos tu nombre y tu celular, cancelamos tus citas próximas y
+          conservamos solo el registro anónimo de las citas pasadas. En una copia de respaldo anterior
+          pueden seguir hasta que esa copia se elimine.
+        </p>
+      </section>
+
+      <section>
+        <h2>Cómo ejercer tus derechos</h2>
+        <p>
+          Escríbenos por WhatsApp al{" "}
+          <a href={whatsappUrl}>{caroWhatsappNumber}</a>. Respondemos consultas en máximo 10 días
+          hábiles y reclamos en máximo 15 días hábiles, como indica la ley.
+        </p>
+      </section>
+
+      <section>
+        <h2>Vigencia</h2>
+        <p>
+          Esta política rige desde su publicación. Guardamos tus datos mientras tengas una cuenta
+          activa. Si la cambiamos, te lo avisaremos en este sitio.
+        </p>
+      </section>
+
+      <WaxSeal class="seal" />
+    </article>
   </main>
 </BaseLayout>
+
+<style is:global>
+  /* Un pergamino viejo, rosado, con el borde comido y las cayenas de la marca. Es papel en los dos
+     temas: sus colores no cambian. */
+  .parchment {
+    position: relative;
+    isolation: isolate;
+    padding: 4.5rem 1.75rem 3rem;
+    color: #4a2b26;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 470;
+    font-variation-settings: "opsz" 8;
+    line-height: 1.62;
+  }
+
+  .parchment::before,
+  .parchment::after {
+    position: absolute;
+    z-index: -2;
+    content: "";
+  }
+
+  /* El borde rasgado es una imagen que se repite sin costuras; adentro, el mismo color de papel con
+     manchas suaves. */
+  .parchment::before {
+    inset: 0;
+    border: 4rem solid transparent;
+    border-image: url("/img/parchment-edge.webp") 130 / 4rem round;
+    background:
+      radial-gradient(52% 24rem at 40% 12%, rgb(206 128 112 / 0.22), transparent 72%),
+      radial-gradient(50% 26rem at 62% 40%, rgb(196 136 96 / 0.22), transparent 72%),
+      radial-gradient(50% 26rem at 38% 74%, rgb(206 128 112 / 0.2), transparent 72%),
+      #f5e3d1;
+    background-clip: padding-box;
+    background-origin: padding-box;
+    filter: drop-shadow(0 12px 18px rgb(60 20 20 / 0.24));
+  }
+
+  /* Un marco fino, como en las cartas antiguas. */
+  .parchment::after {
+    inset: 1.375rem 1rem;
+    z-index: -1;
+    border: 1px solid rgb(160 98 70 / 0.55);
+    outline: 1px solid rgb(160 98 70 / 0.25);
+    outline-offset: 4px;
+  }
+
+  /* Las cayenas, como dibujadas con tinta aguada. */
+  .parchment .flower {
+    position: absolute;
+    z-index: -1;
+    width: 9rem;
+    opacity: 0.34;
+    pointer-events: none;
+  }
+
+  .parchment .flower svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .parchment .flower .petal path {
+    fill: rgb(200 110 100 / 0.22);
+    stroke: #8f3a34;
+    stroke-width: 1;
+    stroke-opacity: 0.9;
+  }
+
+  .parchment .flower-top {
+    top: 1rem;
+    right: 0.75rem;
+    width: clamp(5.5rem, 22vw, 9rem);
+    rotate: 14deg;
+  }
+
+  .parchment .flower-bottom {
+    bottom: 2.5rem;
+    left: 0.5rem;
+    rotate: -20deg;
+  }
+
+  .parchment header {
+    margin-bottom: 2.25rem;
+    text-align: center;
+  }
+
+  .parchment h1 {
+    margin: 0.75rem auto 1rem;
+    max-width: 13ch;
+    color: #7a1830;
+    font-size: clamp(2.125rem, 9vw, 3.125rem);
+    text-wrap: balance;
+  }
+
+  .parchment .dateline {
+    color: #7a5246;
+    font-size: 1rem;
+  }
+
+  /* La fecha, en su renglón: así no pasa por encima de la cayena. */
+  .parchment .dateline span {
+    display: block;
+  }
+
+  .parchment .lead {
+    margin-inline: auto;
+    max-width: 30ch;
+    font-size: 1.25rem;
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+
+  .parchment section + section {
+    margin-top: 2rem;
+  }
+
+  .parchment h2 {
+    margin-bottom: 0.625rem;
+    color: #7a1830;
+    font-size: 1.625rem;
+  }
+
+  .parchment p + p,
+  .parchment ul + p,
+  .parchment p + ul {
+    margin-top: 0.75rem;
+  }
+
+  .parchment li {
+    position: relative;
+    padding-left: 1.5rem;
+  }
+
+  .parchment li + li {
+    margin-top: 0.375rem;
+  }
+
+  /* Cada punto, una gota de esmalte. */
+  .parchment li::before {
+    position: absolute;
+    top: 0.62em;
+    left: 0.25rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 0 50% 50% 50%;
+    background: #a81a34;
+    rotate: 45deg;
+    content: "";
+  }
+
+  .parchment a {
+    border-bottom: 1.5px solid rgb(168 26 52 / 0.55);
+    color: #7a1830;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .parchment a:hover {
+    border-color: #a81a34;
+    background-color: rgb(168 26 52 / 0.12);
+  }
+
+  .parchment .seal {
+    display: block;
+    width: 10rem;
+    margin: 2rem 0 0 auto;
+    rotate: -9deg;
+  }
+
+  @media (min-width: 40rem) {
+    .parchment {
+      padding: 5.5rem 4.5rem 4rem;
+    }
+
+    .parchment::after {
+      inset: 1.75rem 1.625rem;
+    }
+
+    .parchment .flower {
+      width: 13rem;
+    }
+
+    .parchment .seal {
+      width: 12rem;
+      margin-right: -1rem;
+    }
+  }
+</style>

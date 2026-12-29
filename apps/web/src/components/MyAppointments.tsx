@@ -12,6 +12,7 @@ import { AskCaro } from "./AskCaro";
 import { BirdScreen } from "./BirdScreen";
 import { CancelSheet } from "./CancelSheet";
 import { ChangeDone, type Change } from "./ChangeDone";
+import { Icon } from "./Icon";
 import { Loading } from "./Loading";
 import { LoadProblem } from "./LoadProblem";
 import { NextAppointment } from "./NextAppointment";
@@ -66,7 +67,7 @@ export function MyAppointments() {
     }
     if (!me.ok) return setLoad({ state: "error", error: me.error });
     // Caro no tiene citas propias: lo que necesita de esta página es su cuenta.
-    if (me.data.user.role === "admin") return window.location.replace("/mi-cuenta");
+    if (me.data.user.role === "admin") return window.location.replace("/admin/cuenta");
     if (!result.ok) return setLoad({ state: "error", error: result.error });
     if (latest?.ok) setNews(latest.data.notices);
     setLoad({
@@ -149,7 +150,7 @@ export function MyAppointments() {
             title={history.length > 0 ? "No tienes citas próximas" : "Todavía no tienes citas"}
             actions={
               <>
-                <a href="/reservar" className="btn shine w-full">
+                <a href="/reservar" className="btn w-full">
                   Reservar cita
                 </a>
                 <a href="/servicios" className="btn-text mt-2">
@@ -194,7 +195,10 @@ export function MyAppointments() {
 
         {history.length > 0 && (
           <details>
-            <summary className="btn-text cursor-pointer text-muted">Ver citas anteriores</summary>
+            <summary className="btn-text cursor-pointer pl-2.5">
+              <Icon name="next" size={17} weight={2.2} />
+              Ver citas anteriores
+            </summary>
             <ul aria-label="Citas anteriores" className="mt-2 border-b border-line">
               {history.map((appointment) => (
                 <AppointmentRow

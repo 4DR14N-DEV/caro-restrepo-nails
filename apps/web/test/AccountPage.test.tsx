@@ -22,7 +22,7 @@ afterEach(() => {
 describe("AccountPage", () => {
   it("Caro puede cambiar su contraseña, pero no borrar su cuenta", async () => {
     mockMe(json(200, { user: caro, unreadNotices: 0 }));
-    render(<AccountPage />);
+    render(<AccountPage panel />);
     expect(await screen.findByRole("button", { name: "Cambiar contraseña" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Borrar mi cuenta" })).toBeNull();
   });
@@ -43,7 +43,7 @@ describe("AccountPage", () => {
       ),
     );
     render(<AccountPage browser={fakeBrowser()} />);
-    expect(await screen.findByText("Caro Restrepo, 300 744 5676")).toBeTruthy();
+    expect(await screen.findByText("300 744 5676")).toBeTruthy();
     expect(
       (await screen.findByRole("switch", { name: "Avisos de tus citas" })).getAttribute(
         "aria-checked",
@@ -63,7 +63,7 @@ describe("AccountPage", () => {
       ),
     );
     const assign = vi.spyOn(window.location, "assign").mockImplementation(() => {});
-    render(<AccountPage browser={fakeBrowser()} />);
+    render(<AccountPage panel browser={fakeBrowser()} />);
     await userEvent.click(await screen.findByRole("button", { name: "Salir" }));
     expect((await screen.findByRole("alert")).textContent).toBe(
       "No pudimos cerrar tu sesión. Inténtalo de nuevo.",
@@ -75,6 +75,17 @@ describe("AccountPage", () => {
     await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
   });
 
+  it("la de Caro vive en su panel y la de una clienta no: cada una va a la suya", async () => {
+    const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
+    mockMe(json(200, { user: caro, unreadNotices: 0 }));
+    render(<AccountPage />);
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/admin/cuenta"));
+    cleanup();
+    mockMe(json(200, { user: { ...caro, role: "client" }, unreadNotices: 0 }));
+    render(<AccountPage panel />);
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/mi-cuenta"));
+  });
+
   it("sin sesión lleva a ingresar y vuelve", async () => {
     mockMe(json(401, { error: "unauthorized" }));
     const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
@@ -84,7 +95,7 @@ describe("AccountPage", () => {
 
   it("si no carga, avisa y permite reintentar", async () => {
     mockMe(json(500, { error: "internal_error" }), json(200, { user: caro, unreadNotices: 0 }));
-    render(<AccountPage />);
+    render(<AccountPage panel />);
     expect((await screen.findByRole("alert")).textContent).toContain("No pudimos cargar tu cuenta");
     await userEvent.click(screen.getByRole("button", { name: "Intentar de nuevo" }));
     expect(await screen.findByRole("button", { name: "Cambiar contraseña" })).toBeTruthy();

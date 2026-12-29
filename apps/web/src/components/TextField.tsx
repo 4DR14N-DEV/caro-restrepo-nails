@@ -1,4 +1,5 @@
 import { useId, useState, type InputHTMLAttributes } from "react";
+import { Icon } from "./Icon";
 
 interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -7,7 +8,7 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 // Campo de texto con etiqueta, ayuda y error asociados para lectores de pantalla. Los de contraseña
-// traen un botón para verla.
+// traen el ojito para verla.
 export function TextField({ label, hint, error, type, className, ...input }: TextFieldProps) {
   const id = useId();
   const [shown, setShown] = useState(false);
@@ -23,7 +24,7 @@ export function TextField({ label, hint, error, type, className, ...input }: Tex
           type={secret && shown ? "text" : type}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
-          className={`field ${secret ? "pr-24" : ""} ${className ?? ""}`}
+          className={`field ${secret ? "pr-14" : ""} ${className ?? ""}`}
           {...input}
         />
         {secret && (
@@ -31,9 +32,9 @@ export function TextField({ label, hint, error, type, className, ...input }: Tex
             type="button"
             aria-label={`${shown ? "Ocultar" : "Ver"}: ${label}`}
             onClick={() => setShown(!shown)}
-            className="btn-text absolute top-1 right-1.5 justify-center px-2.5"
+            className="absolute inset-y-0 right-0 flex w-13 items-center justify-center rounded-lg text-accent hover:bg-soft"
           >
-            {shown ? "Ocultar" : "Ver"}
+            <Icon name={shown ? "eye-off" : "eye"} size={22} />
           </button>
         )}
       </div>

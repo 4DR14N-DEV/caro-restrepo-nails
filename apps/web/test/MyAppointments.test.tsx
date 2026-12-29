@@ -504,7 +504,7 @@ describe("MyAppointments: novedades", () => {
     });
     const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
     render(<MyAppointments />);
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/mi-cuenta"));
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/admin/cuenta"));
     expect(screen.queryByRole("region", { name: "Próxima cita" })).toBeNull();
   });
 });

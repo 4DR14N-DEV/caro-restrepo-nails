@@ -1,9 +1,10 @@
-import { changePasswordSchema, deleteAccountSchema } from "@caro/shared";
+import { changePasswordSchema, deleteAccountSchema, formatPhone, phoneSchema } from "@caro/shared";
 import { useState, type SubmitEvent } from "react";
 import { api, formErrorMessage } from "../lib/api";
 import { browserPush, keepSubscribed } from "../lib/push";
 import { rememberSession } from "../lib/session";
 import { Icon } from "./Icon";
+import { Sheet } from "./Sheet";
 import { TextField } from "./TextField";
 
 // Sin sesión se ingresa primero y después se vuelve aquí.
@@ -99,9 +100,12 @@ function ChangePasswordForm({ onDone, onCancel }: { onDone: () => void; onCancel
   );
 }
 
-// Borrar la cuenta (RF22), confirmando con la contraseña en la misma página.
-function DeleteAccountForm({ onCancel }: { onCancel: () => void }) {
+// Borrar la cuenta (RF22). No se puede deshacer: se confirma escribiendo el celular de la cuenta, y
+// la contraseña la revisa el servidor.
+function DeleteAccountSheet({ phone, onCancel }: { phone: string; onCancel: () => void }) {
+  const [typed, setTyped] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
+  const matches = phoneSchema.safeParse(typed).data === phone;
   const [error, setError] = useState<string>();
   const [problem, setProblem] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -127,49 +131,75 @@ function DeleteAccountForm({ onCancel }: { onCancel: () => void }) {
   }
 
   return (
-    <form
-      onSubmit={(event) => void remove(event)}
-      noValidate
-      className="mt-6 flex flex-col gap-4 rounded-lg bg-danger-soft p-5"
+    <Sheet
+      title="¿Borrar tu cuenta?"
+      onClose={onCancel}
+      footer={
+        <div className="flex flex-col gap-2.5">
+          <button
+            type="submit"
+            form="borrar-cuenta"
+            disabled={busy || !matches}
+            className="btn btn-danger-solid w-full"
+          >
+            {busy ? "Borrando…" : "Borrar mi cuenta para siempre"}
+          </button>
+          <button type="button" onClick={onCancel} disabled={busy} className="btn-line w-full">
+            No, la conservo
+          </button>
+        </div>
+      }
     >
-      <p className="text-danger">
-        Se borran tu nombre y tu celular, y se cancelan tus citas próximas. Tus citas pasadas quedan
-        sin tus datos. Esto no se puede deshacer.
-      </p>
-      <TextField
-        label="Tu contraseña"
-        type="password"
-        autoComplete="current-password"
-        value={currentPassword}
-        onChange={(event) => setCurrentPassword(event.target.value)}
-        error={error}
-      />
-      {problem && (
-        <p role="alert" className="text-danger">
-          {problem}
+      <form
+        id="borrar-cuenta"
+        noValidate
+        onSubmit={(event) => void remove(event)}
+        className="flex flex-col gap-5"
+      >
+        <p className="rounded-lg bg-danger-soft px-4 py-3.5 text-danger">
+          Se borran tu nombre y tu celular, y se cancelan tus citas próximas. Tus citas pasadas
+          quedan sin tus datos. Esto no se puede deshacer.
         </p>
-      )}
-      <div className="flex flex-col gap-3">
-        <button
-          type="submit"
-          disabled={busy}
-          className="btn bg-danger text-base text-on-danger hover:bg-danger hover:opacity-90"
-        >
-          {busy ? "Borrando…" : "Borrar mi cuenta definitivamente"}
-        </button>
-        <button type="button" onClick={onCancel} disabled={busy} className="btn-line">
-          Cancelar
-        </button>
-      </div>
-    </form>
+        <TextField
+          label="Escribe tu celular para confirmar"
+          type="tel"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder={formatPhone(phone)}
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+        />
+        <TextField
+          label="Tu contraseña"
+          type="password"
+          autoComplete="current-password"
+          value={currentPassword}
+          onChange={(event) => setCurrentPassword(event.target.value)}
+          error={error}
+        />
+        {problem && (
+          <p role="alert" className="text-danger">
+            {problem}
+          </p>
+        )}
+      </form>
+    </Sheet>
   );
 }
 
-const row = "list-row min-h-18 text-lg";
+const row = "list-row tap-row min-h-18 text-lg";
 
 // Lo que se puede hacer con la cuenta: cambiar la contraseña, leer la política, salir y, las
 // clientas, borrarla (la de Caro no se borra).
-export function MyAccount({ canDelete, onLogout }: { canDelete: boolean; onLogout: () => void }) {
+export function MyAccount({
+  phone,
+  canDelete,
+  onLogout,
+}: {
+  phone: string;
+  canDelete: boolean;
+  onLogout: () => void;
+}) {
   const [changing, setChanging] = useState(false);
   const [changed, setChanged] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -196,7 +226,9 @@ export function MyAccount({ canDelete, onLogout }: { canDelete: boolean; onLogou
           className={row}
         >
           <span className="flex-1">Cambiar contraseña</span>
-          <Icon name="next" />
+          <span className="go">
+            <Icon name="next" size={17} weight={2} />
+          </span>
         </button>
       )}
       {changed && (
@@ -206,23 +238,26 @@ export function MyAccount({ canDelete, onLogout }: { canDelete: boolean; onLogou
       )}
       <a href="/politica-de-datos" className={row}>
         <span className="flex-1">Política de datos</span>
-        <Icon name="next" />
+        <span className="go">
+          <Icon name="next" size={17} weight={2} />
+        </span>
       </a>
       <button type="button" onClick={onLogout} className={`${row} border-b border-line`}>
-        Salir
+        <span className="flex-1">Salir</span>
+        <span className="go">
+          <Icon name="exit" size={17} weight={2} />
+        </span>
       </button>
-      {canDelete &&
-        (deleting ? (
-          <DeleteAccountForm onCancel={() => setDeleting(false)} />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setDeleting(true)}
-            className="btn-text mt-6 text-muted"
-          >
-            Borrar mi cuenta
-          </button>
-        ))}
+      {canDelete && (
+        <button
+          type="button"
+          onClick={() => setDeleting(true)}
+          className="btn-line btn-danger mt-7 w-full sm:w-auto"
+        >
+          Borrar mi cuenta
+        </button>
+      )}
+      {deleting && <DeleteAccountSheet phone={phone} onCancel={() => setDeleting(false)} />}
     </section>
   );
 }

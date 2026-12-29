@@ -1,5 +1,6 @@
 ---
 import PanelNav, { type PanelSection } from "../components/PanelNav.astro";
+import SiteHeader from "../components/SiteHeader.astro";
 import BaseLayout from "./BaseLayout.astro";
 
 interface Props {
@@ -17,8 +18,12 @@ const { title, description, active, preload = [] } = Astro.props;
   <slot name="head" slot="head" />
   <div class="md:grid md:grid-cols-[5.75rem_minmax(0,1fr)] lg:grid-cols-[13.5rem_minmax(0,1fr)]">
     <PanelNav active={active} />
-    <main class="min-w-0 pb-30 md:pb-10">
-      <slot />
-    </main>
+    <div class="min-w-0">
+      {/* En el celular el menú va abajo: el letrero y el tema quedan arriba, como en el resto. */}
+      <div class="md:hidden"><SiteHeader /></div>
+      <main class="pb-30 md:pb-10">
+        <slot />
+      </main>
+    </div>
   </div>
 </BaseLayout>
