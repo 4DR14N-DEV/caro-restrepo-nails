@@ -33,7 +33,7 @@ Supuestos:
 - T8 · S8 · horario y reglas · inline · hecha
 - T9 · S9 · catálogo, reservar y confirmación · inline · hecha
 - T10 · S9 · Mis citas con contador · inline · hecha
-- T11 · S10 · accesibilidad, tamaños, guía y documentos · inline · pendiente
+- T11 · S10 · accesibilidad, tamaños, guía y documentos · inline · hecha
 
 Ruta: todo inline (una sola conducta visual que comparte estilos; sin unidades independientes que valga la pena repartir). Riesgo previsto: ninguno de la lista, salvo que T6 cambie un contrato (solo agrega un campo).
 
@@ -47,3 +47,7 @@ Ruta: todo inline (una sola conducta visual que comparte estilos; sin unidades i
 - L6 (2026-12-29): T9 y T10 se hicieron junto con T2: comparten estilos, la hoja (`Sheet`) y las pantallas de estado. El catálogo pasa lo elegido a la reserva (`/reservar?servicios=…`), también si hay que ingresar antes. En `/reservar`, a Caro se la lleva a su agenda (S2).
 - L7 (2026-12-29): los festivos se calculan en `packages/shared` (antes en la API): el panel los dibuja y la API los sigue aplicando. `GET /api/admin/clients/list` suma `next` y `lastVisit`, y hay una ruta nueva, `GET /api/admin/clients/:id/appointments`. Sin migración.
 - L8 (2026-12-29): la agenda pide siempre la semana entera: cambiar de día dentro de ella es inmediato. Un hueco se ofrece desde 30 minutos y deja el margen entre citas, igual que la API.
+- L9 (2026-12-29): commits: eaa590c (T1), 0e7f372 (T2, T9, T10), c562bb8 (API de T6), 0a3492c (T3 a T5), 88b1813 (T6 a T8, T11), 1a5a034 (documentos).
+- L10 (2026-12-29): verificación: web 292, shared 77, api 50 y base 345 tests en verde; tipos, lint y formato limpios; el sitio compila. axe (WCAG 2.2 A y AA y buenas prácticas): 0 fallas en 47 pantallas y hojas a 390, 340 (oscuro) y 1280, y en la reserva completa en los dos temas. Nada se sale del ancho. Animaciones revisadas cuadro por cuadro: portada, apertura de la app instalada y celebración.
+- L11 (2026-12-29): evaluación de riesgo nativa: media, sin revisión pendiente (`under_budget`). Unas 11 mil líneas contando tests: al publicar hay que decidir cómo dividirlo en PR.
+- L12: pendiente del usuario: sus ajustes sobre la app andando, y las fotos de Caro.
